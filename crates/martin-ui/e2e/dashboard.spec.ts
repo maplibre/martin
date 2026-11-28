@@ -12,12 +12,25 @@ test('the chosen theme survives a reload', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Switch to system theme' })).toBeVisible();
 });
 
-test('server activity counts the tiles martin has served', async ({ page, request }) => {
+test('a tile request raises the tiles request count', async ({ page, request }) => {
   expect((await request.get('/png/0/0/0')).status()).toBe(200);
-
   await page.goto('/');
+  const tilesCount = page
+    .getByRole('region', { name: 'Server activity' })
+    .locator('div')
+    .filter({
+      has: page.getByRole('heading', { exact: true, name: 'Tiles' }),
+      hasNot: page.getByRole('heading', { exact: true, name: 'Styles' }),
+    })
+    .getByText(/^[\d,]+ requests$/);
+  const before = Number((await tilesCount.textContent())?.replace(/\D/g, ''));
 
-  await expect(page.getByText(/^[\d,]+ requests$/).first()).toBeVisible();
+  expect((await request.get('/png/0/0/0')).status()).toBe(200);
+  await page.reload();
+
+  await expect
+    .poll(async () => Number((await tilesCount.textContent())?.replace(/\D/g, '')))
+    .toBeGreaterThan(before);
 });
 
 test('clicking the Styles tab selects it and puts tab=styles in the url', async ({ page }) => {

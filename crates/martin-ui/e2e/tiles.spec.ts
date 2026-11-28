@@ -2,14 +2,13 @@ import { expect, test } from './test';
 
 test('inspecting a vector source draws tiles martin serves for it', async ({ page }) => {
   await page.goto('/?tab=tiles');
+  const card = page.getByRole('article', { name: 'feature_collection_2' });
+  await expect(card.locator('canvas')).toBeVisible();
   const tile = page.waitForResponse(
     (r) => /\/feature_collection_2\/\d+\/\d+\/\d+$/.test(r.url()) && r.ok(),
   );
 
-  await page
-    .getByRole('article', { name: 'feature_collection_2' })
-    .getByRole('button', { name: 'Inspect' })
-    .click();
+  await card.getByRole('button', { name: 'Inspect' }).click();
 
   await expect(
     page.getByRole('dialog', { name: 'Inspect Tile Source: feature_collection_2' }),
@@ -20,16 +19,19 @@ test('inspecting a vector source draws tiles martin serves for it', async ({ pag
   await tile;
 });
 
-test('zoom to data requests deeper tiles of the inspected source', async ({ page }) => {
-  await page.goto('/?tab=tiles&inspect=feature_collection_2');
-  await page.waitForResponse((r) => r.url().endsWith('/feature_collection_2/0/0/0'));
-  const deeper = page.waitForResponse(
-    (r) => /\/feature_collection_2\/([1-9]\d*)\/\d+\/\d+$/.test(r.url()) && r.ok(),
+test('zoom to data moves a closer view out to the tiles around the source', async ({ page }) => {
+  const close = page.waitForResponse(
+    (r) => /\/feature_collection_2\/21\/\d+\/\d+$/.test(r.url()) && r.ok(),
+  );
+  await page.goto('/?tab=tiles&inspect=feature_collection_2#map=21/52.52015/13.405');
+  await close;
+  const around = page.waitForResponse(
+    (r) => /\/feature_collection_2\/(1[6-9]|20)\/\d+\/\d+$/.test(r.url()) && r.ok(),
   );
 
   await page.getByRole('button', { name: 'Zoom to data' }).click();
 
-  await deeper;
+  await around;
 });
 
 test('the tilejson url in the inspect dialog is the one martin serves', async ({
