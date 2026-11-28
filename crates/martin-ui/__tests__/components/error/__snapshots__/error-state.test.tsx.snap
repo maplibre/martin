@@ -21,7 +21,7 @@ exports[`ErrorState Component > renders error details when showDetails is true 1
         />
       </div>
       <div
-        class="font-semibold tracking-tight text-lg"
+        class="font-semibold leading-snug tracking-tight text-lg"
       >
         Something went wrong
       </div>
@@ -69,7 +69,7 @@ exports[`ErrorState Component > renders generic error state correctly 1`] = `
         />
       </div>
       <div
-        class="font-semibold tracking-tight text-lg"
+        class="font-semibold leading-snug tracking-tight text-lg"
       >
         Something went wrong
       </div>
@@ -107,7 +107,7 @@ exports[`ErrorState Component > renders network error state correctly 1`] = `
         />
       </div>
       <div
-        class="font-semibold tracking-tight text-lg"
+        class="font-semibold leading-snug tracking-tight text-lg"
       >
         Network Error
       </div>
@@ -145,7 +145,7 @@ exports[`ErrorState Component > renders retry button when onRetry is provided 1`
         />
       </div>
       <div
-        class="font-semibold tracking-tight text-lg"
+        class="font-semibold leading-snug tracking-tight text-lg"
       >
         Something went wrong
       </div>
@@ -193,7 +193,7 @@ exports[`ErrorState Component > renders server error state correctly 1`] = `
         />
       </div>
       <div
-        class="font-semibold tracking-tight text-lg"
+        class="font-semibold leading-snug tracking-tight text-lg"
       >
         Server Error
       </div>
@@ -231,7 +231,7 @@ exports[`ErrorState Component > renders timeout error state correctly 1`] = `
         />
       </div>
       <div
-        class="font-semibold tracking-tight text-lg"
+        class="font-semibold leading-snug tracking-tight text-lg"
       >
         Request Timeout
       </div>
@@ -269,7 +269,7 @@ exports[`ErrorState Component > renders with custom title and description 1`] = 
         />
       </div>
       <div
-        class="font-semibold tracking-tight text-lg"
+        class="font-semibold leading-snug tracking-tight text-lg"
       >
         Custom Error Title
       </div>
@@ -307,7 +307,7 @@ exports[`ErrorState Component > shows retrying state when isRetrying is true 1`]
         />
       </div>
       <div
-        class="font-semibold tracking-tight text-lg"
+        class="font-semibold leading-snug tracking-tight text-lg"
       >
         Something went wrong
       </div>
