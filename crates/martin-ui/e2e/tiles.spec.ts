@@ -109,7 +109,10 @@ test('searching narrows the tile sources', async ({ page }) => {
 });
 
 test('a search survives a reload', async ({ page }) => {
-  await page.goto('/?tab=tiles&search=collection');
+  await page.goto('/?tab=tiles');
+  await page.getByRole('searchbox', { name: 'Search tile sources' }).fill('collection');
+
+  await page.reload();
 
   await expect(page.getByRole('heading', { name: '3 of 11 tile sources' })).toBeVisible();
   await expect(page.getByRole('searchbox', { name: 'Search tile sources' })).toHaveValue(
