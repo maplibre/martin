@@ -1,9 +1,9 @@
 import { expect, test } from './test';
 
-test('a catalog request that fails once recovers on its own', async ({ page, problems }) => {
-  let failures = 0;
+test('the tile list retries a failed catalog request on its own', async ({ page, problems }) => {
+  let requests = 0;
   await page.route('**/catalog', (route) =>
-    failures++ === 0 ? route.fulfill({ status: 500 }) : route.fallback(),
+    requests++ < 2 ? route.fulfill({ status: 500 }) : route.fallback(),
   );
 
   await page.goto('/?tab=tiles');
