@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   cameraSegment,
+  compactJson,
   curlCommand,
   drawsFill,
   drawsOutline,
   fitFrame,
+  moveOverlay,
   type Overlay,
   overlayBody,
   overlayBounds,
@@ -290,5 +292,141 @@ describe('curlCommand', () => {
         -d '{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[0,0]},"properties":{"circle-color":"it'\\''s"}}]}' \\
         -o map.jpg"
     `);
+  });
+});
+
+describe('parseOverlays with malformed coordinates', () => {
+  it('skips a polygon without rings instead of adding it', () => {
+    expect(parseOverlays('{"type":"Polygon","coordinates":[]}', () => 'x')).toStrictEqual({
+      overlays: [],
+      skipped: 1,
+    });
+  });
+
+  it('keeps the valid parts of a multi-polygon and counts the broken ones', () => {
+    const text = JSON.stringify({
+      coordinates: [
+        [
+          [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [0, 0],
+          ],
+        ],
+        [[[0, 0]]],
+      ],
+      type: 'MultiPolygon',
+    });
+
+    const { overlays, skipped } = parseOverlays(text, () => 'x');
+
+    expect([overlays.length, skipped]).toStrictEqual([1, 1]);
+  });
+
+  it('skips a point whose coordinates are not numbers', () => {
+    expect(parseOverlays('{"type":"Point","coordinates":["a","b"]}', () => 'x')).toStrictEqual({
+      overlays: [],
+      skipped: 1,
+    });
+  });
+});
+
+describe('moveOverlay', () => {
+  const withHole: Overlay = {
+    geometry: {
+      coordinates: [
+        [
+          [0, 0],
+          [10, 0],
+          [10, 10],
+          [0, 10],
+          [0, 0],
+        ],
+        [
+          [4, 4],
+          [6, 4],
+          [6, 6],
+          [4, 4],
+        ],
+      ],
+      type: 'Polygon',
+    },
+    id: 'a',
+    kind: 'area',
+    name: '',
+    props: {},
+  };
+
+  it('shifts the holes with the area when the whole area is dragged', () => {
+    expect(moveOverlay(withHole, null, [0, 0], 1, 2).geometry).toStrictEqual({
+      coordinates: [
+        [
+          [1, 2],
+          [11, 2],
+          [11, 12],
+          [1, 12],
+          [1, 2],
+        ],
+        [
+          [5, 6],
+          [7, 6],
+          [7, 8],
+          [5, 6],
+        ],
+      ],
+      type: 'Polygon',
+    });
+  });
+
+  it('keeps the holes when one outer corner is dragged, closing the ring on the first corner', () => {
+    expect(moveOverlay(withHole, 0, [-1, -1], 0, 0).geometry).toStrictEqual({
+      coordinates: [
+        [
+          [-1, -1],
+          [10, 0],
+          [10, 10],
+          [0, 10],
+          [-1, -1],
+        ],
+        [
+          [4, 4],
+          [6, 4],
+          [6, 6],
+          [4, 4],
+        ],
+      ],
+      type: 'Polygon',
+    });
+  });
+});
+
+describe('compactJson', () => {
+  it('puts arrays of numbers on one line and indents the rest', () => {
+    expect(
+      compactJson({ features: [{ geometry: { coordinates: [[1.5, -2], []] } }], type: 'X' }),
+    ).toBe(
+      [
+        '{',
+        '  "features": [',
+        '    {',
+        '      "geometry": {',
+        '        "coordinates": [',
+        '          [1.5, -2],',
+        '          []',
+        '        ]',
+        '      }',
+        '    }',
+        '  ],',
+        '  "type": "X"',
+        '}',
+      ].join('\n'),
+    );
+  });
+
+  it('parses back to the same value', () => {
+    const value = { a: [[1, 2]], b: null, c: 'q"uote', d: {} };
+
+    expect(JSON.parse(compactJson(value))).toStrictEqual(value);
   });
 });

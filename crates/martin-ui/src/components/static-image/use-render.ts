@@ -1,5 +1,5 @@
 import type { FeatureCollection } from 'geojson';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /** The latest image Martin rendered for the editor's request. */
 export type RenderResult =
@@ -26,6 +26,15 @@ const DEBOUNCE_MS = 450;
 /** Renders `url` (with `body` as a `POST` when set) whenever either changes, keeping the previous image until the next arrives. */
 export function useRender(url: string | null, body: FeatureCollection | null): RenderResult {
   const [result, setResult] = useState<RenderResult>({ status: 'idle' });
+  /** Object URL of the image on screen, released when the editor closes. */
+  const shown = useRef<string | null>(null);
+
+  useEffect(
+    () => () => {
+      if (shown.current) URL.revokeObjectURL(shown.current);
+    },
+    [],
+  );
   const payload = body ? JSON.stringify(body) : null;
   const key = `${url}\n${payload ?? ''}`;
 
@@ -53,11 +62,13 @@ export function useRender(url: string | null, body: FeatureCollection | null): R
           ms: Math.round(performance.now() - started),
           src: URL.createObjectURL(blob),
         };
-        setResult((r) => {
-          const old = lastImage(r);
-          if (old) URL.revokeObjectURL(old.src);
-          return { image, status: 'done' };
-        });
+        if (controller.signal.aborted) {
+          URL.revokeObjectURL(image.src);
+          return;
+        }
+        if (shown.current) URL.revokeObjectURL(shown.current);
+        shown.current = image.src;
+        setResult({ image, status: 'done' });
       } catch (e) {
         if (controller.signal.aborted) return;
         setResult((r) => ({

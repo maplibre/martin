@@ -8,8 +8,10 @@ import { useMapEvent } from '@/components/style-editor/map-modes/use-map-event';
 import { paletteTokens } from '@/components/style-editor/palette/model';
 import { StylePaletteProvider } from '@/components/style-editor/style-palette';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Toaster } from '@/components/ui/toaster';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
+import { toast } from '@/hooks/use-toast';
 import { buildMartinUrl } from '@/lib/api';
 import type { RenderingSettings } from '@/lib/types.gen';
 import { CodePanel } from './code-panel';
@@ -22,6 +24,7 @@ import {
   type Format,
   fitFrame,
   type ImageSize,
+  moveOverlay,
   type Overlay,
   overlayBody,
   overlayBounds,
@@ -516,19 +519,30 @@ function Workspace({
 
   const download = async () => {
     const image = lastImage(result);
-    const blob =
-      image && current
-        ? await (await fetch(image.src)).blob()
-        : url
-          ? await (
-              await fetch(url, {
-                body: body ? JSON.stringify(body) : undefined,
-                headers: body ? { 'Content-Type': 'application/json' } : undefined,
-                method: body ? 'POST' : 'GET',
-              })
-            ).blob()
-          : null;
-    if (!blob) return;
+    let blob: Blob;
+    try {
+      if (image && current) {
+        blob = await (await fetch(image.src)).blob();
+      } else if (url) {
+        const res = await fetch(url, {
+          body: body ? JSON.stringify(body) : undefined,
+          headers: body ? { 'Content-Type': 'application/json' } : undefined,
+          method: body ? 'POST' : 'GET',
+        });
+        if (!res.ok)
+          throw new Error((await res.text()).trim() || `${res.status} ${res.statusText}`);
+        blob = await res.blob();
+      } else {
+        return;
+      }
+    } catch (e) {
+      toast({
+        description: e instanceof Error ? e.message : String(e),
+        title: 'Martin could not render this image',
+        variant: 'destructive',
+      });
+      return;
+    }
     const href = URL.createObjectURL(blob);
     Object.assign(document.createElement('a'), {
       download: `${styleName}-${sizeSegment(size)}.${format}`,
@@ -732,41 +746,6 @@ function Workspace({
 
 const TAB = 'focus-visible:ring-editor-accent text-xs outline-none focus-visible:ring-1 sm:px-2';
 
-/** `overlay` with the vertex at `index` moved to `to`, or with every vertex shifted by `dx`, `dy` when `index` is `null`. */
-function moveOverlay(
-  overlay: Overlay,
-  index: number | null,
-  to: Position,
-  dx: number,
-  dy: number,
-): Overlay {
-  const shift = (p: Position): Position => [p[0] + dx, p[1] + dy];
-  switch (overlay.kind) {
-    case 'marker':
-      return {
-        ...overlay,
-        geometry: {
-          coordinates: index === null ? shift(overlay.geometry.coordinates) : to,
-          type: 'Point',
-        },
-      };
-    case 'line': {
-      const coords = overlay.geometry.coordinates.map((p, i) =>
-        index === null ? shift(p) : i === index ? to : p,
-      );
-      return { ...overlay, geometry: { coordinates: coords, type: 'LineString' } };
-    }
-    case 'area': {
-      const ring = overlay.geometry.coordinates[0];
-      const last = ring.length - 1;
-      const coords = ring.map((p, i) =>
-        index === null ? shift(p) : i === index || (index === 0 && i === last) ? to : p,
-      );
-      return { ...overlay, geometry: { coordinates: [coords], type: 'Polygon' } };
-    }
-  }
-}
-
 function DrawHint({
   tool,
   draft,
@@ -880,6 +859,7 @@ function Shell({
         {actions}
       </header>
       <div className="relative flex min-h-0 flex-1 flex-col md:flex-row">{children}</div>
+      <Toaster />
     </div>
   );
 }

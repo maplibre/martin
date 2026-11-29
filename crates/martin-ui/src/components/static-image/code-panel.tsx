@@ -9,7 +9,14 @@ import {
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { cn } from '@/lib/utils';
 import { Segmented } from './controls';
-import { curlCommand, type Format, fetchSnippet, type ImageSize, imgTag } from './model';
+import {
+  compactJson,
+  curlCommand,
+  type Format,
+  fetchSnippet,
+  type ImageSize,
+  imgTag,
+} from './model';
 import { formatBytes } from './result';
 
 type Snippet = 'curl' | 'fetch' | 'html';
@@ -100,20 +107,6 @@ export function CodePanel({ url, body, format, size, styleName }: CodePanelProps
         </SettingsSection>
       ) : null}
     </>
-  );
-}
-
-/** A coordinate pair or a short run of numbers spread over several lines by `JSON.stringify`. */
-const NUMBER_ARRAY = /\[\s+(-?[\d.e+-]+(?:,\s+-?[\d.e+-]+)*)\s+\]/g;
-
-/** A comma and the line break after it. */
-const LIST_SEPARATOR = /,\s+/;
-
-/** `value` pretty-printed, with every array of numbers on one line. */
-function compactJson(value: unknown): string {
-  return JSON.stringify(value, null, 2).replace(
-    NUMBER_ARRAY,
-    (_, inner: string) => `[${inner.split(LIST_SEPARATOR).join(', ')}]`,
   );
 }
 

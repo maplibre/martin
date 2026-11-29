@@ -223,6 +223,60 @@ export function fitFrame(
   return { height, left: (area.width - width) / 2, top: (area.height - height) / 2, width };
 }
 
+/** `overlay` with the outer-ring vertex at `index` moved to `to`, or shifted whole by `dx`, `dy` when `index` is `null`. */
+export function moveOverlay(
+  overlay: Overlay,
+  index: number | null,
+  to: Position,
+  dx: number,
+  dy: number,
+): Overlay {
+  const shift = (p: Position): Position => [p[0] + dx, p[1] + dy];
+  switch (overlay.kind) {
+    case 'marker':
+      return {
+        ...overlay,
+        geometry: {
+          coordinates: index === null ? shift(overlay.geometry.coordinates) : to,
+          type: 'Point',
+        },
+      };
+    case 'line': {
+      const coords = overlay.geometry.coordinates.map((p, i) =>
+        index === null ? shift(p) : i === index ? to : p,
+      );
+      return { ...overlay, geometry: { coordinates: coords, type: 'LineString' } };
+    }
+    case 'area': {
+      const [outer, ...holes] = overlay.geometry.coordinates;
+      const last = outer.length - 1;
+      const ring = outer.map((p, i) =>
+        index === null ? shift(p) : i === index || (index === 0 && i === last) ? to : p,
+      );
+      const inner = index === null ? holes.map((hole) => hole.map(shift)) : holes;
+      return { ...overlay, geometry: { coordinates: [ring, ...inner], type: 'Polygon' } };
+    }
+  }
+}
+
+/** `value` as indented JSON, with every array of numbers, such as a coordinate pair, on one line. */
+export function compactJson(value: unknown, indent = ''): string {
+  const inner = `${indent}  `;
+  if (Array.isArray(value)) {
+    if (value.length === 0) return '[]';
+    if (value.every((v) => typeof v === 'number')) return `[${value.join(', ')}]`;
+    const items = value.map((v) => inner + compactJson(v, inner));
+    return `[\n${items.join(',\n')}\n${indent}]`;
+  }
+  if (value !== null && typeof value === 'object') {
+    const entries = Object.entries(value);
+    if (entries.length === 0) return '{}';
+    const items = entries.map(([k, v]) => `${inner + JSON.stringify(k)}: ${compactJson(v, inner)}`);
+    return `{\n${items.join(',\n')}\n${indent}}`;
+  }
+  return JSON.stringify(value);
+}
+
 /** Every position of an overlay, outer ring once. */
 export function positions(overlay: Overlay): Position[] {
   switch (overlay.kind) {
@@ -257,7 +311,7 @@ export function padBounds(bounds: Bounds, fraction: number, minSpan = 0.01): Bou
   ];
 }
 
-/** Overlays from a pasted GeoJSON `FeatureCollection`, `Feature` or geometry, multi-geometries split into parts. */
+/** Overlays from a pasted GeoJSON `FeatureCollection`, `Feature` or geometry, multi-geometries split into parts and malformed parts skipped. */
 export function parseOverlays(
   text: string,
   nextId: () => string,
@@ -268,8 +322,8 @@ export function parseOverlays(
   let skipped = 0;
   for (const feature of features) {
     const props = pickStyleProps(feature.properties);
-    const parts = splitGeometry(feature.geometry);
-    if (parts.length === 0) skipped++;
+    const { parts, invalid } = splitGeometry(feature.geometry);
+    skipped += parts.length === 0 ? Math.max(invalid, 1) : invalid;
     for (const part of parts) {
       const id = nextId();
       const name = typeof feature.properties?.name === 'string' ? feature.properties.name : '';
@@ -297,30 +351,51 @@ function asFeatures(json: unknown): LooseFeature[] {
   return [{ geometry: value as LooseFeature['geometry'], properties: null }];
 }
 
-function splitGeometry(
-  geometry: LooseFeature['geometry'],
-): { kind: OverlayKind; geometry: Point | LineString | Polygon }[] {
-  if (!geometry || !Array.isArray(geometry.coordinates)) return [];
-  const coords = geometry.coordinates as never[];
-  switch (geometry.type) {
-    case 'Point':
-      return [{ geometry: { coordinates: coords, type: 'Point' }, kind: 'marker' }];
-    case 'MultiPoint':
-      return coords.map((c) => ({ geometry: { coordinates: c, type: 'Point' }, kind: 'marker' }));
-    case 'LineString':
-      return [{ geometry: { coordinates: coords, type: 'LineString' }, kind: 'line' }];
-    case 'MultiLineString':
-      return coords.map((c) => ({
-        geometry: { coordinates: c, type: 'LineString' },
-        kind: 'line',
-      }));
-    case 'Polygon':
-      return [{ geometry: { coordinates: coords, type: 'Polygon' }, kind: 'area' }];
-    case 'MultiPolygon':
-      return coords.map((c) => ({ geometry: { coordinates: c, type: 'Polygon' }, kind: 'area' }));
-    default:
-      return [];
+function isPosition(p: unknown): p is Position {
+  return (
+    Array.isArray(p) && p.length >= 2 && p.every((n) => typeof n === 'number' && Number.isFinite(n))
+  );
+}
+
+function isLine(c: unknown): c is Position[] {
+  return Array.isArray(c) && c.length >= 2 && c.every(isPosition);
+}
+
+function isPolygon(c: unknown): c is Position[][] {
+  return (
+    Array.isArray(c) &&
+    c.length > 0 &&
+    c.every((ring) => Array.isArray(ring) && ring.length >= 4 && ring.every(isPosition))
+  );
+}
+
+interface Part {
+  kind: OverlayKind;
+  geometry: Point | LineString | Polygon;
+}
+
+/** The drawable parts of `geometry`, and how many parts had coordinates of the wrong shape. */
+function splitGeometry(geometry: LooseFeature['geometry']): { parts: Part[]; invalid: number } {
+  if (!geometry || !Array.isArray(geometry.coordinates)) return { invalid: 0, parts: [] };
+  const coords: unknown[] = geometry.coordinates;
+  const single = geometry.type.startsWith('Multi') ? coords : [coords];
+  const parts: Part[] = [];
+  let invalid = 0;
+  for (const c of single) {
+    if ((geometry.type === 'Point' || geometry.type === 'MultiPoint') && isPosition(c)) {
+      parts.push({ geometry: { coordinates: c, type: 'Point' }, kind: 'marker' });
+    } else if (
+      (geometry.type === 'LineString' || geometry.type === 'MultiLineString') &&
+      isLine(c)
+    ) {
+      parts.push({ geometry: { coordinates: c, type: 'LineString' }, kind: 'line' });
+    } else if ((geometry.type === 'Polygon' || geometry.type === 'MultiPolygon') && isPolygon(c)) {
+      parts.push({ geometry: { coordinates: c, type: 'Polygon' }, kind: 'area' });
+    } else {
+      invalid++;
+    }
   }
+  return { invalid, parts };
 }
 
 const STYLE_KEYS = new Set<string>([
