@@ -160,7 +160,7 @@ mbtiles = { path = "./crates/mbtiles", version = "0.24.0" }
 md5 = "0.8.0"
 memmap2 = "0.9.11"
 miette = { version = "7.6", features = ["fancy"] }
-mln-rs = "0.0.18"
+mln-rs = "0.0.20"
 mlt-core = { version = "0.24.0", default-features = false }
 moka = { version = "0.12", default-features = false }
 notify = "9.0.0"
@@ -266,3 +266,20 @@ unicode-ident.debug = false
 # Make release binaries a bit smaller
 lto = true
 codegen-units = 1
+
+# mln-rs 0.0.20 is only partly on crates.io (maplibre/mln-rs#1115), so take it from its main branch
+[patch.crates-io]
+mln-rs = { git = "https://github.com/maplibre/mln-rs", rev = "2f8ba8d8974bba8216db4bcf457ac069fe07f0c4" }
+mln-rs-builtins = { git = "https://github.com/maplibre/mln-rs", rev = "2f8ba8d8974bba8216db4bcf457ac069fe07f0c4" }
+mln-rs-d3d12 = { git = "https://github.com/maplibre/mln-rs", rev = "2f8ba8d8974bba8216db4bcf457ac069fe07f0c4" }
+mln-rs-engine = { git = "https://github.com/maplibre/mln-rs", rev = "2f8ba8d8974bba8216db4bcf457ac069fe07f0c4" }
+mln-rs-geometry = { git = "https://github.com/maplibre/mln-rs", rev = "2f8ba8d8974bba8216db4bcf457ac069fe07f0c4" }
+mln-rs-gfx = { git = "https://github.com/maplibre/mln-rs", rev = "2f8ba8d8974bba8216db4bcf457ac069fe07f0c4" }
+mln-rs-gl = { git = "https://github.com/maplibre/mln-rs", rev = "2f8ba8d8974bba8216db4bcf457ac069fe07f0c4" }
+mln-rs-glsl = { git = "https://github.com/maplibre/mln-rs", rev = "2f8ba8d8974bba8216db4bcf457ac069fe07f0c4" }
+mln-rs-mtl = { git = "https://github.com/maplibre/mln-rs", rev = "2f8ba8d8974bba8216db4bcf457ac069fe07f0c4" }
+mln-rs-runtime = { git = "https://github.com/maplibre/mln-rs", rev = "2f8ba8d8974bba8216db4bcf457ac069fe07f0c4" }
+mln-rs-style = { git = "https://github.com/maplibre/mln-rs", rev = "2f8ba8d8974bba8216db4bcf457ac069fe07f0c4" }
+mln-rs-vulkan = { git = "https://github.com/maplibre/mln-rs", rev = "2f8ba8d8974bba8216db4bcf457ac069fe07f0c4" }
+mln-rs-wire = { git = "https://github.com/maplibre/mln-rs", rev = "2f8ba8d8974bba8216db4bcf457ac069fe07f0c4" }
+mln-rs-wire-derive = { git = "https://github.com/maplibre/mln-rs", rev = "2f8ba8d8974bba8216db4bcf457ac069fe07f0c4" }
