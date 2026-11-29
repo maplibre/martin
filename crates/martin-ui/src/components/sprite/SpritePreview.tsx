@@ -73,7 +73,7 @@ export const SpritePreview: React.FC<SpritePreviewProps> = ({
       }
     }
 
-    load();
+    void load();
     return () => {
       cancelled = true;
     };

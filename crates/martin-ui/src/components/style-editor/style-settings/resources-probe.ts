@@ -44,7 +44,7 @@ export function useProbe(
     if (key === undefined || cache.has(key)) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      run(controller.signal)
+      void run(controller.signal)
         .then((text): ProbeState => ({ status: 'ok', text }))
         .catch((e: unknown): ProbeState | undefined =>
           controller.signal.aborted ? undefined : { status: 'error', text: failure(e) },

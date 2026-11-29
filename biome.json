@@ -28,10 +28,25 @@
       "correctness": {
         "useExhaustiveDependencies": "off"
       },
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error",
+        "noPromiseExecutorReturn": "error"
+      },
       "performance": {
         "noJsxPropsBind": "off"
       },
-      "preset": "recommended"
+      "preset": "recommended",
+      "suspicious": {
+        "noConditionalExpect": "error",
+        "noEmptyBlockStatements": "error",
+        "noEvolvingTypes": "error",
+        "noLoopFunc": "error",
+        "noShadow": "error",
+        "useArraySortCompare": "error",
+        "useAwait": "error",
+        "useExpect": "error"
+      }
     }
   },
   "markdown": { "formatter": { "enabled": false } },

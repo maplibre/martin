@@ -211,7 +211,7 @@ function TileThumb({
     let objectUrl: string | null = null;
     let release: (() => void) | null = null;
     let deadline: ReturnType<typeof setTimeout> | undefined;
-    (async () => {
+    void (async () => {
       release = await acquireThumbSlot(controller.signal);
       if (!release) return;
       // Started once a slot is held, so queue time does not count; a stalled source must not hold its slot forever
@@ -402,7 +402,7 @@ export function TilesCatalog({
   onRetry,
   isRetrying = false,
   selectedTileForInspection = null,
-  onInspectTile = () => {},
+  onInspectTile = () => undefined,
 }: TilesCatalogProps) {
   if (isLoading) {
     return (

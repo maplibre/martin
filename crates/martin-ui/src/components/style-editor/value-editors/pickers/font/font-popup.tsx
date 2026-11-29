@@ -171,7 +171,7 @@ export function FontPopup({
         return r.json() as Promise<Catalog>;
       })
       .then((c) => {
-        if (!cancelled) setServer(Object.keys(c.fonts ?? {}).sort());
+        if (!cancelled) setServer(Object.keys(c.fonts ?? {}).sort((a, b) => a.localeCompare(b)));
       })
       .catch(() => {
         if (!cancelled) setServer([]);

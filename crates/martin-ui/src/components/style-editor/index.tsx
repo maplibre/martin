@@ -491,10 +491,10 @@ function Workspace({ doc, style }: { doc: StyleDocument; style: StyleSpecificati
                     attributes={attributes}
                     key={layer.id}
                     layer={layer}
-                    onFilter={(filter) =>
+                    onFilter={(layerFilter) =>
                       doc.apply(
                         `${layer.id} · filter`,
-                        (s) => setFilter(s, layer.id, filter),
+                        (s) => setFilter(s, layer.id, layerFilter),
                         `${layer.id}:filter`,
                       )
                     }

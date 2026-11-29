@@ -60,7 +60,7 @@ export function SpriteMapPreview({ spriteName, spriteIds }: SpriteMapPreviewProp
     const features = e.target.queryRenderedFeatures(e.point, { layers: [layerId] });
     const iconName = features?.[0]?.properties?.icon;
     if (iconName) {
-      copy(iconName, `Sprite ID "${iconName}" copied to clipboard`);
+      void copy(iconName, `Sprite ID "${iconName}" copied to clipboard`);
     }
   };
 

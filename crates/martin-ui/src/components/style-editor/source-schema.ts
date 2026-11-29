@@ -174,7 +174,7 @@ export function useSourceSchema(
       for (const sourceLayer of store.current.get(source)?.keys() ?? []) {
         if (sourceLayer) names.add(sourceLayer);
       }
-      return [...names].sort();
+      return [...names].sort((a, b) => a.localeCompare(b));
     },
     version,
   };

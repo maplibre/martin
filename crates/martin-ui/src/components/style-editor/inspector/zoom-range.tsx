@@ -65,9 +65,9 @@ export function ZoomRange({ min, max, zoom, onZoomRange }: ZoomRangeProps) {
   const lo = min ?? 0;
   const hi = max ?? MAX_ZOOM;
 
-  const move = (handle: Handle, raw: number) => {
+  const move = (which: Handle, raw: number) => {
     const z = Math.round(Math.min(MAX_ZOOM, Math.max(0, raw)) / STEP) * STEP;
-    if (handle === 'min') {
+    if (which === 'min') {
       const next = Math.min(z, hi);
       onZoomRange(next === 0 ? undefined : next, max);
     } else {
@@ -100,8 +100,8 @@ export function ZoomRange({ min, max, zoom, onZoomRange }: ZoomRangeProps) {
     if (dragging.current && z !== undefined) move(dragging.current, z);
   };
 
-  const onKeyDown = (handle: Handle) => (e: KeyboardEvent) => {
-    const current = handle === 'min' ? lo : hi;
+  const onKeyDown = (which: Handle) => (e: KeyboardEvent) => {
+    const current = which === 'min' ? lo : hi;
     const delta: Record<string, number> = {
       ArrowDown: -STEP,
       ArrowLeft: -STEP,
@@ -110,9 +110,9 @@ export function ZoomRange({ min, max, zoom, onZoomRange }: ZoomRangeProps) {
       PageDown: -2,
       PageUp: 2,
     };
-    if (e.key in delta) move(handle, current + delta[e.key]);
-    else if (e.key === 'Home') move(handle, handle === 'min' ? 0 : lo);
-    else if (e.key === 'End') move(handle, handle === 'min' ? hi : MAX_ZOOM);
+    if (e.key in delta) move(which, current + delta[e.key]);
+    else if (e.key === 'Home') move(which, which === 'min' ? 0 : lo);
+    else if (e.key === 'End') move(which, which === 'min' ? hi : MAX_ZOOM);
     else return;
     e.preventDefault();
   };
