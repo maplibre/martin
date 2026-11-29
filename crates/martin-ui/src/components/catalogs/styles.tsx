@@ -49,7 +49,9 @@ function StylePreviewMap({ styleName }: { styleName: string }) {
         ref={mapRef}
         reuseMaps
         style={{ aspectRatio: 16 / 9, width: '100%' }}
-        transformRequest={mltAcceptTransformRequest(() => mapRef.current?.getMap())}
+        transformRequest={(url, type) =>
+          mltAcceptTransformRequest(() => mapRef.current?.getMap())(url, type)
+        }
       >
         <FullscreenControl />
       </MapLibreMap>

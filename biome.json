@@ -26,12 +26,13 @@
     "includes": ["**"],
     "rules": {
       "correctness": {
-        "useExhaustiveDependencies": "off"
+        "useExhaustiveDependencies": "error"
       },
       "nursery": {
         "noFloatingPromises": "error",
         "noMisusedPromises": "error",
-        "noPromiseExecutorReturn": "error"
+        "noPromiseExecutorReturn": "error",
+        "useReactCompiler": "error"
       },
       "performance": {
         "noJsxPropsBind": "off"

@@ -1,4 +1,4 @@
-import { type ErrorInfo, useEffect } from 'react';
+import { type ErrorInfo, useEffect, useEffectEvent } from 'react';
 import { CatalogSearch } from '@/components/catalogs/catalog-search';
 import { FontCatalog } from '@/components/catalogs/font';
 import { SpriteCatalog } from '@/components/catalogs/sprite';
@@ -50,6 +50,7 @@ export function DashboardContent() {
   });
 
   const loadCatalog = () => catalogOperation.execute().catch(() => undefined);
+  const loadCatalogOnMount = useEffectEvent(loadCatalog);
   const retryCatalog = () => {
     catalogOperation.reset();
     void loadCatalog();
@@ -58,7 +59,7 @@ export function DashboardContent() {
   const handleSearchChange = (query: string) => updateParam('search', query);
 
   useEffect(() => {
-    void loadCatalog();
+    void loadCatalogOnMount();
   }, []);
 
   // If editing a style, show the editor

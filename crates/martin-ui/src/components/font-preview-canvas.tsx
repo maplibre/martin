@@ -87,30 +87,35 @@ function render(canvas: HTMLCanvasElement, glyphs: Map<number, Glyph>) {
 
 export function FontPreviewCanvas({ fontName }: { fontName: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const [error, setError] = useState(false);
-  const [glyphs, setGlyphs] = useState<Map<number, Glyph> | null>(null);
+  const [result, setResult] = useState<{
+    fontName: string;
+    glyphs: Map<number, Glyph> | null;
+    error: boolean;
+  }>();
   const { resolvedTheme } = useTheme();
+  const current = result?.fontName === fontName ? result : undefined;
+  const glyphs = current?.glyphs ?? null;
+  const error = current?.error ?? false;
 
   useEffect(() => {
     let cancelled = false;
-    setGlyphs(null);
-    setError(false);
     fetch(buildMartinUrl(`/font/${fontName}/0-255`))
       .then((r) => {
         if (!r.ok) throw r;
         return r.arrayBuffer();
       })
       .then((buf) => {
-        if (!cancelled) setGlyphs(parseGlyphs(buf));
+        if (!cancelled) setResult({ error: false, fontName, glyphs: parseGlyphs(buf) });
       })
       .catch(() => {
-        if (!cancelled) setError(true);
+        if (!cancelled) setResult({ error: true, fontName, glyphs: null });
       });
     return () => {
       cancelled = true;
     };
   }, [fontName]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: redraw on theme change because the text colour is read from the canvas
   useEffect(() => {
     if (!glyphs || !ref.current) return;
     const canvas = ref.current;

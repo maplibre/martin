@@ -7,7 +7,7 @@ import { Maximize2 } from 'lucide-react';
 import type { Map as MapLibre, VectorSourceSpecification } from 'maplibre-gl';
 import { Popup } from 'maplibre-gl';
 import { useTheme } from 'next-themes';
-import { type ErrorInfo, useEffect, useId, useRef, useState } from 'react';
+import { type ErrorInfo, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useAsyncOperation } from '@/hooks/use-async-operation';
 import { useToast } from '@/hooks/use-toast';
@@ -110,7 +110,6 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
   const [mapReady, setMapReady] = useState(false);
   const [noFeatures, setNoFeatures] = useState(false);
   const selectedUnderlayRef = useRef(selectedUnderlay);
-  selectedUnderlayRef.current = selectedUnderlay;
 
   const tileJsonOperation = useAsyncOperation<TileJson>(() => fetchTileJson(name), {
     onError: (error: Error) => console.error('TileJson Fetch Failed:', error),
@@ -121,14 +120,17 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
     source.content_type,
   );
 
+  const fetchTileJsonOnMount = useEffectEvent(() => tileJsonOperation.execute());
+
   useEffect(() => {
-    tileJsonOperation.execute().catch(() => undefined);
+    fetchTileJsonOnMount().catch(() => undefined);
   }, []);
 
   // Re-apply when the user clicks a different underlay button. The
   // styledata listener wired in onLoad covers the maplibre-gl-inspect
   // setStyle case; this effect covers user-driven changes only.
   useEffect(() => {
+    selectedUnderlayRef.current = selectedUnderlay;
     const map = mapRef.current?.getMap();
     if (map?.isStyleLoaded()) {
       applyUnderlay(map, selectedUnderlay);
@@ -142,7 +144,8 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
   useEffect(() => {
     const map = mapRef.current?.getMap();
     if (map?.isStyleLoaded() && tileJsonOperation.data) {
-      configureMap();
+      // biome-ignore lint/nursery/useReactCompiler: false positive, configureMap only mutates the MapLibre instance
+      configureMapOnTileJson();
     }
   }, [tileJsonOperation.data]);
 
@@ -208,6 +211,8 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
       }
     }
   };
+
+  const configureMapOnTileJson = useEffectEvent(configureMap);
 
   const zoomToBounds = () => {
     const bounds = tileJsonOperation.data?.bounds;
@@ -352,7 +357,9 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
               ref={mapRef}
               reuseMaps={false}
               style={{ height: '100%', width: '100%' }}
-              transformRequest={mltAcceptTransformRequest(() => mapRef.current?.getMap())}
+              transformRequest={(url, type) =>
+                mltAcceptTransformRequest(() => mapRef.current?.getMap())(url, type)
+              }
             ></MapLibreMap>
           )}
           {mapReady && noFeatures && !tileJsonOperation.error ? (

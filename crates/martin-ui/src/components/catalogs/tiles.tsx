@@ -1,6 +1,6 @@
 import { Eye, Layers } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { CatalogEmpty } from '@/components/catalogs/catalog-empty';
 import { CatalogHeader } from '@/components/catalogs/catalog-header';
 import { TileInspectDialog } from '@/components/dialogs/tile-inspect';
@@ -187,6 +187,7 @@ function TileThumb({
   const [visible, setVisible] = useState(false);
   const isRaster = contentType.startsWith('image/');
   const isVector = contentType === 'application/x-protobuf';
+  const reportZooms = useEffectEvent((zooms: ZoomRange) => onZooms?.(zooms));
 
   useEffect(() => {
     const el = containerRef.current;
@@ -217,7 +218,7 @@ function TileThumb({
       // Started once a slot is held, so queue time does not count; a stalled source must not hold its slot forever
       deadline = setTimeout(() => controller.abort(), THUMB_DEADLINE_MS);
       const { candidates, zooms } = await thumbCandidates(name, controller.signal);
-      if (zooms) onZooms?.(zooms);
+      if (zooms) reportZooms(zooms);
       for (const tile of candidates) {
         try {
           const response = await fetch(buildMartinUrl(`/${name}/${tile}`), {
