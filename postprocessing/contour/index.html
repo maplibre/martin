@@ -1746,6 +1746,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#smoothing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Smoothing
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2362,6 +2373,18 @@ Elevations are carried as 16-bit, which a Terrarium pixel is by construction; on
 <td>Contour lines shorter than this are dropped.</td>
 </tr>
 <tr>
+<td><code>elevation_blur</code></td>
+<td><code>2</code></td>
+<td><code>0</code>-<code>10</code></td>
+<td>Gaussian blur of the elevations before tracing, in source pixels. <code>0</code> disables it.</td>
+</tr>
+<tr>
+<td><code>smoothing_iterations</code></td>
+<td><code>1</code></td>
+<td><code>0</code>-<code>4</code></td>
+<td>Chaikin passes that round each line's corners after simplification. <code>0</code> disables them.</td>
+</tr>
+<tr>
 <td><code>fetch_margin</code></td>
 <td><code>32</code></td>
 <td><code>0</code>-<code>64</code></td>
@@ -2427,6 +2450,23 @@ For <code>feet</code> the default is <code>0</code> below z5, then <code>1000</c
 <p>A flat tile sits above exactly one threshold, so tracing it produces a single line around the tile's own edge - which over open ocean means every water tile answers with a rectangle.
 Suppressing the sea-level line removes that artifact.
 Set it to another elevation to suppress a different one, or to <code>disabled</code> to draw them all.</p>
+<h3 id="smoothing">Smoothing</h3>
+<p>Traced as decoded, contour lines come out jittery and angular: fine noise in the elevations becomes wobble, and simplification joins what is left with straight chords that meet in sharp corners.
+Martin smooths them in two stages, both on by default:</p>
+<ul>
+<li><code>elevation_blur</code> blurs the elevations with a Gaussian before tracing, its value being the standard deviation in source pixels.
+  Noise calms down and tiny rings around single-pixel blips disappear.
+  The cost is fine relief: a summit or gully only a few pixels across flattens.</li>
+<li><code>smoothing_iterations</code> runs Chaikin corner cutting on each line after simplification.
+  Every pass replaces each corner with two points a quarter of the way along its segments, so the line rounds off and its vertex count doubles.</li>
+</ul>
+<p><img alt="the same contours at z14.5 on the Matterhorn, without smoothing on the left and with the defaults on the right" src="../../images/postprocess/contour-smoothing.webp" /></p>
+<p>Martin cuts every line where it crosses the tile edge and keeps those points through simplification and smoothing, so a line leaves one tile exactly where it enters the next.</p>
+<p>With both on, tiles are about a quarter larger and tracing takes a few milliseconds longer per tile.
+Set either to <code>0</code> to switch that stage off.
+Setting both to <code>0</code> switches smoothing off, and lines still meet exactly at tile edges.</p>
+<p>A tile <a href="#variable-depth-sources">traced from an ancestor</a> is upsampled from coarser data, so Martin widens the blur by the same factor to cover the same ground as on a native tile.
+The blur never reaches past the <code>fetch_margin</code>: it is capped at a third of it, since the kernel reaches three standard deviations.</p>
 <h2 id="variable-depth-sources">Variable-depth sources</h2>
 <p>Some elevation sources reach different depths in different places.
 <a href="https://mapterhorn.com">Mapterhorn</a>, for example, stops at z12 in much of the world and reaches z17 in parts of the Alps.</p>
@@ -2453,7 +2493,7 @@ It is meant for internal development, where you want to figure out which paramet
 Tracing contours is CPU-intensive.
 Contours for fixed settings never change (+/- data changes), so they are near-perfectly cacheable at the edge.</p>
 </div>
-<p>With <code>allow_request_overrides: true</code>, a request may override any of the five numeric tracing parameters by name:</p>
+<p>With <code>allow_request_overrides: true</code>, a request may override any of the seven numeric tracing parameters by name:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>GET /elevation/12/2100/1300?resolution=16&amp;simplification_tolerance=0
 </span></code></pre></div>
 <p><code>zoom_intervals</code>, <code>elevation_units</code>, <code>filtered_threshold</code>, <code>layer_name</code>, <code>extent</code>, and <code>allow_request_overrides</code> itself are not overridable.
