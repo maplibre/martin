@@ -39,7 +39,7 @@ fn test_get(path: &str) -> TestRequest {
     TestRequest::get().uri(path)
 }
 
-#[expect(clippy::similar_names)]
+#[expect(clippy::similar_names, reason = "mvt and mlt are distinct format names")]
 async fn config(
     test_name: &str,
 ) -> (

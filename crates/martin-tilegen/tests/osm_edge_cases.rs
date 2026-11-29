@@ -1,4 +1,4 @@
-#![expect(clippy::unwrap_used, clippy::panic)]
+#![expect(clippy::unwrap_used, clippy::panic, reason = "tests fail by panicking")]
 #![expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,

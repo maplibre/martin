@@ -1,6 +1,9 @@
 //! Decoding nine fetched tiles and stitching them into one field.
 
-#![expect(clippy::cast_possible_truncation)]
+#![expect(
+    clippy::cast_possible_truncation,
+    reason = "tile sides and pixel coordinates fit in u32"
+)]
 
 use image::RgbaImage;
 use martin_tile_utils::TileData;
@@ -44,7 +47,7 @@ impl Neighbourhood {
     /// Tile offset `(dx, dy)` of row-major slot `index` from the centre.
     #[must_use]
     pub const fn offset(index: usize) -> (i32, i32) {
-        #[expect(clippy::cast_possible_wrap)]
+        #[expect(clippy::cast_possible_wrap, reason = "index is below the 3x3 grid size")]
         ((index % GRID_SIDE) as i32 - 1, (index / GRID_SIDE) as i32 - 1)
     }
 

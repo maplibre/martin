@@ -732,7 +732,7 @@ async fn run_tile_copy(args: CopyArgs, state: ServerState) -> MartinCpResult<()>
     .await
 }
 
-#[expect(clippy::too_many_lines)]
+#[expect(clippy::too_many_lines, reason = "the copy steps share local state")]
 async fn run_tile_copy_with_interrupt<F>(args: CopyArgs, state: ServerState, interrupt: F) -> MartinCpResult<()>
 where
     F: Future<Output = ()>,

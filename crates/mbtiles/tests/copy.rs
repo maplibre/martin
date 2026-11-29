@@ -1,4 +1,4 @@
-#![allow(clippy::unwrap_used)]
+#![expect(clippy::unwrap_used, reason = "tests fail by panicking")]
 #![expect(clippy::print_stderr, reason = "test diagnostics on failure")]
 use std::assert_matches;
 use std::collections::HashMap;
@@ -188,7 +188,7 @@ macro_rules! assert_dump {
 }
 
 #[derive(Default)]
-#[expect(clippy::type_complexity)]
+#[expect(clippy::type_complexity, reason = "the tuple is only stored and indexed here")]
 struct Databases(
     HashMap<(&'static str, MbtTypeCli), (Vec<SqliteEntry>, Mbtiles, Option<String>, Mutex<SqliteConnection>)>,
 );
@@ -1168,7 +1168,7 @@ async fn dump(conn: &mut SqliteConnection) -> MbtResult<Vec<SqliteEntry>> {
     Ok(result)
 }
 
-#[expect(dead_code)]
+#[expect(dead_code, reason = "kept for saving a fixture while debugging")]
 async fn save_to_file(source_mbt: &Mbtiles, path_mbt: &str) {
     copy!(
         path(source_mbt),

@@ -117,7 +117,7 @@ impl GeoJsonSource {
     }
 }
 
-#[expect(clippy::missing_fields_in_debug)]
+#[expect(clippy::missing_fields_in_debug, reason = "only the id identifies a source in logs")]
 impl Debug for GeoJsonSource {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("GeoJsonSource").field("id", &self.id).finish()

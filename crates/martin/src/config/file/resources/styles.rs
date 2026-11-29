@@ -215,7 +215,10 @@ pub type StyleConfig = FileConfig<InnerStyleConfig>;
 
 impl StyleConfig {
     pub fn resolve(&mut self) -> ConfigFileResult<StyleSources> {
-        #[cfg_attr(not(feature = "rendering"), expect(unused_mut))]
+        #[cfg_attr(
+            not(feature = "rendering"),
+            expect(unused_mut, reason = "only rendering mutates the sources")
+        )]
         let mut results = StyleSources::default();
         #[cfg(feature = "rendering")]
         match self.custom.rendering {

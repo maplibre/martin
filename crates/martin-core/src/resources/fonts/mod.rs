@@ -388,7 +388,7 @@ impl FontSources {
 }
 
 /// Checks that `start..=end` is one whole range of [`CP_RANGE_SIZE`] codepoints.
-#[expect(clippy::cast_possible_truncation)]
+#[expect(clippy::cast_possible_truncation, reason = "CP_RANGE_SIZE is 256")]
 fn check_range(start: u32, end: u32) -> Result<(), FontError> {
     if start > MAX_UNICODE_CP || end > MAX_UNICODE_CP {
         return Err(FontError::InvalidFontRangeStartEnd { start, end });

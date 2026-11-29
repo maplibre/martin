@@ -91,7 +91,7 @@ pub struct DedupIndex {
     tiles: ProfiledMutex<HashMap<u64, Vec<u8>>>,
 }
 
-#[allow(clippy::derivable_impls, reason = "the instrumented mutex has no Default")]
+#[expect(clippy::derivable_impls, reason = "the instrumented mutex has no Default")]
 impl Default for DedupIndex {
     fn default() -> Self {
         Self {

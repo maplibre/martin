@@ -1,6 +1,6 @@
 //! An OSM PBF file read with its layers' filters pushed down gives exactly the objects a whole read gives that the
 //! layers take.
-#![expect(clippy::unwrap_used)]
+#![expect(clippy::unwrap_used, reason = "tests fail by panicking")]
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;

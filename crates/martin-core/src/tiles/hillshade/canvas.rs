@@ -33,12 +33,18 @@ mod tests {
         let mut pixels = Vec::with_capacity(width * height * 4);
         for y in 0..height {
             for x in 0..width {
-                #[expect(clippy::cast_possible_truncation)]
+                #[expect(
+                    clippy::cast_possible_truncation,
+                    reason = "the test tile is at most 256 pixels wide"
+                )]
                 pixels.extend_from_slice(&[x as u8, y as u8, 0, 255]);
             }
         }
         let mut buf = Vec::new();
-        #[expect(clippy::cast_possible_truncation)]
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "the test tile is at most 256 pixels wide"
+        )]
         PngEncoder::new(&mut buf)
             .write_image(&pixels, width as u32, height as u32, ExtendedColorType::Rgba8)
             .expect("encode test tile");

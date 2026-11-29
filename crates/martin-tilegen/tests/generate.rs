@@ -1,6 +1,6 @@
 //! End to end: a synthetic multi-layer, multi-partition source generated into `MBTiles`.
 #![cfg(feature = "mbtiles")]
-#![expect(clippy::unwrap_used)]
+#![expect(clippy::unwrap_used, reason = "tests fail by panicking")]
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;

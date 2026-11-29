@@ -1,6 +1,6 @@
 //! A block rendered in memory holds the same tiles as a whole generation writes there.
 #![cfg(feature = "mbtiles")]
-#![expect(clippy::unwrap_used)]
+#![expect(clippy::unwrap_used, reason = "tests fail by panicking")]
 
 use std::collections::BTreeMap;
 

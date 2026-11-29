@@ -43,7 +43,7 @@ impl CopyDuplicateMode {
 }
 
 #[derive(Clone, Default, PartialEq, Debug)]
-#[allow(clippy::struct_excessive_bools)]
+#[expect(clippy::struct_excessive_bools, reason = "each bool is an independent CLI flag")]
 pub struct MbtilesCopier {
     /// `MBTiles` file to read from
     pub src_file: PathBuf,

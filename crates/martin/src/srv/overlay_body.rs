@@ -18,7 +18,10 @@
 // and its tests build without maplibre. The only non-test caller is
 // `styles_static` (rendering + linux), so dead-code is only meaningful - and
 // thus only enforced - in that configuration.
-#![cfg_attr(not(feature = "rendering"), allow(dead_code))]
+#![cfg_attr(
+    not(feature = "rendering"),
+    expect(dead_code, reason = "only the rendering styles_static caller uses the parser")
+)]
 
 use martin_core::overlay::{Color, LineCap, LineJoin, OverlayFeature, OverlayProperties, OverlaySpec};
 use serde::Deserialize;
@@ -228,7 +231,7 @@ fn parse_color(prop: &str, raw: Option<String>) -> Result<Option<Color>, String>
 }
 
 #[cfg(test)]
-#[allow(
+#[expect(
     clippy::needless_pass_by_value,
     reason = "test helpers take owned Value built from json!() macro"
 )]

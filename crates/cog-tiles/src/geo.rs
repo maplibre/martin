@@ -170,8 +170,11 @@ pub(crate) fn aligned_tile(x: f64, y: f64, z: u8, tile_size: u32) -> Option<(u32
         let rounded = v.round();
         ((v - rounded).abs() <= tolerance && (0.0..tiles).contains(&rounded)).then_some(rounded)
     };
-    // Both values are integers in 0..2^z, checked above.
-    #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "snap keeps only integers in 0..2^z"
+    )]
     Some((snap(col)? as u32, snap(row)? as u32))
 }
 

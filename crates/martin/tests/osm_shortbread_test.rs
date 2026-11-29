@@ -1,5 +1,5 @@
 #![cfg(all(feature = "osm", feature = "shapefile"))]
-#![expect(clippy::unwrap_used)]
+#![expect(clippy::unwrap_used, reason = "tests fail by panicking")]
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;

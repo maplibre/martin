@@ -1,6 +1,6 @@
 #![cfg(feature = "pmtiles")]
-#![allow(clippy::unwrap_used)]
-#![expect(clippy::panic)]
+#![expect(clippy::unwrap_used, reason = "tests fail by panicking")]
+#![expect(clippy::panic, reason = "tests fail by panicking")]
 
 use std::assert_matches;
 use std::path::PathBuf;
