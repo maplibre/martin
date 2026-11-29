@@ -2417,9 +2417,11 @@ Elevations are carried as 16-bit, which a Terrarium pixel is by construction; on
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="nt">8</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">150</span>
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">    </span><span class="nt">10</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">100</span>
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">    </span><span class="nt">12</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">50</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">    </span><span class="nt">13</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">    </span><span class="nt">14</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10</span>
 </span></code></pre></div>
 <p>That is the default for <code>elevation_units: meters</code>.
-For <code>feet</code> the default is <code>0</code> below z5, then <code>1000</code>, <code>500</code>, <code>400</code>, <code>250</code>, and <code>100</code> from z13.</p>
+For <code>feet</code> the default is <code>0</code> below z5, then <code>1000</code>, <code>500</code>, <code>400</code>, <code>250</code>, <code>100</code>, and <code>40</code> from z14.</p>
 <h3 id="filtering-a-threshold">Filtering a threshold</h3>
 <p><code>filtered_threshold</code> defaults to <code>0</code>, sea level.</p>
 <p>A flat tile sits above exactly one threshold, so tracing it produces a single line around the tile's own edge - which over open ocean means every water tile answers with a rectangle.
