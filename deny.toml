@@ -16,7 +16,6 @@ allow = [
     "Unlicense",
     "BSL-1.0",
     "Unicode-3.0", # basically MIT
-    "MPL-2.0", # copyleft, but not infectious
     "CDLA-Permissive-2.0", # data licence for webkpi roots
 ]
 
@@ -31,8 +30,6 @@ exceptions = [
     { crate = "target-lexicon", allow = ["Apache-2.0 WITH LLVM-exception"] },
     # cog-tiles-py -> pyo3-stub-gen -> rustpython-parser, only used to write the Python stub
     { crate = "unicode_names2", allow = ["Unicode-DFS-2016"] },
-    # martin-core -> mln-rs; text shaping ported from FreeType, HarfBuzz and ICU, under their permissive licenses
-    { crate = "mln-rs-text", allow = ["FTL", "MIT-Modern-Variant", "ICU"] },
     # martin `fips` feature -> rustls -> aws-lc-rs; the FIPS-validated AWS-LC module keeps the OpenSSL licence
     { crate = "aws-lc-fips-sys", allow = ["OpenSSL"] },
 ]
@@ -64,6 +61,12 @@ crate = "quantizr"
 expression = "MIT"
 license-files = [{ path = "LICENSE", hash = 0x28032a6c }]
 
+# unaccent only points at its MIT licence through `license-file`
+[[licenses.clarify]]
+crate = "unaccent"
+expression = "MIT"
+license-files = [{ path = "LICENSE", hash = 0xa1a33e82 }]
+
 [bans]
 # Would be nice for compile time, but currently we don't have the capacity for this
 multiple-versions = "allow"
@@ -92,8 +95,7 @@ unknown-registry = "deny"
 unknown-git = "deny"
 
 # If git deps are ever needed, they must be explicitly allowed here
-# georust/geo#1533 (earcut unpin) is merged but unreleased; drop with the `geo` [patch] in Cargo.toml
-allow-git = ["https://github.com/georust/geo"]
+allow-git = []
 
 [graph]
 targets = [
