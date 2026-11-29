@@ -52,6 +52,7 @@
         "useExpectToHaveBeenCalled": "error",
         "useExpectToHaveBeenCalledTimes": "error",
         "useExpectToHaveLength": "error",
+        "useExpectToStrictEqual": "error",
         "useReactCompiler": "error",
         "useSpyOn": "error",
         "useTailwindShorthandClasses": "error",

@@ -70,7 +70,7 @@ describe('ResourcesSection', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Use Martin fonts' }));
 
-    expect(recorded.map((r) => [r.label, r.style.glyphs])).toEqual([
+    expect(recorded.map((r) => [r.label, r.style.glyphs])).toStrictEqual([
       ['Use Martin fonts', martinGlyphsUrl()],
     ]);
     expect(screen.getByText('Noto Sans Regular').tagName).toBe('SPAN');
@@ -143,7 +143,7 @@ describe('ResourcesSection', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Add sprite src1' }));
 
-    expect(recorded.map((r) => [r.label, r.style.sprite])).toEqual([
+    expect(recorded.map((r) => [r.label, r.style.sprite])).toStrictEqual([
       [
         'Add sprite src1',
         [
@@ -163,7 +163,7 @@ describe('ResourcesSection', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Add SDF sprite src1' }));
 
-    expect(recorded[0].style.sprite).toEqual([
+    expect(recorded[0].style.sprite).toStrictEqual([
       { id: 'default', url: 'https://example.com/sprite' },
       { id: 'src1-sdf', url: martinSpriteUrl('src1', true) },
     ]);
@@ -277,13 +277,11 @@ describe('SourcesSection', () => {
     fireEvent.change(screen.getByLabelText('id'), { target: { value: 'omt' } });
     fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
 
-    expect(recorded.map((r) => r.label)).toEqual(['Rename source openmaptiles to omt']);
-    expect(Object.keys(recorded[0].style.sources)).toEqual(['other', 'omt']);
-    expect(recorded[0].style.layers.map((l) => ('source' in l ? l.source : undefined))).toEqual([
-      'omt',
-      'omt',
-      undefined,
-    ]);
+    expect(recorded.map((r) => r.label)).toStrictEqual(['Rename source openmaptiles to omt']);
+    expect(Object.keys(recorded[0].style.sources)).toStrictEqual(['other', 'omt']);
+    expect(
+      recorded[0].style.layers.map((l) => ('source' in l ? l.source : undefined)),
+    ).toStrictEqual(['omt', 'omt', undefined]);
   });
 
   it('refuses to rename a source to an id that is taken', () => {
@@ -293,7 +291,7 @@ describe('SourcesSection', () => {
     fireEvent.change(screen.getByLabelText('id'), { target: { value: 'other' } });
     fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
 
-    expect(recorded).toEqual([]);
+    expect(recorded).toStrictEqual([]);
     expect(screen.getByText('Id is empty or already used').textContent).toBe(
       'Id is empty or already used',
     );
@@ -311,9 +309,9 @@ describe('SourcesSection', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove source' }));
 
-    expect(recorded.map((r) => r.label)).toEqual(['Remove source openmaptiles']);
-    expect(Object.keys(recorded[0].style.sources)).toEqual(['other']);
-    expect(recorded[0].style.layers.map((l) => l.id)).toEqual(['bg']);
+    expect(recorded.map((r) => r.label)).toStrictEqual(['Remove source openmaptiles']);
+    expect(Object.keys(recorded[0].style.sources)).toStrictEqual(['other']);
+    expect(recorded[0].style.layers.map((l) => l.id)).toStrictEqual(['bg']);
   });
 
   it('shows the TileJSON summary of a url source', async () => {
@@ -335,7 +333,7 @@ describe('SourcesSection', () => {
       { target: { value: '10' } },
     );
 
-    expect(recorded.map((r) => [r.label, r.style.sources.openmaptiles])).toEqual([
+    expect(recorded.map((r) => [r.label, r.style.sources.openmaptiles])).toStrictEqual([
       [
         'Set maxzoom of source openmaptiles',
         { maxzoom: 10, type: 'vector', url: 'https://tiles.example.com/planet' },
@@ -359,7 +357,7 @@ describe('SourcesSection', () => {
     expect(screen.queryByRole('button', { name: 'Add other from Martin' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Add world_cities from Martin' }));
 
-    expect(recorded.map((r) => [r.label, r.style.sources.world_cities])).toEqual([
+    expect(recorded.map((r) => [r.label, r.style.sources.world_cities])).toStrictEqual([
       ['Add source world_cities', { type: 'vector', url: 'http://m/world_cities' }],
     ]);
   });
@@ -375,7 +373,7 @@ describe('SourcesSection', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 
-    expect(recorded[0].style.sources.places).toEqual({
+    expect(recorded[0].style.sources.places).toStrictEqual({
       data: 'https://example.com/p.geojson',
       type: 'geojson',
     });
