@@ -183,7 +183,16 @@ impl schemars::JsonSchema for FilteredThreshold {
 /// The cartographic zoom-to-interval ramp `ContourSettings::zoom_intervals` falls back to.
 #[cfg(feature = "unstable-schemas")]
 fn zoom_intervals_example() -> BTreeMap<u8, f32> {
-    BTreeMap::from([(0, 0.0), (4, 400.0), (6, 200.0), (8, 150.0), (10, 100.0), (12, 50.0)])
+    BTreeMap::from([
+        (0, 0.0),
+        (4, 400.0),
+        (6, 200.0),
+        (8, 150.0),
+        (10, 100.0),
+        (12, 50.0),
+        (13, 20.0),
+        (14, 10.0),
+    ])
 }
 
 /// Contour settings as they appear in a config file.
@@ -216,7 +225,7 @@ pub struct ContourSettings {
     /// Contour interval per zoom level, as `zoom: interval` in
     /// [`Self::elevation_units`]. An interval of `0` disables contours from that
     /// zoom until the next entry.
-    /// Defaults to a cartographic ramp from `400` at z4 down to `50` at z12.
+    /// Defaults to a cartographic ramp from `400` at z4 down to `10` at z14.
     #[cfg_attr(feature = "unstable-schemas", schemars(example = zoom_intervals_example()))]
     pub zoom_intervals: Option<BTreeMap<u8, f32>>,
     /// Units elevations are declared and reported in.
