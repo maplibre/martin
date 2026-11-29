@@ -123,7 +123,7 @@ export function AddLayerDialog({
 }) {
   const resources = useStyleResources();
   const styleSources = Object.entries(style.sources);
-  const inStyle = new Set(styleSources.map(([id]) => id));
+  const inStyle = new Set(styleSources.map(([styleSourceId]) => styleSourceId));
   const martinOnly = resources.martinSources.filter((s) => !inStyle.has(s.id));
 
   const [pick, setPick] = useState<Pick>(() => {

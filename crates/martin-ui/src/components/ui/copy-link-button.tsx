@@ -30,7 +30,7 @@ export function CopyLinkButton({
       className={cn('gap-2', className)}
       onClick={(e) => {
         e.preventDefault();
-        copy(link);
+        void copy(link);
       }}
       size={size}
       type="button"

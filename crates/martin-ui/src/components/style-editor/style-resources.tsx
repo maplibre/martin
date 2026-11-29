@@ -81,8 +81,8 @@ export function useMartinCatalog(): MartinCatalog {
           return [{ description: t.description ?? undefined, id, name: t.name || id, spec }];
         });
         setCatalog({
-          fonts: Object.keys(c?.fonts ?? {}).sort(),
-          sprites: Object.keys(c?.sprites ?? {}).sort(),
+          fonts: Object.keys(c?.fonts ?? {}).sort((a, b) => a.localeCompare(b)),
+          sprites: Object.keys(c?.sprites ?? {}).sort((a, b) => a.localeCompare(b)),
           tiles: tiles.sort((a, b) => a.name.localeCompare(b.name)),
         });
       })

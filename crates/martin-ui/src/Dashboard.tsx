@@ -82,9 +82,9 @@ export default function MartinTileserverDashboard() {
   useEffect(() => {
     // Initial load
     const refresh = () => {
-      analyticsOperation.execute();
+      analyticsOperation.execute().catch(() => undefined);
       // Retried with every refresh, so one failed request does not leave the summary loading forever
-      fetchCounts().then(
+      void fetchCounts().then(
         (next) => {
           setCounts(next);
           setCountsFailed(false);

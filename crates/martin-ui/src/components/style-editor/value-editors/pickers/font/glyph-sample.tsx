@@ -8,7 +8,7 @@ const glyphCache = new Map<string, Promise<Map<number, Glyph> | null>>();
 
 function loadGlyphs(url: string): Promise<Map<number, Glyph> | null> {
   const cached = glyphCache.get(url);
-  if (cached) return cached;
+  if (cached !== undefined) return cached;
   const pending = fetch(url)
     .then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status}`);

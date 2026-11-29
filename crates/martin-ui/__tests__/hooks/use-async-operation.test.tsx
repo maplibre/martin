@@ -66,26 +66,18 @@ describe('useAsyncOperation', () => {
       useAsyncOperation<unknown>(mockAsyncFunction, { maxRetries: 3, onError }),
     );
 
-    let executePromise: Promise<unknown> | undefined;
+    let executePromise: Promise<unknown> = Promise.resolve();
     act(() => {
       executePromise = result.current.execute();
     });
 
-    // Properly handle the rejected promise to avoid unhandled rejection
-    if (executePromise) {
-      executePromise.catch(() => {
-        // Expected error, do nothing
-      });
-    }
+    executePromise.catch(() => undefined);
 
     await act(async () => {
       // Advance timers to simulate backoff delays
       await vi.advanceTimersByTimeAsync(601);
       await vi.advanceTimersByTimeAsync(1201);
-      // Wait for the promise to reject
-      if (executePromise) {
-        await expect(executePromise).rejects.toThrow('Failed');
-      }
+      await expect(executePromise).rejects.toThrow('Failed');
     });
 
     expect(result.current.isLoading).toBe(false);

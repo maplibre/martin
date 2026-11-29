@@ -27,10 +27,10 @@ interface TileInspectDialogMapProps {
 }
 
 interface TileJson {
-  bounds: [number, number, number, number];
+  bounds?: [number, number, number, number];
   maxzoom?: number;
   minzoom?: number;
-  center?: [number, number, number];
+  center?: [number, number, number?];
 }
 
 const UNDERLAY_SOURCE_ID = 'martin-underlay';
@@ -122,7 +122,7 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
   );
 
   useEffect(() => {
-    tileJsonOperation.execute();
+    tileJsonOperation.execute().catch(() => undefined);
   }, []);
 
   // Re-apply when the user clicks a different underlay button. The

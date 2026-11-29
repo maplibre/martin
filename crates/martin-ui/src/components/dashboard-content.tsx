@@ -52,13 +52,13 @@ export function DashboardContent() {
   const loadCatalog = () => catalogOperation.execute().catch(() => undefined);
   const retryCatalog = () => {
     catalogOperation.reset();
-    loadCatalog();
+    void loadCatalog();
   };
 
   const handleSearchChange = (query: string) => updateParam('search', query);
 
   useEffect(() => {
-    loadCatalog();
+    void loadCatalog();
   }, []);
 
   // If editing a style, show the editor
