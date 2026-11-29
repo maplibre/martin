@@ -9,40 +9,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.0.0-beta.9](https://github.com/maplibre/martin/compare/martin-v2.0.0-beta.8...martin-v2.0.0-beta.9) - 2026-11-29
 
+> [!NOTE]
+> This is the ninth beta of Martin 2.0. It fixes one security vulnerability and has two breaking changes relative to [2.0.0-beta.8](https://github.com/maplibre/martin/releases/tag/martin-v2.0.0-beta.8), listed below.
+> If you are coming from 1.x, read the [migration guide](https://maplibre.org/martin/migration-guide/) first.
+
+### Security
+
+One vulnerability reported through our security advisories is fixed in this release:
+
+- **Empty tiles let the tile cache grow past its size limit until the server ran out of memory** ([GHSA-fqq6-m93g-6cm3](https://github.com/maplibre/martin/security/advisories/GHSA-fqq6-m93g-6cm3), high severity, affects deployments with the in-memory tile cache enabled and no idle timeout set). The cache weighed each entry by its payload alone, so a 0-byte tile weighed nothing and `size_mb` never evicted it. Ordinary traffic on a sparse source, or an unauthenticated client requesting many distinct empty tiles, grew memory until the process was killed. Fixed by weighing every cache entry by its key, its value and the cache's per-entry overhead, so an empty tile now weighs 453 B and the size limit holds. Caches of small entries hold fewer of them at the same `size_mb`. Done in [#4075](https://github.com/maplibre/martin/pull/4075).
+
+### Breaking changes
+
+- Rendering draws through [mln-rs](https://github.com/louwers/mln-rs), a Rust rewrite of MapLibre Native, instead of `maplibre-native-ffi`. A static image of a style with `"projection": {"type": "globe"}` is now drawn as a globe, as MapLibre GL JS does, while raster tiles and OGC API - Maps images stay in Web Mercator. With 8 workers on llvmpipe, rendering went from 165 to 226 tiles/s, and `MARTIN_MLN_BACKEND` picks the graphics backend ([#3951](https://github.com/maplibre/martin/pull/3951), [#4094](https://github.com/maplibre/martin/pull/4094), [#4128](https://github.com/maplibre/martin/pull/4128)). See [Static images follow the style's projection](https://maplibre.org/martin/migration-guide/#static-images-follow-the-styles-projection) and [Graphics backend](https://maplibre.org/martin/sources-styles/rendering/#graphics-backend).
+- Docker images hold Martin and the Wolfi packages it loads on `scratch`, with no shell or package manager, and run as uid `65532`. Trivy reports 0 OS-package CVEs in each image, against 287 in the 1.16.1 image. The `HEALTHCHECK` runs `martin health`, so shell health checks, derived images that `RUN` commands and writes into root-owned bind mounts need changes. Images are also tagged `:2` and `:2.0`, with `:2-full` and so on, which prereleases do not move ([#4090](https://github.com/maplibre/martin/pull/4090), [#4089](https://github.com/maplibre/martin/pull/4089)). See [Docker images have no shell and run as a non-root user](https://maplibre.org/martin/migration-guide/#docker-images-have-no-shell-and-run-as-a-non-root-user).
+
 ### Added
 
-- *(rendering)* render styles on macOS and Windows ([#4096](https://github.com/maplibre/martin/pull/4096))
-- *(cli)* add `martin health` ([#4087](https://github.com/maplibre/martin/pull/4087))
-- *(rendering)* [**breaking**] render through mln-rs instead of maplibre-native-ffi ([#3951](https://github.com/maplibre/martin/pull/3951))
-- *(core)* intern source names and alias sets as 4-byte ids ([#4077](https://github.com/maplibre/martin/pull/4077))
+- `martin health` exits 0 when Martin's `/health` answers with a 2xx status, and 1 otherwise, for images without a shell. It probes `--url` or `MARTIN_HEALTH_URL`, by default `http://127.0.0.1:3000/health` ([#4087](https://github.com/maplibre/martin/pull/4087)). See [Health Check](https://maplibre.org/martin/run-with-docker/#health-check).
+- `rendering` builds on macOS and Windows. macOS draws through Metal, and Windows through the first of Vulkan, Direct3D 12 and OpenGL ES with a working driver. The releases include `-full` archives for macOS arm64 and Windows x64 ([#4096](https://github.com/maplibre/martin/pull/4096), [#4097](https://github.com/maplibre/martin/pull/4097), [#4128](https://github.com/maplibre/martin/pull/4128)). See [Installation](https://maplibre.org/martin/installation/).
 
 ### Fixed
 
-- *(ui)* show the catalog error and let Try Again reload it ([#4118](https://github.com/maplibre/martin/pull/4118))
-- *(ui)* only request thumbnail tiles inside the source's zoom range ([#4115](https://github.com/maplibre/martin/pull/4115))
-- *(deps)* update npm dependencies ([#4104](https://github.com/maplibre/martin/pull/4104))
-- *(deps)* update dependency @maplibre/maplibre-gl-style-spec to v27 ([#4107](https://github.com/maplibre/martin/pull/4107))
-- re-point the symlinks the crates/ move left dangling ([#4063](https://github.com/maplibre/martin/pull/4063))
-- *(cache)* weigh cache entries by the memory they use, not just the payload ([#4075](https://github.com/maplibre/martin/pull/4075))
+- The web UI shows a failing catalog's error after about 1.5 s, and Try Again reloads it. Before, the retry backoff grew as 500^n ms, so the fourth retry waited 35 h ([#4118](https://github.com/maplibre/martin/pull/4118)).
+- Web UI thumbnails request only tiles inside the source's zoom range, under its center from its `minzoom` up. Before, every thumbnail first requested `0/0/0` ([#4115](https://github.com/maplibre/martin/pull/4115)).
+
+### Performance
+
+- `martin cp --mode bulk` skips the zooms at which a feature cannot reach any tile inside `--bbox`, before simplifying it. Most of the world ocean polygon is far from an extract: on Berlin, Shortbread went from 356 to 107 CPU s (-70%) and OpenMapTiles from 823 to 576 CPU s (-30%), with byte-identical tiles ([#4085](https://github.com/maplibre/martin/pull/4085)).
+- Layer expressions compile each `matches()` pattern once per thread and evaluate `x in [literals]` without the CEL interpreter, and OSM sources look up tag columns in a hash map. On Berlin, these cut OpenMapTiles CPU time by 20%, 11% and 2.4%, and `in` cut Shortbread by 12% ([#4082](https://github.com/maplibre/martin/pull/4082), [#4083](https://github.com/maplibre/martin/pull/4083), [#4084](https://github.com/maplibre/martin/pull/4084)).
+- Cache keys hold 4-byte interned source ids and an 8-byte packed tile coordinate, so an empty-tile entry takes 417 B instead of 465 B and a single-source hit about 700 instead of 760 ns. A source alias and the same source list spelled out share one entry ([#4076](https://github.com/maplibre/martin/pull/4076), [#4077](https://github.com/maplibre/martin/pull/4077), [#4078](https://github.com/maplibre/martin/pull/4078), [#4079](https://github.com/maplibre/martin/pull/4079)).
+
+### Unstable
+
+> [!WARNING]
+> None of this is in the release binaries. It needs a nightly build or a build with `--features unstable-mlt-v2`, and its configuration may still change.
+
+- The nightly binaries and Docker images include `unstable-mlt-v2`, so `martin cp --format mlt2` works without building Martin. With `mlt-core` 0.24, nested `jsonb` leaves narrow per tile, such as `U32` instead of `I64` ([#4073](https://github.com/maplibre/martin/pull/4073)).
 
 ### Other
 
-- replace panicking calls with errors and slice patterns ([#4131](https://github.com/maplibre/martin/pull/4131))
-- format the justfiles and keep them formatted with a prek hook ([#4100](https://github.com/maplibre/martin/pull/4100))
-- *(cache)* key fonts and sprites by interned ids, resolved before keying ([#4079](https://github.com/maplibre/martin/pull/4079))
-- *(cache)* key tiles by interned source ids instead of names ([#4078](https://github.com/maplibre/martin/pull/4078))
-- *(deps)* update npm dependencies ([#4124](https://github.com/maplibre/martin/pull/4124))
-- *(ui)* replace DOM snapshots and mocked component tests with property tests ([#4117](https://github.com/maplibre/martin/pull/4117))
-- *(ui)* cover every catalog page and the style editor end to end ([#4116](https://github.com/maplibre/martin/pull/4116))
-- *(ui)* run end-to-end tests in Chromium against the nightly martin image ([#4114](https://github.com/maplibre/martin/pull/4114))
-- *(ui)* update the error-state snapshots for tailwind-merge 3.7.1 keeping leading-snug next to text-lg ([#4121](https://github.com/maplibre/martin/pull/4121))
-- *(deps)* update pre-commit hook biomejs/pre-commit to v2.6.9 ([#4108](https://github.com/maplibre/martin/pull/4108))
-- release ([#3936](https://github.com/maplibre/martin/pull/3936))
-- *(deps)* update npm dependencies ([#4060](https://github.com/maplibre/martin/pull/4060))
-- move all crates under crates/ ([#4059](https://github.com/maplibre/martin/pull/4059))
-- *(deps)* update mln-rs to 0.0.18 ([#4094](https://github.com/maplibre/martin/pull/4094))
-- *(cache)* key tiles by a packed 8-byte coordinate ([#4076](https://github.com/maplibre/martin/pull/4076))
-- *(nightly)* ship `--format mlt2` in the nightlies and update mlt-core to 0.24.0 ([#4073](https://github.com/maplibre/martin/pull/4073))
+- *(deps)* web UI dependencies with `@maplibre/maplibre-gl-style-spec` 27, `wkt` 0.15, `jsonschema` 0.63, the Docker base images and GitHub Actions ([#4101](https://github.com/maplibre/martin/pull/4101), [#4102](https://github.com/maplibre/martin/pull/4102), [#4103](https://github.com/maplibre/martin/pull/4103), [#4104](https://github.com/maplibre/martin/pull/4104), [#4105](https://github.com/maplibre/martin/pull/4105), [#4106](https://github.com/maplibre/martin/pull/4106), [#4107](https://github.com/maplibre/martin/pull/4107), [#4108](https://github.com/maplibre/martin/pull/4108), [#4109](https://github.com/maplibre/martin/pull/4109), [#4110](https://github.com/maplibre/martin/pull/4110), [#4124](https://github.com/maplibre/martin/pull/4124), [#4125](https://github.com/maplibre/martin/pull/4125), [#4126](https://github.com/maplibre/martin/pull/4126), [#4127](https://github.com/maplibre/martin/pull/4127))
+- *(tests)* web UI end-to-end tests in Chromium for every catalog page and the style editor, property tests instead of DOM snapshots, and image comparisons that count differing pixels per 16x16 square ([#4111](https://github.com/maplibre/martin/pull/4111), [#4113](https://github.com/maplibre/martin/pull/4113), [#4114](https://github.com/maplibre/martin/pull/4114), [#4116](https://github.com/maplibre/martin/pull/4116), [#4117](https://github.com/maplibre/martin/pull/4117), [#4120](https://github.com/maplibre/martin/pull/4120), [#4121](https://github.com/maplibre/martin/pull/4121))
+- *(ci)* errors instead of panicking calls, formatted justfiles, image health checks tested before push, the release PR updated nightly and CodeQL Rust run only on release ([#4071](https://github.com/maplibre/martin/pull/4071), [#4088](https://github.com/maplibre/martin/pull/4088), [#4092](https://github.com/maplibre/martin/pull/4092), [#4093](https://github.com/maplibre/martin/pull/4093), [#4099](https://github.com/maplibre/martin/pull/4099), [#4100](https://github.com/maplibre/martin/pull/4100), [#4112](https://github.com/maplibre/martin/pull/4112), [#4122](https://github.com/maplibre/martin/pull/4122), [#4123](https://github.com/maplibre/martin/pull/4123), [#4129](https://github.com/maplibre/martin/pull/4129), [#4131](https://github.com/maplibre/martin/pull/4131), [#4132](https://github.com/maplibre/martin/pull/4132))
 
 ## [2.0.0-beta.8](https://github.com/maplibre/martin/compare/martin-v2.0.0-beta.7...martin-v2.0.0-beta.8) - 2026-11-25
 
