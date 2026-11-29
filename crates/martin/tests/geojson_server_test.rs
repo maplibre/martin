@@ -63,7 +63,10 @@ async fn geojson_get_catalog_with_rendering_feature() {
     fonts: {}
     styles: {}
     settings:
-      rendering: false
+      rendering: ~
+      purge_cache: false
+      ogc_api: true
+      metrics: true
     ");
 }
 
@@ -88,7 +91,10 @@ async fn geojson_get_catalog_gzip_with_rendering_feature() {
     fonts: {}
     styles: {}
     settings:
-      rendering: false
+      rendering: ~
+      purge_cache: false
+      ogc_api: true
+      metrics: true
     ");
 }
 
