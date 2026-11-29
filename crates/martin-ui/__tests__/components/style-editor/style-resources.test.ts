@@ -69,7 +69,7 @@ describe('collectFonts', () => {
       version: 8,
     };
 
-    expect(collectFonts(style)).toEqual([
+    expect(collectFonts(style)).toStrictEqual([
       'Noto Sans Regular',
       'Noto Sans Bold',
       'Noto Sans Italic',
@@ -104,7 +104,7 @@ describe('useMartinCatalog', () => {
     const { result } = renderHook(() => useMartinCatalog());
 
     await waitFor(() => expect(result.current.tiles).toHaveLength(4));
-    expect(result.current.tiles.map((t) => [t.id, t.spec])).toEqual([
+    expect(result.current.tiles.map((t) => [t.id, t.spec])).toStrictEqual([
       ['mlt', { encoding: 'mlt', type: 'vector', url: 'http://localhost:3000/mlt' }],
       ['mlt_old', { encoding: 'mlt', type: 'vector', url: 'http://localhost:3000/mlt_old' }],
       ['mvt', { type: 'vector', url: 'http://localhost:3000/mvt' }],

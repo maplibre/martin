@@ -68,7 +68,7 @@ describe('layerMatches', () => {
       version: 8,
     };
 
-    expect(layerMatches(style, motorway, 14.5)).toEqual([
+    expect(layerMatches(style, motorway, 14.5)).toStrictEqual([
       { id: 'road_area', type: 'fill', verdict: { status: 'geometry' } },
       { id: 'road_label', type: 'symbol', verdict: { maxzoom: 24, minzoom: 16, status: 'zoom' } },
       { id: 'road_hidden', type: 'line', verdict: { status: 'hidden' } },
@@ -96,11 +96,11 @@ describe('layerMatches', () => {
       version: 8,
     };
 
-    expect(layerMatches(style, motorway, 14.9)[0].verdict).toEqual({
+    expect(layerMatches(style, motorway, 14.9)[0].verdict).toStrictEqual({
       failing: '[">=",["zoom"],15]',
       status: 'filter',
     });
-    expect(layerMatches(style, motorway, 15)[0].verdict).toEqual({ status: 'drawn' });
+    expect(layerMatches(style, motorway, 15)[0].verdict).toStrictEqual({ status: 'drawn' });
   });
 });
 
@@ -119,7 +119,7 @@ describe('filterClauses', () => {
       type: 'line',
     };
 
-    expect(filterClauses(layer, motorway, 14).map(({ clause: _, ...rest }) => rest)).toEqual([
+    expect(filterClauses(layer, motorway, 14).map(({ clause: _, ...rest }) => rest)).toStrictEqual([
       { keys: [], label: 'geometry is one of LineString, MultiLineString', pass: true },
       { keys: ['brunnel'], label: 'brunnel is not one of bridge, tunnel', pass: false },
       { keys: ['class'], label: 'class is motorway', pass: true },
@@ -135,7 +135,7 @@ describe('filterClauses', () => {
       type: 'line',
     };
 
-    expect(filterClauses(layer, motorway, 14).map(({ clause: _, ...rest }) => rest)).toEqual([
+    expect(filterClauses(layer, motorway, 14).map(({ clause: _, ...rest }) => rest)).toStrictEqual([
       { keys: [], label: 'geometry is LineString', pass: true },
       { keys: ['class'], label: 'class is one of minor, service', pass: false },
     ]);
@@ -150,7 +150,7 @@ describe('filterClauses', () => {
       type: 'line',
     };
 
-    expect(filterClauses(layer, motorway, 14)).toEqual([
+    expect(filterClauses(layer, motorway, 14)).toStrictEqual([
       {
         clause: ['>', ['length', ['get', 'class']], 3],
         keys: ['class'],
@@ -167,7 +167,7 @@ describe('filterClauses', () => {
         motorway,
         14,
       ),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 });
 
@@ -203,7 +203,7 @@ describe('filterClauses with booleans', () => {
       type: 'line',
     };
 
-    expect(filterClauses(layer, footway, 16).map(({ clause: _, ...rest }) => rest)).toEqual([
+    expect(filterClauses(layer, footway, 16).map(({ clause: _, ...rest }) => rest)).toStrictEqual([
       { keys: ['lit'], label: 'lit is true', pass: true },
       { keys: ['ramp'], label: 'ramp is false', pass: true },
       {
@@ -230,7 +230,7 @@ describe('filterKeys', () => {
         ['==', '$type', 'Point'],
         ['==', ['id'], 1],
       ]),
-    ).toEqual(['class', 'name', 'subclass']);
+    ).toStrictEqual(['class', 'name', 'subclass']);
   });
 });
 
@@ -254,7 +254,7 @@ describe('dedupeFeatures', () => {
       { ...base, sourceLayer: 'transportation_name' },
     ]);
 
-    expect(features.map((f) => [f.sourceLayer, f.id, f.properties, f.geometry])).toEqual([
+    expect(features.map((f) => [f.sourceLayer, f.id, f.properties, f.geometry])).toStrictEqual([
       ['transportation', 42, base.properties, base.geometry],
       ['transportation', undefined, { class: 'path' }, base.geometry],
       ['transportation', undefined, { class: 'path' }, elsewhere],
