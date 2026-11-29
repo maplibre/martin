@@ -142,6 +142,7 @@ jobs:
       && github.repository_owner == 'maplibre'
     runs-on: ubuntu-26.04
     timeout-minutes: 90
+    environment: release
     permissions:
       contents: read
       id-token: write
