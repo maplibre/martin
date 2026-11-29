@@ -46,7 +46,7 @@ impl Pb {
     }
 
     fn bytes(&mut self, field: u32, b: &[u8]) -> &mut Self {
-        self.varint(u64::from(field << 3 | 2)).varint(b.len() as u64);
+        self.varint(u64::from((field << 3) | 2)).varint(b.len() as u64);
         self.0.extend_from_slice(b);
         self
     }

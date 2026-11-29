@@ -194,7 +194,7 @@ describe('colorSites', () => {
       sources: {},
       version: 8,
     };
-    expect(colorSites(style)).toEqual([]);
+    expect(colorSites(style)).toStrictEqual([]);
   });
 });
 
@@ -217,7 +217,7 @@ describe('colors bound with let', () => {
     const sites = colorSites(style);
     writeColorSites(style, sites, () => Color.parse('#0000ff') ?? Color.red);
 
-    expect(sites.map((s) => [s.key, s.path])).toEqual([['#ff0000', [2]]]);
+    expect(sites.map((s) => [s.key, s.path])).toStrictEqual([['#ff0000', [2]]]);
     expect(style.layers[0]).toMatchObject({
       paint: { 'fill-color': ['let', 'c', '#0000ff', ['var', 'c']] },
     });
@@ -245,7 +245,7 @@ describe('colors bound with let', () => {
       version: 8,
     };
 
-    expect(colorSites(style).map((s) => s.path)).toEqual([[2]]);
+    expect(colorSites(style).map((s) => s.path)).toStrictEqual([[2]]);
   });
 });
 

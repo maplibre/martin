@@ -22,7 +22,7 @@ export function DisabledNonInteractiveButton({
       aria-disabled="true"
       className={cn(
         buttonVariants({ size, variant: 'secondary' }),
-        'cursor-not-allowed bg-muted text-muted-foreground ring-1 ring-inset ring-border hover:bg-muted',
+        'bg-muted text-muted-foreground ring-border hover:bg-muted cursor-not-allowed ring-1 ring-inset',
         className,
       )}
       {...props}

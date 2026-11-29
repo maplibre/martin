@@ -54,7 +54,7 @@ describe('useSourceSchema', () => {
     const { result } = renderHook(() => useSourceSchema(style, map));
     idle();
 
-    expect(result.current.attributes('pins', undefined)).toEqual([
+    expect(result.current.attributes('pins', undefined)).toStrictEqual([
       {
         description: undefined,
         kind: 'string',
@@ -80,11 +80,11 @@ describe('useSourceSchema', () => {
     const { result } = renderHook(() => useSourceSchema(style, map));
     idle();
 
-    expect(queries).toEqual([['vendor/roads', { sourceLayer: 'major/minor' }]]);
-    expect(result.current.sourceLayers('vendor/roads')).toEqual(['major/minor']);
-    expect(result.current.attributes('vendor/roads', 'major/minor').map((a) => a.name)).toEqual([
-      'lanes',
-    ]);
+    expect(queries).toStrictEqual([['vendor/roads', { sourceLayer: 'major/minor' }]]);
+    expect(result.current.sourceLayers('vendor/roads')).toStrictEqual(['major/minor']);
+    expect(
+      result.current.attributes('vendor/roads', 'major/minor').map((a) => a.name),
+    ).toStrictEqual(['lanes']);
   });
 
   it('forgets what it learned about a source once the source definition changes', () => {
@@ -107,7 +107,7 @@ describe('useSourceSchema', () => {
     idle();
     rerender({ style: after });
 
-    expect(result.current.attributes('omt', 'transportation')).toEqual([]);
-    expect(result.current.sourceLayers('omt')).toEqual([]);
+    expect(result.current.attributes('omt', 'transportation')).toStrictEqual([]);
+    expect(result.current.sourceLayers('omt')).toStrictEqual([]);
   });
 });

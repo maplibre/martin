@@ -2,7 +2,7 @@
 
 use std::ffi::OsString;
 use std::io::{Read as _, Write};
-use std::num::NonZeroU16;
+use std::num::{NonZeroU16, NonZeroUsize};
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -153,7 +153,7 @@ impl MartinTestReview {
                 let screen = drawn.terminal.screen();
                 let rows: Vec<String> = screen
                     .rows(0, COLUMNS.get())
-                    .map(|row| format!("\"{row:<width$}\"", width = usize::from(COLUMNS.get())))
+                    .map(|row| format!("\"{row:<width$}\"", width = NonZeroUsize::from(COLUMNS).get()))
                     .collect();
                 let screen = rows.join("\n");
                 if screen.contains(text) && drawn.at.elapsed() >= SETTLED {

@@ -12,10 +12,10 @@ interface CatalogHeaderProps {
 export function CatalogHeader({ noun, searchQuery, count, total }: CatalogHeaderProps) {
   const filtered = searchQuery !== '' && count !== total;
   return (
-    <h2 className="text-lg font-semibold tabular-nums text-foreground">
+    <h2 className="text-foreground text-lg font-semibold tabular-nums">
       {filtered ? (
         <>
-          {count} <span className="font-normal text-muted-foreground">of {total}</span>
+          {count} <span className="text-muted-foreground font-normal">of {total}</span>
         </>
       ) : (
         total

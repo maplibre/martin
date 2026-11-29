@@ -92,13 +92,13 @@ function Title({ id, onRename }: { id: string; onRename: (next: string) => boole
   if (draft === undefined) {
     return (
       <button
-        className="group flex min-w-0 max-w-full items-center gap-1.5 rounded-md text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+        className="group focus-visible:ring-editor-accent flex max-w-full min-w-0 items-center gap-1.5 rounded-md text-left focus-visible:ring-1 focus-visible:outline-none"
         onClick={() => setDraft(id)}
         title={`${id} (click to rename)`}
         type="button"
       >
         <span className="min-w-0 truncate font-mono text-sm font-semibold">{id}</span>
-        <Pencil className="size-3 shrink-0 text-muted-foreground opacity-60 group-hover:opacity-100" />
+        <Pencil className="text-muted-foreground size-3 shrink-0 opacity-60 group-hover:opacity-100" />
       </button>
     );
   }
@@ -107,7 +107,7 @@ function Title({ id, onRename }: { id: string; onRename: (next: string) => boole
       <input
         aria-label="Layer id"
         className={cn(
-          'h-7 w-full rounded-md border bg-background px-2 font-mono text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent',
+          'bg-background focus-visible:ring-editor-accent h-7 w-full rounded-md border px-2 font-mono text-sm focus-visible:ring-1 focus-visible:outline-none',
           error && 'border-destructive',
         )}
         onBlur={() => {
@@ -130,7 +130,7 @@ function Title({ id, onRename }: { id: string; onRename: (next: string) => boole
         value={draft}
       />
       {error ? (
-        <p className="mt-0.5 text-[11px] text-destructive">Id is empty or already used</p>
+        <p className="text-destructive mt-0.5 text-[11px]">Id is empty or already used</p>
       ) : null}
     </div>
   );
@@ -163,7 +163,7 @@ function Group({
       {subsections.map((sub) => (
         <div key={sub ?? 'all'}>
           {sub ? (
-            <h4 className="px-3 pt-2 pb-0.5 text-[11px] font-medium text-muted-foreground">
+            <h4 className="text-muted-foreground px-3 pt-2 pb-0.5 text-[11px] font-medium">
               {sub}
             </h4>
           ) : null}
@@ -201,14 +201,14 @@ export function LayerInspector(props: LayerInspectorProps) {
 
   return (
     <div className="pb-4">
-      <header className="space-y-0.5 border-b px-3 py-3">
+      <header className="space-y-0.5 border-b p-3">
         <Title id={layer.id} key={layer.id} onRename={onRename} />
-        <p className="text-[11px] text-muted-foreground">{layer.type}</p>
+        <p className="text-muted-foreground text-[11px]">{layer.type}</p>
         <div className="pt-1.5">
           <SourceFields layer={layer} onSource={props.onSource} />
         </div>
       </header>
-      <section className="space-y-2 border-b px-3 py-3">
+      <section className="space-y-2 border-b p-3">
         <Heading hint="Zooms at which the layer is drawn" title="Zoom range" />
         <ZoomRange max={layer.maxzoom} min={layer.minzoom} onZoomRange={onZoomRange} zoom={zoom} />
       </section>
@@ -223,7 +223,7 @@ export function LayerInspector(props: LayerInspectorProps) {
         </div>
       )}
       <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
-        <label className="text-xs text-muted-foreground" htmlFor={switchId}>
+        <label className="text-muted-foreground text-xs" htmlFor={switchId}>
           Show all properties
         </label>
         <Switch checked={showAll} id={switchId} onCheckedChange={setShowAll} />

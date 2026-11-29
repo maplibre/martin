@@ -116,8 +116,7 @@ fn spanning_many_tiles_is_lazy() {
     let s = all(1, 0).expect("valid config"); // 1 unit per tile
     // A line through 40 000 001 tiles: slices come one at a time, so taking a few costs a few.
     let long = line(vec![(0, 0), (40_000_000, 0)]);
-    let first: Vec<_> = s.line(&long).expect("lazy").take(3).collect();
-    assert_eq!(first.len(), 3);
+    assert_eq!(s.line(&long).expect("lazy").take(3).count(), 3);
     // Only the touched tiles are visited, not how far the line reaches: a diagonal across 100 000
     // tiles (a 7·10⁹-tile bounding box) touches under 250 000.
     let s = all(10, 1).expect("valid config");

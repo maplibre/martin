@@ -145,7 +145,7 @@ export function CurveEditor({ spec, value, attributes, zoom, onChange }: CurveEd
       </div>
       {value.mode === 'ramp' && range && (
         <div
-          className="truncate font-mono text-[11px] tabular-nums text-muted-foreground"
+          className="text-muted-foreground truncate font-mono text-[11px] tabular-nums"
           title="Observed range"
         >
           observed {range[0]} to {range[1]}
@@ -172,7 +172,7 @@ export function CurveEditor({ spec, value, attributes, zoom, onChange }: CurveEd
         />
       )}
       {summary && (
-        <p className="text-[11px] leading-snug text-muted-foreground" title={summary}>
+        <p className="text-muted-foreground text-[11px] leading-snug" title={summary}>
           {summary}
         </p>
       )}

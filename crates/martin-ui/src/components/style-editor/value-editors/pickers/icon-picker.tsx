@@ -85,7 +85,7 @@ export function IconPicker({ value, onChange, isDefault, compact }: IconPickerPr
         aria-haspopup="dialog"
         aria-label="Choose an icon"
         className={cn(
-          'flex w-full min-w-0 items-center gap-2 rounded-md border bg-background px-1.5 text-xs outline-none hover:bg-muted focus-visible:ring-1 focus-visible:ring-editor-accent',
+          'bg-background hover:bg-muted focus-visible:ring-editor-accent flex w-full min-w-0 items-center gap-2 rounded-md border px-1.5 text-xs outline-none focus-visible:ring-1',
           compact ? 'h-7' : 'h-8',
           isDefault && 'text-muted-foreground',
         )}
@@ -102,13 +102,13 @@ export function IconPicker({ value, onChange, isDefault, compact }: IconPickerPr
         <span className={cn('min-w-0 flex-1 truncate text-left font-mono', !value && 'italic')}>
           {label}
         </span>
-        <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+        <ChevronDown className="text-muted-foreground size-3.5 shrink-0" />
       </button>
       {open && placement
         ? createPortal(
             <div
               aria-label="Icons in this style"
-              className="fixed z-[100] flex flex-col overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg"
+              className="bg-popover text-popover-foreground fixed z-[100] flex flex-col overflow-hidden rounded-lg border shadow-lg"
               ref={popup}
               role="dialog"
               style={placement}

@@ -3,6 +3,8 @@
 //! - the HTTP `OpenAPI` 3.1 doc,
 //! - or an annotated YAML config doc built from the JSON Schema.
 
+#![forbid(unsafe_code)]
+
 use std::io::Write as _;
 
 use clap::{Parser, ValueEnum};

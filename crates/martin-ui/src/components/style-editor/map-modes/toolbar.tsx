@@ -119,7 +119,7 @@ export function MapToolbar({
 }: MapToolbarProps) {
   const [visionMenu, setVisionMenu] = useState<{ x: number; y: number } | null>(null);
   return (
-    <div className="pointer-events-auto flex items-center gap-1 rounded-lg border bg-card/95 p-0.5 shadow-sm backdrop-blur">
+    <div className="bg-card/95 pointer-events-auto flex items-center gap-1 rounded-lg border p-0.5 shadow-sm backdrop-blur">
       <fieldset className="flex gap-0.5">
         <legend className="sr-only">Map mode</legend>
         {MODES.map(({ mode: m, label, icon: Icon, hint, key }) => (
@@ -146,7 +146,7 @@ export function MapToolbar({
           </Tooltip>
         ))}
       </fieldset>
-      <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-border" />
+      <span aria-hidden="true" className="bg-border mx-0.5 h-4 w-px" />
       <Tooltip>
         <TooltipTrigger asChild>
           <button
@@ -180,7 +180,7 @@ export function MapToolbar({
           )}
         </TooltipContent>
       </Tooltip>
-      <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-border" />
+      <span aria-hidden="true" className="bg-border mx-0.5 h-4 w-px" />
       <button
         aria-expanded={visionMenu !== null}
         aria-haspopup="menu"

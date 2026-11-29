@@ -6,7 +6,7 @@ import type * as React from 'react';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none disabled:ring-1 disabled:ring-inset disabled:ring-border [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 aria-invalid:border-destructive",
+  "disabled:bg-muted disabled:text-muted-foreground disabled:ring-border aria-invalid:border-destructive inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:cursor-not-allowed disabled:shadow-none disabled:ring-1 disabled:ring-inset [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     defaultVariants: {
       size: 'default',
@@ -14,19 +14,19 @@ const buttonVariants = cva(
     },
     variants: {
       size: {
-        default: 'h-11 px-4 py-2 sm:h-9 has-[>svg]:px-3.5',
+        default: 'h-11 px-4 py-2 has-[>svg]:px-3.5 sm:h-9',
         icon: 'size-11 sm:size-9',
-        lg: 'h-12 rounded-md px-6 sm:h-10 has-[>svg]:px-4',
+        lg: 'h-12 rounded-md px-6 has-[>svg]:px-4 sm:h-10',
         'lg-icon': 'size-11 sm:size-10',
-        sm: 'h-11 rounded-md gap-1.5 px-3 sm:h-8 has-[>svg]:px-2.5',
+        sm: 'h-11 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5 sm:h-8',
       },
       variant: {
-        default: 'bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover',
+        default: 'bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs',
         destructive: 'bg-destructive text-destructive-foreground shadow-xs hover:opacity-90',
         ghost: 'text-foreground hover:bg-accent hover:text-accent-foreground',
         link: 'text-brand underline-offset-4 hover:underline',
         outline:
-          'border border-input bg-card text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground',
+          'border-input bg-card text-foreground hover:bg-accent hover:text-accent-foreground border shadow-xs',
         secondary: 'bg-secondary text-secondary-foreground hover:bg-accent',
       },
     },

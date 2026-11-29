@@ -98,7 +98,7 @@ function renderNode(n: Inline): ReactNode {
     case 'text':
       return n.text;
     case 'code':
-      return <code className="rounded-sm bg-muted px-0.5 font-mono text-[0.95em]">{n.text}</code>;
+      return <code className="bg-muted rounded-sm px-0.5 font-mono text-[0.95em]">{n.text}</code>;
     case 'strong':
       return <strong>{renderInline(n.children)}</strong>;
     case 'em':
@@ -106,7 +106,7 @@ function renderNode(n: Inline): ReactNode {
     case 'link':
       return n.href ? (
         <a
-          className="underline decoration-muted-foreground/50 underline-offset-2 hover:decoration-current"
+          className="decoration-muted-foreground/50 underline underline-offset-2 hover:decoration-current"
           href={n.href}
           rel="noreferrer"
           target="_blank"

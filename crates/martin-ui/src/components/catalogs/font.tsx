@@ -78,7 +78,7 @@ export function FontCatalog({
         {filteredFonts.map(([name, font]) => (
           <Card
             aria-label={name}
-            className="flex min-w-0 flex-col transition-shadow hover:shadow-card-hover"
+            className="hover:shadow-card-hover flex min-w-0 flex-col transition-shadow"
             key={name}
             role="article"
           >
@@ -93,12 +93,12 @@ export function FontCatalog({
                   </Badge>
                 ) : null}
               </div>
-              <CardDescription className="tabular-nums [overflow-wrap:anywhere]">
+              <CardDescription className="[overflow-wrap:anywhere] tabular-nums">
                 {fontFacts(name, font).join(' · ')}
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-1 flex-col gap-4">
-              <div className="rounded-lg border bg-sunken px-3 py-2 text-foreground">
+              <div className="bg-sunken text-foreground rounded-lg border px-3 py-2">
                 <FontPreviewCanvas fontName={name} />
               </div>
               <div className="mt-auto flex gap-2">

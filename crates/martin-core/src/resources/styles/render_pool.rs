@@ -440,7 +440,8 @@ fn take<W: Worker>(shared: &Shared<W::Request>, worker: Option<&W>) -> Option<Jo
         if age >= STARVATION_CAP {
             return queue.jobs.pop_front();
         }
-        if let Some(i) = queue.jobs.iter().take(LOOKAHEAD).position(|job| is_held(job.key)) {
+        let held_index = queue.jobs.iter().take(LOOKAHEAD).position(|job| is_held(job.key));
+        if let Some(i) = held_index {
             return queue.jobs.remove(i);
         }
         let delay = shared.switch.lock().unwrap_or_else(PoisonError::into_inner).delay();

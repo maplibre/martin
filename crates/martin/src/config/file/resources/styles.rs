@@ -295,10 +295,10 @@ impl StyleConfig {
         self.paths = paths_with_names;
 
         for collection in &self.collections {
-            for (project, dir) in
-                subdirectories(collection).map_err(|e| ConfigFileError::IoError(e, collection.clone()))?
-            {
-                for path in list_contained_files(&dir, "json")? {
+            let projects = subdirectories(collection).map_err(|e| ConfigFileError::IoError(e, collection.clone()))?;
+            for (project, dir) in projects {
+                let paths = list_contained_files(&dir, "json")?;
+                for path in paths {
                     let Some(stem) = path.file_stem() else {
                         continue;
                     };

@@ -58,9 +58,9 @@ export function PalettePanel(props: PalettePanelProps) {
 
   return (
     <div className="flex flex-col gap-3 p-3">
-      <p className="text-xs text-muted-foreground">
-        <span className="font-semibold text-foreground tabular-nums">{tokens.length}</span> colors
-        in <span className="font-semibold text-foreground tabular-nums">{places}</span> places.
+      <p className="text-muted-foreground text-xs">
+        <span className="text-foreground font-semibold tabular-nums">{tokens.length}</span> colors
+        in <span className="text-foreground font-semibold tabular-nums">{places}</span> places.
         Change a color here and every layer using it follows.
       </p>
 
@@ -69,7 +69,7 @@ export function PalettePanel(props: PalettePanelProps) {
           {[null, ...roles].map((r) => (
             <button
               className={cn(
-                'h-6 rounded-full border px-2.5 text-[11px] capitalize focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent',
+                'focus-visible:ring-editor-accent h-6 rounded-full border px-2.5 text-[11px] capitalize focus-visible:ring-1 focus-visible:outline-none',
                 role === r
                   ? 'border-editor-accent bg-editor-accent-soft text-editor-accent'
                   : 'text-muted-foreground hover:text-foreground',
@@ -83,7 +83,7 @@ export function PalettePanel(props: PalettePanelProps) {
           ))}
         </div>
         <button
-          className="flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-[11px] text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-editor-accent flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-[11px] focus-visible:ring-1 focus-visible:outline-none"
           onClick={() => setSort(sort === 'usage' ? 'hue' : 'usage')}
           title="Toggle sort order"
           type="button"
@@ -100,11 +100,11 @@ export function PalettePanel(props: PalettePanelProps) {
       {duplicates.length > 0 && (
         <div className="rounded-md border border-dashed">
           <button
-            className="flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+            className="focus-visible:ring-editor-accent flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-xs focus-visible:ring-1 focus-visible:outline-none"
             onClick={() => setShowDuplicates((s) => !s)}
             type="button"
           >
-            <Merge className="size-3.5 shrink-0 text-editor-accent" />
+            <Merge className="text-editor-accent size-3.5 shrink-0" />
             <span
               className="min-w-0 flex-1 truncate font-medium"
               title="Colors so close that people cannot tell them apart; merging them simplifies the palette"
@@ -113,7 +113,7 @@ export function PalettePanel(props: PalettePanelProps) {
             </span>
             <ChevronRight
               className={cn(
-                'size-3.5 shrink-0 text-muted-foreground transition-transform',
+                'text-muted-foreground size-3.5 shrink-0 transition-transform',
                 showDuplicates && 'rotate-90',
               )}
             />
@@ -127,17 +127,17 @@ export function PalettePanel(props: PalettePanelProps) {
                     <span className="flex shrink-0 -space-x-1">
                       {group.map((t) => (
                         <Swatch
-                          className="size-4 rounded-full ring-2 ring-card"
+                          className="ring-card size-4 rounded-full ring-2"
                           color={t.color}
                           key={t.key}
                         />
                       ))}
                     </span>
-                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">
+                    <span className="text-muted-foreground shrink-0 font-mono text-[11px] tabular-nums">
                       ΔE {spread.toFixed(1)}
                     </span>
                     <button
-                      className="ml-auto min-w-0 truncate rounded text-[11px] font-medium text-editor-accent hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+                      className="text-editor-accent focus-visible:ring-editor-accent ml-auto min-w-0 truncate rounded text-[11px] font-medium hover:underline focus-visible:ring-1 focus-visible:outline-none"
                       onClick={() => props.onMerge(group)}
                       type="button"
                     >
@@ -171,16 +171,16 @@ function TokenHeader({ token, onClick }: { token: Token; onClick: () => void }) 
   const roles = [...token.roles].join(' · ');
   return (
     <button
-      className="flex h-9 w-full items-center gap-2.5 rounded-md px-1 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+      className="hover:bg-muted focus-visible:ring-editor-accent flex h-9 w-full items-center gap-2.5 rounded-md px-1 text-left focus-visible:ring-1 focus-visible:outline-none"
       onClick={onClick}
       type="button"
     >
       <Swatch className="size-6" color={token.color} />
       <span className="shrink-0 font-mono text-xs">{token.key}</span>
-      <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground" title={roles}>
+      <span className="text-muted-foreground min-w-0 flex-1 truncate text-[11px]" title={roles}>
         {roles}
       </span>
-      <span className="w-8 shrink-0 text-right text-[11px] text-muted-foreground tabular-nums">
+      <span className="text-muted-foreground w-8 shrink-0 text-right text-[11px] tabular-nums">
         {token.sites.length}
       </span>
     </button>
@@ -203,7 +203,7 @@ function TokenCard({
   }
 
   return (
-    <li className="my-1 rounded-lg border border-editor-accent bg-card p-1 shadow-sm">
+    <li className="border-editor-accent bg-card my-1 rounded-lg border p-1 shadow-sm">
       <TokenHeader onClick={() => onSelect(null)} token={token} />
       <div className="flex flex-col gap-2 p-1.5">
         <ColorField
@@ -213,7 +213,7 @@ function TokenCard({
         <button
           aria-pressed={highlight}
           className={cn(
-            'flex h-7 items-center gap-1.5 self-start rounded-md border px-2 text-[11px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent',
+            'focus-visible:ring-editor-accent flex h-7 items-center gap-1.5 self-start rounded-md border px-2 text-[11px] focus-visible:ring-1 focus-visible:outline-none',
             highlight
               ? 'border-editor-accent bg-editor-accent text-white'
               : 'text-muted-foreground hover:text-foreground',
@@ -229,7 +229,7 @@ function TokenCard({
             return (
               <li key={layer}>
                 <button
-                  className="grid h-7 w-full grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-center gap-2 rounded px-1 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+                  className="hover:bg-muted focus-visible:ring-editor-accent grid h-7 w-full grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-center gap-2 rounded px-1 text-left focus-visible:ring-1 focus-visible:outline-none"
                   onClick={() => onSelectLayer(layer)}
                   type="button"
                 >
@@ -237,7 +237,7 @@ function TokenCard({
                     {layer}
                   </span>
                   <span
-                    className="max-w-40 truncate font-mono text-[11px] text-muted-foreground"
+                    className="text-muted-foreground max-w-40 truncate font-mono text-[11px]"
                     title={props}
                   >
                     {props}

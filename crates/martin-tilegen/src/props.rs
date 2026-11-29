@@ -432,7 +432,7 @@ mod tests {
         let prop = Prop::Nested("{\"a\":[]}".to_owned());
         assert_eq!(prop.as_ref(), PropValueRef::Str("{\"a\":[]}"));
         assert_eq!(prop.as_cow(), Prop::Nested(Cow::Borrowed("{\"a\":[]}")));
-        assert_ne!(prop.clone(), Prop::Str("{\"a\":[]}".to_owned()));
+        assert_ne!(prop, Prop::Str("{\"a\":[]}".to_owned()));
     }
 
     #[cfg(feature = "unstable-mlt-v2")]

@@ -30,25 +30,25 @@ export function ErrorState({
           defaultDescription:
             'Unable to connect to the server. Please check your internet connection.',
           defaultTitle: 'Network Error',
-          icon: <WifiOff className="h-8 w-8 text-destructive-foreground" />,
+          icon: <WifiOff className="text-destructive-foreground size-8" />,
         };
       case 'server':
         return {
           defaultDescription: 'The server encountered an error. Please try again later.',
           defaultTitle: 'Server Error',
-          icon: <AlertTriangle className="h-8 w-8 text-destructive-foreground" />,
+          icon: <AlertTriangle className="text-destructive-foreground size-8" />,
         };
       case 'timeout':
         return {
           defaultDescription: 'The request took too long to complete. Please try again.',
           defaultTitle: 'Request Timeout',
-          icon: <AlertTriangle className="h-8 w-8 text-orange-500" />,
+          icon: <AlertTriangle className="size-8 text-orange-500" />,
         };
       default:
         return {
           defaultDescription: 'An unexpected error occurred. Please try again.',
           defaultTitle: 'Something went wrong',
-          icon: <AlertTriangle className="h-8 w-8 text-destructive-foreground" />,
+          icon: <AlertTriangle className="text-destructive-foreground size-8" />,
         };
     }
   };
@@ -57,23 +57,23 @@ export function ErrorState({
   const errorMessage = typeof error === 'string' ? error : error?.message;
 
   return (
-    <Card className="w-full max-w-md mx-auto">
+    <Card className="mx-auto w-full max-w-md">
       <CardHeader className="text-center">
-        <div className="flex justify-center mb-4">{config.icon}</div>
+        <div className="mb-4 flex justify-center">{config.icon}</div>
         <CardTitle className="text-lg">{title || config.defaultTitle}</CardTitle>
         <CardDescription>{description || config.defaultDescription}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {showDetails && errorMessage ? (
-          <div className="p-3 bg-destructive rounded-md border border-red-200">
-            <p className="text-sm text-destructive-foreground font-mono break-words">
+          <div className="bg-destructive rounded-md border border-red-200 p-3">
+            <p className="text-destructive-foreground font-mono text-sm wrap-break-word">
               {errorMessage}
             </p>
           </div>
         ) : null}
         {onRetry ? (
           <Button className="w-full" disabled={isRetrying} onClick={onRetry}>
-            <RefreshCw className={`h-4 w-4 mr-2 ${isRetrying ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`mr-2 size-4 ${isRetrying ? 'animate-spin' : ''}`} />
             {isRetrying ? 'Retrying...' : 'Try Again'}
           </Button>
         ) : null}
@@ -96,19 +96,19 @@ export function InlineErrorState({
   const getIcon = () => {
     switch (variant) {
       case 'network':
-        return <WifiOff className="h-4 w-4 text-destructive-foreground" />;
+        return <WifiOff className="text-destructive-foreground size-4" />;
       case 'server':
-        return <AlertTriangle className="h-4 w-4 text-destructive-foreground" />;
+        return <AlertTriangle className="text-destructive-foreground size-4" />;
       default:
-        return <AlertTriangle className="h-4 w-4 text-destructive-foreground" />;
+        return <AlertTriangle className="text-destructive-foreground size-4" />;
     }
   };
 
   return (
-    <div className="flex items-center justify-between p-3 bg-destructive border border-red-200 rounded-md">
+    <div className="bg-destructive flex items-center justify-between rounded-md border border-red-200 p-3">
       <div className="flex items-center space-x-2">
         {getIcon()}
-        <span className="text-sm destructive-foreground">{message}</span>
+        <span className="destructive-foreground text-sm">{message}</span>
       </div>
       {onRetry ? (
         <Button
@@ -118,7 +118,7 @@ export function InlineErrorState({
           size="sm"
           variant="outline"
         >
-          <RefreshCw className={`h-4 w-4 ${isRetrying ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`size-4 ${isRetrying ? 'animate-spin' : ''}`} />
           {isRetrying ? 'Retrying' : 'Retry'}
         </Button>
       ) : null}

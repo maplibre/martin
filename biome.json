@@ -26,6 +26,7 @@
     "includes": ["**"],
     "rules": {
       "complexity": {
+        "noExcessiveNestedTestSuites": "error",
         "noForEach": "error",
         "noUselessCatchBinding": "error",
         "noUselessUndefined": "error"
@@ -34,14 +35,29 @@
         "useExhaustiveDependencies": "error"
       },
       "nursery": {
+        "noExpectToHaveBeenCalledOnce": "error",
         "noFloatingPromises": "error",
         "noMisusedPromises": "error",
         "noNegatedArrayPredicate": "error",
         "noNestedTemplateLiterals": "error",
         "noPromiseExecutorReturn": "error",
+        "noReturnInTest": "error",
+        "noTailwindLegacyUtilities": "error",
+        "noTestGlobals": "error",
         "noZeroFractions": "error",
+        "useCalledWith": "error",
         "useEarlyContinue": "error",
-        "useReactCompiler": "error"
+        "useExpectEqualityMatcher": "error",
+        "useExpectToContain": "error",
+        "useExpectToHaveBeenCalled": "error",
+        "useExpectToHaveBeenCalledTimes": "error",
+        "useExpectToHaveLength": "error",
+        "useExpectToStrictEqual": "error",
+        "useReactCompiler": "error",
+        "useSpyOn": "error",
+        "useTailwindShorthandClasses": "error",
+        "useTailwindSortedClasses": "error",
+        "useValidTestTitle": "error"
       },
       "performance": {
         "noJsxPropsBind": "off",
@@ -57,7 +73,9 @@
         "useExplicitLengthCheck": "error",
         "useNumberNamespace": "error",
         "useSelfClosingElements": "error",
-        "useSingleVarDeclarator": "error"
+        "useSingleVarDeclarator": "error",
+        "useTestHooksInOrder": "error",
+        "useTestHooksOnTop": "error"
       },
       "suspicious": {
         "noConditionalExpect": "error",
@@ -65,6 +83,7 @@
         "noEvolvingTypes": "error",
         "noLoopFunc": "error",
         "noShadow": "error",
+        "noSkippedTests": "error",
         "useArraySortCompare": "error",
         "useAwait": "error",
         "useExpect": "error"

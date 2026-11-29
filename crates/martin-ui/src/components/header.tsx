@@ -16,7 +16,7 @@ export function Header() {
     { href: 'https://github.com/maplibre/martin', icon: Code, label: 'Source on GitHub' },
   ];
   return (
-    <header className="sticky top-0 z-40 border-b bg-navbar backdrop-blur-md">
+    <header className="bg-navbar sticky top-0 z-40 border-b backdrop-blur-md">
       <div className="container">
         <div className="flex h-16 items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -26,7 +26,7 @@ export function Header() {
               href="/"
             >
               <Logo className="shrink-0" height={34} width={50} />
-              <h1 className="select-none text-xl font-extrabold tracking-[0.08em] text-foreground">
+              <h1 className="text-foreground text-xl font-extrabold tracking-[0.08em] select-none">
                 MARTIN
               </h1>
             </a>
@@ -78,7 +78,7 @@ export function Header() {
               <HoverCardContent className="w-80">
                 <div className="space-y-1">
                   <h4 className="text-sm font-semibold">Martin Documentation</h4>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-muted-foreground text-sm">
                     Access comprehensive guides and documentation for the Martin tile server.
                   </p>
                 </div>
@@ -106,7 +106,7 @@ export function Header() {
               <HoverCardContent className="w-80">
                 <div className="space-y-1">
                   <h4 className="text-sm font-semibold">About MapLibre</h4>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-muted-foreground text-sm">
                     Learn about MapLibre, the open-source collective behind this project.
                   </p>
                 </div>
@@ -128,7 +128,7 @@ export function Header() {
               <HoverCardContent className="w-60">
                 <div className="space-y-1">
                   <h4 className="text-sm font-semibold">GitHub Repository</h4>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-muted-foreground text-sm">
                     View the source code, discuss issues and contribute to Martin.
                   </p>
                 </div>
@@ -142,12 +142,12 @@ export function Header() {
             {links.map(({ href, icon: Icon, label }) => (
               <li key={href}>
                 <a
-                  className="flex min-h-11 items-center gap-3 rounded-md px-2 text-sm font-medium hover:bg-accent"
+                  className="hover:bg-accent flex min-h-11 items-center gap-3 rounded-md px-2 text-sm font-medium"
                   href={href}
                   rel="noopener noreferrer"
                   target="_blank"
                 >
-                  <Icon aria-hidden="true" className="size-4 text-brand" />
+                  <Icon aria-hidden="true" className="text-brand size-4" />
                   {label}
                 </a>
               </li>

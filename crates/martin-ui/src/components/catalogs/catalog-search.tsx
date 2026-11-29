@@ -18,7 +18,7 @@ export function CatalogSearch({ placeholder, value, onChange, className }: Catal
     <div className={cn('relative w-full sm:w-72', className)}>
       <Search
         aria-hidden="true"
-        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
       />
       <Input
         aria-label={placeholder.replace(TRAILING_ELLIPSIS, '')}
@@ -31,7 +31,7 @@ export function CatalogSearch({ placeholder, value, onChange, className }: Catal
       {value ? (
         <Button
           aria-label="Clear search"
-          className="absolute right-0.5 top-1/2 size-10 -translate-y-1/2 sm:size-9"
+          className="absolute top-1/2 right-0.5 size-10 -translate-y-1/2 sm:size-9"
           onClick={() => onChange('')}
           size="icon"
           variant="ghost"

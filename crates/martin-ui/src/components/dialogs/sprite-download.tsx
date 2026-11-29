@@ -73,12 +73,12 @@ export function SpriteDownloadDialog({ name, sprite, onCloseAction }: SpriteDown
     <ul className="space-y-2">
       {formats.map((format) => (
         <li
-          className="flex flex-col gap-2 rounded-lg border bg-card p-3 transition-colors hover:bg-accent/50 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+          className="bg-card hover:bg-accent/50 flex flex-col gap-2 rounded-lg border p-3 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-4"
           key={format.url}
         >
           <div className="min-w-0 flex-1">
             <div className="text-sm font-medium">{format.label}</div>
-            <p className="hidden text-sm text-muted-foreground sm:block">{format.description}</p>
+            <p className="text-muted-foreground hidden text-sm sm:block">{format.description}</p>
           </div>
           <div className="flex shrink-0 gap-2">
             <Button
@@ -133,7 +133,7 @@ export function SpriteDownloadDialog({ name, sprite, onCloseAction }: SpriteDown
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-6">
-          <details className="group rounded-lg border bg-sunken/60">
+          <details className="group bg-sunken/60 rounded-lg border">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
               PNG or SDF? Compare the two formats
               <ChevronDown
@@ -143,15 +143,15 @@ export function SpriteDownloadDialog({ name, sprite, onCloseAction }: SpriteDown
             </summary>
             <div className="grid grid-cols-1 gap-3 p-3 pt-0 md:grid-cols-2">
               {/* PNG Format */}
-              <div className="rounded-lg border border-t-4 border-t-brand/60 bg-card p-4">
+              <div className="border-t-brand/60 bg-card rounded-lg border border-t-4 p-4">
                 <div className="mb-2 flex items-center gap-2">
                   <Badge variant="secondary">PNG</Badge>
                   <h4 className="font-semibold">Standard Format</h4>
                 </div>
-                <p className="mb-3 text-sm text-muted-foreground">
+                <p className="text-muted-foreground mb-3 text-sm">
                   Standard sprite format with multiple colors and transparency.
                 </p>
-                <ul className="list-disc space-y-1.5 pl-5 text-sm marker:text-brand">
+                <ul className="marker:text-brand list-disc space-y-1.5 pl-5 text-sm">
                   <li>Full color support</li>
                   <li>No runtime recoloring</li>
                   <li>Compatible with all mapping libraries</li>
@@ -160,19 +160,19 @@ export function SpriteDownloadDialog({ name, sprite, onCloseAction }: SpriteDown
               </div>
 
               {/* SDF Format */}
-              <div className="rounded-lg border border-t-4 border-t-primary bg-card p-4">
+              <div className="border-t-primary bg-card rounded-lg border border-t-4 p-4">
                 <div className="mb-2 flex items-center gap-2">
                   <Badge variant="default">SDF</Badge>
                   <h4 className="font-semibold">Signed Distance Field</h4>
                 </div>
-                <p className="mb-3 text-sm text-muted-foreground">
+                <p className="text-muted-foreground mb-3 text-sm">
                   For dynamic coloring at runtime.
                 </p>
-                <ul className="list-disc space-y-1.5 pl-5 text-sm marker:text-brand">
+                <ul className="marker:text-brand list-disc space-y-1.5 pl-5 text-sm">
                   <li>One color per sprite. Layer several SDFs for multi-color icons.</li>
                   <li>
                     Customizable color via{' '}
-                    <code className="rounded-sm bg-muted px-1 py-0.5 text-xs font-semibold">
+                    <code className="bg-muted rounded-sm px-1 py-0.5 text-xs font-semibold">
                       icon-color
                     </code>{' '}
                     property
@@ -180,7 +180,7 @@ export function SpriteDownloadDialog({ name, sprite, onCloseAction }: SpriteDown
                   <li>Supported by MapLibre and Mapbox</li>
                   <li>
                     <a
-                      className="inline-flex items-center gap-0.5 font-medium text-brand underline underline-offset-2"
+                      className="text-brand inline-flex items-center gap-0.5 font-medium underline underline-offset-2"
                       href="https://steamcdn-a.akamaihd.net/apps/valve/2007/SIGGRAPH2007_AlphaTestedMagnification.pdf"
                       rel="noopener noreferrer"
                       target="_blank"

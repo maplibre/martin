@@ -14,7 +14,7 @@ export interface SourceFieldsProps {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[80px_minmax(0,1fr)] items-center gap-2">
-      <span className="text-[11px] text-muted-foreground">{label}</span>
+      <span className="text-muted-foreground text-[11px]">{label}</span>
       {children}
     </div>
   );
@@ -26,7 +26,7 @@ export function SourceFields({ layer, onSource }: SourceFieldsProps) {
   const source = 'source' in layer ? layer.source : undefined;
   const sourceLayer = 'source-layer' in layer ? layer['source-layer'] : undefined;
   if (layer.type === 'background') {
-    return <p className="text-[11px] text-muted-foreground">No source</p>;
+    return <p className="text-muted-foreground text-[11px]">No source</p>;
   }
 
   const sourceType = source === undefined ? undefined : sources[source]?.type;
@@ -82,7 +82,7 @@ export function SourceFields({ layer, onSource }: SourceFieldsProps) {
       ) : null}
       {unloaded ? (
         <p
-          className="truncate text-[11px] text-muted-foreground"
+          className="text-muted-foreground truncate text-[11px]"
           title={`${sourceLayer} has no features loaded yet`}
         >
           <span className="font-mono">{sourceLayer}</span> has no features loaded yet

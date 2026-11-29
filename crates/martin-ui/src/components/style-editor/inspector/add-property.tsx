@@ -28,7 +28,7 @@ export function AddProperty({ layerType, entries, onAdd }: AddPropertyProps) {
       trigger={({ open, toggle }) => (
         <button
           aria-expanded={open}
-          className="flex h-7 w-full items-center justify-center gap-1.5 rounded-md border border-dashed text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+          className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-editor-accent flex h-7 w-full items-center justify-center gap-1.5 rounded-md border border-dashed text-xs focus-visible:ring-1 focus-visible:outline-none"
           onClick={() => {
             setQuery('');
             toggle();
@@ -43,7 +43,7 @@ export function AddProperty({ layerType, entries, onAdd }: AddPropertyProps) {
       {(close) => (
         <div>
           <div className="flex items-center gap-2 border-b px-2">
-            <Search className="size-3.5 shrink-0 text-muted-foreground" />
+            <Search className="text-muted-foreground size-3.5 shrink-0" />
             <input
               className="h-8 min-w-0 flex-1 bg-transparent text-xs focus-visible:outline-none"
               onChange={(e) => setQuery(e.target.value)}
@@ -54,11 +54,11 @@ export function AddProperty({ layerType, entries, onAdd }: AddPropertyProps) {
           </div>
           <div className="max-h-72 overflow-y-auto p-1">
             {shown.length === 0 && (
-              <p className="px-2 py-3 text-center text-[11px] text-muted-foreground">No match</p>
+              <p className="text-muted-foreground px-2 py-3 text-center text-[11px]">No match</p>
             )}
             {shown.map((e) => (
               <button
-                className="block w-full rounded-sm px-2 py-1.5 text-left hover:bg-muted"
+                className="hover:bg-muted block w-full rounded-sm px-2 py-1.5 text-left"
                 key={`${e.group}-${e.name}`}
                 onClick={() => {
                   close();
@@ -69,7 +69,7 @@ export function AddProperty({ layerType, entries, onAdd }: AddPropertyProps) {
                 <span className="block truncate font-mono text-xs" title={e.name}>
                   {e.name}
                 </span>
-                <span className="line-clamp-2 text-[11px] text-muted-foreground">{doc(e)}</span>
+                <span className="text-muted-foreground line-clamp-2 text-[11px]">{doc(e)}</span>
               </button>
             ))}
           </div>

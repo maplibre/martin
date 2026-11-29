@@ -19,7 +19,7 @@ describe('validateProperty', () => {
         'line-dasharray',
         propertySpec('line', 'paint', 'line-dasharray') as PropertySpec,
       ),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   it('accepts a literal font stack written as a bare array', () => {
@@ -29,7 +29,7 @@ describe('validateProperty', () => {
         'text-font',
         propertySpec('symbol', 'layout', 'text-font') as PropertySpec,
       ),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   it('rejects a bare dasharray that holds strings', () => {
@@ -61,19 +61,21 @@ describe('validateProperty', () => {
   });
 
   it('accepts a valid color literal', () => {
-    expect(validateProperty('#ff0000', 'line-color', spec('line', 'paint', 'line-color'))).toEqual(
-      [],
-    );
+    expect(
+      validateProperty('#ff0000', 'line-color', spec('line', 'paint', 'line-color')),
+    ).toStrictEqual([]);
   });
 
   it('accepts a valid number literal', () => {
-    expect(validateProperty(3, 'line-width', spec('line', 'paint', 'line-width'))).toEqual([]);
+    expect(validateProperty(3, 'line-width', spec('line', 'paint', 'line-width'))).toStrictEqual(
+      [],
+    );
   });
 
   it('accepts an unset value', () => {
-    expect(validateProperty(undefined, 'line-width', spec('line', 'paint', 'line-width'))).toEqual(
-      [],
-    );
+    expect(
+      validateProperty(undefined, 'line-width', spec('line', 'paint', 'line-width')),
+    ).toStrictEqual([]);
   });
 
   it('accepts a zoom interpolate', () => {
@@ -83,7 +85,7 @@ describe('validateProperty', () => {
         'line-width',
         spec('line', 'paint', 'line-width'),
       ),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   it('accepts a match expression', () => {
@@ -93,7 +95,7 @@ describe('validateProperty', () => {
         'line-color',
         spec('line', 'paint', 'line-color'),
       ),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   it('accepts a legacy stops function', () => {
@@ -108,7 +110,7 @@ describe('validateProperty', () => {
         'line-width',
         spec('line', 'paint', 'line-width'),
       ),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   it('accepts a legacy categorical function', () => {
@@ -125,7 +127,7 @@ describe('validateProperty', () => {
         'line-color',
         spec('line', 'paint', 'line-color'),
       ),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   it('rejects an invalid color with a readable message', () => {

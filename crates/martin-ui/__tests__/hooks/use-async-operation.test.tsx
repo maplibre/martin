@@ -82,7 +82,7 @@ describe('useAsyncOperation', () => {
 
     expect(result.current.isLoading).toBe(false);
     expect(result.current.data).toBeUndefined();
-    expect(result.current.error).toEqual(error);
+    expect(result.current.error).toStrictEqual(error);
     expect(mockAsyncFunction).toHaveBeenCalledTimes(3);
     expect(onError).toHaveBeenCalledTimes(3);
   });
@@ -100,7 +100,7 @@ describe('useAsyncOperation', () => {
       await vi.advanceTimersByTimeAsync(5000);
     });
 
-    expect(result.current.error).toEqual(new Error('down'));
+    expect(result.current.error).toStrictEqual(new Error('down'));
     expect(result.current.isLoading).toBe(false);
   });
 
