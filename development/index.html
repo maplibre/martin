@@ -1257,6 +1257,15 @@ This assumes you have a local clone of the repo, the remote name is `origin`, an
 </span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="c1"># Click the link shown by `git push` in the terminal to create a pull request</span>
 </span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="c1"># from your fork using the GitHub web interface</span>
 </span></code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">AI-assisted changes</p>
+<p>We follow <a href="https://github.com/maplibre/maplibre/blob/main/AI_POLICY.md">MapLibre's AI policy</a>:
+you stay the author of your commits.
+Credit AI tools with an <code>Assisted-by:</code> trailer, for example <code>Assisted-by: Claude Opus 5.5 &lt;noreply@anthropic.com&gt;</code>,
+never as author, committer or <code>Co-authored-by:</code>, and leave out "🤖 Generated with ..." lines.
+CI rejects such commits.
+Run <code>just check-commit-authors</code> to check your branch, or <code>prek install</code> to check each commit message as you write it.</p>
+</div>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
 <p>When developing MBTiles SQL code, you may need to use <code>just prepare-sqlite</code> whenever SQL queries are modified.</p>
