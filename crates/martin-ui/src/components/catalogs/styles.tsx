@@ -22,7 +22,7 @@ function StylePreviewMap({ styleName }: { styleName: string }) {
   const [state, setState] = useState<PreviewState>('loading');
   const [reason, setReason] = useState<string>();
   return (
-    <div className="relative overflow-hidden rounded-lg border bg-sunken">
+    <div className="bg-sunken relative overflow-hidden rounded-lg border">
       <MapLibreMap
         attributionControl={{ compact: true }}
         mapStyle={buildMartinUrl(`/style/${styleName}`)}
@@ -56,26 +56,26 @@ function StylePreviewMap({ styleName }: { styleName: string }) {
         <FullscreenControl />
       </MapLibreMap>
       {state === 'loading' ? (
-        <div className="tile-grid pointer-events-none absolute inset-0 flex animate-pulse items-center justify-center text-sm text-muted-foreground">
+        <div className="tile-grid text-muted-foreground pointer-events-none absolute inset-0 flex animate-pulse items-center justify-center text-sm">
           Loading preview…
         </div>
       ) : null}
       {state === 'empty' ? (
         <div className="tile-grid absolute inset-0 flex flex-col items-center justify-center gap-1 p-4 text-center">
-          <Layers aria-hidden="true" className="size-5 text-muted-foreground" />
+          <Layers aria-hidden="true" className="text-muted-foreground size-5" />
           <p className="text-sm font-medium">Nothing to draw</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-muted-foreground text-xs">
             This style only defines a background, so there are no map layers to preview.
           </p>
         </div>
       ) : null}
       {state === 'failed' ? (
         <div className="tile-grid absolute inset-0 flex flex-col items-center justify-center gap-1 overflow-y-auto p-4 text-center">
-          <TriangleAlert aria-hidden="true" className="size-5 text-destructive" />
+          <TriangleAlert aria-hidden="true" className="text-destructive size-5" />
           <p className="text-sm font-medium">Preview unavailable</p>
-          <p className="text-xs text-muted-foreground">This style could not be loaded.</p>
+          <p className="text-muted-foreground text-xs">This style could not be loaded.</p>
           {reason ? (
-            <details className="max-w-full text-xs text-muted-foreground">
+            <details className="text-muted-foreground max-w-full text-xs">
               <summary className="cursor-pointer underline underline-offset-2">
                 Technical details
               </summary>
@@ -154,7 +154,7 @@ export function StylesCatalog({
         {filteredStyles.map(([name, style]) => (
           <Card
             aria-label={name}
-            className="flex min-w-0 flex-col transition-shadow hover:shadow-card-hover"
+            className="hover:shadow-card-hover flex min-w-0 flex-col transition-shadow"
             key={name}
             role="article"
           >

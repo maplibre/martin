@@ -106,7 +106,7 @@ export function StyleEditor({ styleName, style: entry, onClose }: StyleEditorPro
   maputnikUrl.searchParams.set('style', styleUrl);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-background text-foreground">
+    <div className="bg-background text-foreground fixed inset-0 z-50 flex flex-col">
       <Header
         doc={doc}
         maputnikUrl={maputnikUrl.toString()}
@@ -119,7 +119,7 @@ export function StyleEditor({ styleName, style: entry, onClose }: StyleEditorPro
           <SmallScreenGate onClose={onClose} onProceed={() => setProceed(true)} />
         ) : doc.error ? (
           <div
-            className="flex flex-1 items-center justify-center p-6 text-sm text-destructive"
+            className="text-destructive flex flex-1 items-center justify-center p-6 text-sm"
             role="alert"
           >
             Could not load {styleName}: {doc.error}
@@ -128,7 +128,7 @@ export function StyleEditor({ styleName, style: entry, onClose }: StyleEditorPro
           <Workspace doc={doc} style={doc.style} />
         ) : (
           <div
-            className="flex flex-1 items-center justify-center gap-3 text-sm text-muted-foreground"
+            className="text-muted-foreground flex flex-1 items-center justify-center gap-3 text-sm"
             role="status"
           >
             <LoadingSpinner /> Loading style…
@@ -362,7 +362,7 @@ function Workspace({ doc, style }: { doc: StyleDocument; style: StyleSpecificati
 
         <main className="relative flex min-w-0 flex-1 overflow-hidden">
           {compare && diff ? (
-            <div className="relative z-10 w-1/2 shrink-0 border-r-2 border-foreground/70">
+            <div className="border-foreground/70 relative z-10 w-1/2 shrink-0 border-r-2">
               <CompareMap
                 filter={filter}
                 main={map}
@@ -396,7 +396,7 @@ function Workspace({ doc, style }: { doc: StyleDocument; style: StyleSpecificati
                 onVision={setVision}
                 vision={vision}
               />
-              <span className="rounded-md border bg-card/95 px-2 py-1 font-mono text-[11px] text-muted-foreground tabular-nums shadow-sm">
+              <span className="bg-card/95 text-muted-foreground rounded-md border px-2 py-1 font-mono text-[11px] tabular-nums shadow-sm">
                 z{zoom.toFixed(1)}
               </span>
             </div>
@@ -438,13 +438,13 @@ function Workspace({ doc, style }: { doc: StyleDocument; style: StyleSpecificati
             </div>
           </div>
           {highlight && token && tab === 'palette' && mode === 'styled' ? (
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-editor-accent px-3 py-1 text-[11px] font-medium text-white shadow">
+            <div className="bg-editor-accent absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-[11px] font-medium text-white shadow">
               Showing {token.sites.length} uses of {token.key}
             </div>
           ) : null}
         </main>
 
-        <aside className="flex w-[380px] shrink-0 flex-col border-l bg-card">
+        <aside className="bg-card flex w-[380px] shrink-0 flex-col border-l">
           <Tabs
             className="flex min-h-0 flex-1 flex-col"
             onValueChange={(v) => setTab(v as Tab)}
@@ -453,32 +453,32 @@ function Workspace({ doc, style }: { doc: StyleDocument; style: StyleSpecificati
             <div className="border-b p-2">
               <TabsList className="grid h-9 w-full grid-cols-4 sm:h-9">
                 <TabsTrigger
-                  className="text-xs outline-none focus-visible:ring-1 focus-visible:ring-editor-accent sm:px-2"
+                  className="focus-visible:ring-editor-accent text-xs outline-none focus-visible:ring-1 sm:px-2"
                   value="style"
                 >
                   Style
                 </TabsTrigger>
                 <TabsTrigger
-                  className="text-xs outline-none focus-visible:ring-1 focus-visible:ring-editor-accent sm:px-2"
+                  className="focus-visible:ring-editor-accent text-xs outline-none focus-visible:ring-1 sm:px-2"
                   value="layer"
                 >
                   Layer
                 </TabsTrigger>
                 <TabsTrigger
-                  className="gap-1.5 text-xs outline-none focus-visible:ring-1 focus-visible:ring-editor-accent sm:px-2"
+                  className="focus-visible:ring-editor-accent gap-1.5 text-xs outline-none focus-visible:ring-1 sm:px-2"
                   value="palette"
                 >
                   Palette <Badge n={tokens.length} />
                 </TabsTrigger>
                 <TabsTrigger
-                  className="gap-1.5 text-xs outline-none focus-visible:ring-1 focus-visible:ring-editor-accent sm:px-2"
+                  className="focus-visible:ring-editor-accent gap-1.5 text-xs outline-none focus-visible:ring-1 sm:px-2"
                   value="checks"
                 >
                   Checks <Badge alert={checks > 0} n={checks} />
                 </TabsTrigger>
               </TabsList>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+            <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
               <TabsContent className="mt-0" value="layer">
                 {layer ? (
                   <LayerInspector
@@ -524,7 +524,7 @@ function Workspace({ doc, style }: { doc: StyleDocument; style: StyleSpecificati
                     zoom={zoom}
                   />
                 ) : (
-                  <p className="p-4 text-xs text-muted-foreground">
+                  <p className="text-muted-foreground p-4 text-xs">
                     Select a layer in the list, or click a feature on the map.
                   </p>
                 )}
@@ -613,15 +613,15 @@ function PickMenu({
 }) {
   return (
     <div
-      className="absolute z-10 w-60 rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg"
+      className="bg-popover text-popover-foreground absolute z-10 w-60 rounded-lg border p-1 shadow-lg"
       style={{ left: x + 8, top: y + 8 }}
     >
-      <p className="px-2 py-1 text-[11px] text-muted-foreground">
+      <p className="text-muted-foreground px-2 py-1 text-[11px]">
         {layers.length} layers here, topmost first
       </p>
       {layers.slice(0, 10).map((id) => (
         <button
-          className="block w-full truncate rounded px-2 py-1 text-left font-mono text-[11px] hover:bg-muted"
+          className="hover:bg-muted block w-full truncate rounded px-2 py-1 text-left font-mono text-[11px]"
           key={id}
           onClick={() => onSelect(id)}
           title={id}
@@ -659,18 +659,18 @@ function Header({ doc, styleName, path, maputnikUrl, onClose }: HeaderProps) {
     'flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40';
 
   return (
-    <header className="relative flex h-12 shrink-0 items-center gap-2 border-b bg-card px-2 sm:px-3">
+    <header className="bg-card relative flex h-12 shrink-0 items-center gap-2 border-b px-2 sm:px-3">
       <Button className="shrink-0" onClick={onClose} size="sm" variant="ghost">
         <ArrowLeft aria-hidden="true" />
         <span className="sr-only sm:not-sr-only">Catalog</span>
       </Button>
-      <span className="h-5 w-px shrink-0 bg-border" />
+      <span className="bg-border h-5 w-px shrink-0" />
       <div className="flex min-w-0 flex-1 items-baseline gap-2">
         <h2 className="truncate font-mono text-sm font-semibold" title={styleName}>
           {styleName}
         </h2>
         <span
-          className="hidden truncate font-mono text-[11px] text-muted-foreground lg:inline"
+          className="text-muted-foreground hidden truncate font-mono text-[11px] lg:inline"
           title={path}
         >
           {path.split(PATH_SEPARATOR).pop()}
@@ -678,7 +678,7 @@ function Header({ doc, styleName, path, maputnikUrl, onClose }: HeaderProps) {
       </div>
       <button
         aria-expanded={historyOpen}
-        className="flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+        className="text-muted-foreground hover:bg-muted hover:text-foreground flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs"
         onClick={() => setHistoryOpen((o) => !o)}
         type="button"
       >
@@ -705,7 +705,7 @@ function Header({ doc, styleName, path, maputnikUrl, onClose }: HeaderProps) {
       >
         <RotateCcw className="size-4" />
       </IconButton>
-      <span className="h-5 w-px shrink-0 bg-border" />
+      <span className="bg-border h-5 w-px shrink-0" />
       <IconButton
         className={icon}
         label="Open in Maputnik"
@@ -722,7 +722,7 @@ function Header({ doc, styleName, path, maputnikUrl, onClose }: HeaderProps) {
         <Copy className="size-4" />
       </IconButton>
       <button
-        className="flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-editor-accent px-3 text-xs font-medium text-white hover:opacity-90 disabled:opacity-40"
+        className="bg-editor-accent flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-xs font-medium text-white hover:opacity-90 disabled:opacity-40"
         disabled={!doc.style}
         onClick={download}
         type="button"
@@ -731,13 +731,13 @@ function Header({ doc, styleName, path, maputnikUrl, onClose }: HeaderProps) {
         <span className="hidden sm:inline">Download</span>
       </button>
       {historyOpen ? (
-        <ol className="absolute top-full right-3 z-20 mt-1 max-h-80 w-96 max-w-[calc(100vw-1.5rem)] overflow-auto rounded-lg border bg-popover p-1 text-xs shadow-lg">
+        <ol className="bg-popover absolute top-full right-3 z-20 mt-1 max-h-80 w-96 max-w-[calc(100vw-1.5rem)] overflow-auto rounded-lg border p-1 text-xs shadow-lg">
           {doc.edits.length === 0 ? (
-            <li className="p-2 text-muted-foreground">No edits yet</li>
+            <li className="text-muted-foreground p-2">No edits yet</li>
           ) : null}
           {doc.edits.map((e) => (
             <li
-              className="truncate rounded px-2 py-1.5 font-mono text-[11px] odd:bg-muted/50"
+              className="odd:bg-muted/50 truncate rounded px-2 py-1.5 font-mono text-[11px]"
               key={e.id}
               title={e.label}
             >
@@ -766,10 +766,10 @@ function IconButton({ label, children, ...props }: ComponentProps<'button'> & { 
 function SmallScreenGate({ onProceed, onClose }: { onProceed: () => void; onClose: () => void }) {
   return (
     <div className="flex flex-1 items-center justify-center p-4">
-      <div className="w-full max-w-sm rounded-xl border bg-card p-6 text-center shadow-card">
-        <Monitor aria-hidden="true" className="mx-auto mb-4 size-10 text-editor-accent" />
+      <div className="bg-card shadow-card w-full max-w-sm rounded-xl border p-6 text-center">
+        <Monitor aria-hidden="true" className="text-editor-accent mx-auto mb-4 size-10" />
         <h3 className="mb-2 text-lg font-semibold">Editing works best on a larger screen</h3>
-        <p className="mb-5 text-sm text-muted-foreground">
+        <p className="text-muted-foreground mb-5 text-sm">
           The style editor shows a layer list, the map and an inspector side by side. Open this page
           on a tablet or computer.
         </p>

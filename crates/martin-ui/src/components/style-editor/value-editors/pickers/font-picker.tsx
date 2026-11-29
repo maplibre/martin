@@ -49,10 +49,10 @@ export function FontStackPicker({ value, onChange, isDefault }: FontStackPickerP
         // biome-ignore lint/a11y/noStaticElementInteractions: drag is a mouse extra, the arrow buttons cover the keyboard
         <div
           className={cn(
-            'flex max-w-full min-w-0 items-center gap-0.5 rounded-md bg-muted py-0.5 pr-0.5 pl-1.5',
+            'bg-muted flex max-w-full min-w-0 items-center gap-0.5 rounded-md py-0.5 pr-0.5 pl-1.5',
             isDefault && 'text-muted-foreground',
             dragFrom === i && 'opacity-50',
-            open?.index === i && 'ring-1 ring-editor-accent',
+            open?.index === i && 'ring-editor-accent ring-1',
           )}
           draggable
           // biome-ignore lint/suspicious/noArrayIndexKey: a stack may repeat a font name
@@ -66,7 +66,7 @@ export function FontStackPicker({ value, onChange, isDefault }: FontStackPickerP
           }}
         >
           {i === 0 && (
-            <span className="shrink-0 rounded bg-editor-accent-soft px-1 text-[11px] text-editor-accent">
+            <span className="bg-editor-accent-soft text-editor-accent shrink-0 rounded px-1 text-[11px]">
               primary
             </span>
           )}
@@ -113,7 +113,7 @@ export function FontStackPicker({ value, onChange, isDefault }: FontStackPickerP
         </div>
       ))}
       <button
-        className="inline-flex items-center gap-0.5 rounded-md border border-dashed px-1.5 py-0.5 text-[11px] text-muted-foreground hover:border-editor-accent hover:text-editor-accent"
+        className="text-muted-foreground hover:border-editor-accent hover:text-editor-accent inline-flex items-center gap-0.5 rounded-md border border-dashed px-1.5 py-0.5 text-[11px]"
         onClick={(e) => toggle(e.currentTarget, null)}
         type="button"
       >

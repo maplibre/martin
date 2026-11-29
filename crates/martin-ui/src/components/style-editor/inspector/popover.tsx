@@ -40,7 +40,7 @@ export function Popover({ trigger, children, panelClassName, className }: Popove
       {open ? (
         <div
           className={cn(
-            'absolute z-50 rounded-md border bg-popover text-popover-foreground shadow-md',
+            'bg-popover text-popover-foreground absolute z-50 rounded-md border shadow-md',
             panelClassName,
           )}
           ref={(panel) => panel?.scrollIntoView?.({ block: 'nearest' })}

@@ -36,7 +36,7 @@ const SpriteCanvas = ({ meta, image, label, previewMode = false }: SpriteCanvasP
     return (
       <div className="flex size-11 flex-col items-center justify-center">
         {!meta || !image ? (
-          <div className="size-9 animate-pulse rounded-sm bg-paper-foreground/15" />
+          <div className="bg-paper-foreground/15 size-9 animate-pulse rounded-sm" />
         ) : (
           <Tooltip>
             <TooltipTrigger asChild>
@@ -53,7 +53,7 @@ const SpriteCanvas = ({ meta, image, label, previewMode = false }: SpriteCanvasP
               <p>
                 <code className="font-mono font-semibold [overflow-wrap:anywhere]">{label}</code>
               </p>
-              <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+              <p className="text-muted-foreground mt-1 flex items-center gap-1 text-xs">
                 <Copy className="size-3" /> Click to copy
               </p>
             </TooltipContent>
@@ -72,7 +72,7 @@ const SpriteCanvas = ({ meta, image, label, previewMode = false }: SpriteCanvasP
         >
           <div className="flex size-16 items-center justify-center">
             {!meta || !image ? (
-              <div className="size-14 animate-pulse rounded-sm bg-paper-foreground/15" />
+              <div className="bg-paper-foreground/15 size-14 animate-pulse rounded-sm" />
             ) : (
               <canvas
                 aria-label={`Icon for ${label}`}
@@ -83,14 +83,14 @@ const SpriteCanvas = ({ meta, image, label, previewMode = false }: SpriteCanvasP
               />
             )}
           </div>
-          <code className="w-full text-center font-mono text-xs leading-tight text-paper-foreground [overflow-wrap:anywhere]">
+          <code className="text-paper-foreground w-full text-center font-mono text-xs leading-tight [overflow-wrap:anywhere]">
             {label}
           </code>
         </button>
       </TooltipTrigger>
       <TooltipContent>
-        <div className="text-xs flex flex-row gap-1 p-0.5">
-          <Copy className="h-3 w-3 mb-0.5" /> Click to copy
+        <div className="flex flex-row gap-1 p-0.5 text-xs">
+          <Copy className="mb-0.5 size-3" /> Click to copy
         </div>
       </TooltipContent>
     </Tooltip>

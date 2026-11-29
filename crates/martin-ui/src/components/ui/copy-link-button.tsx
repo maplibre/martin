@@ -41,7 +41,7 @@ export function CopyLinkButton({
         <>
           <ClipboardCheck
             aria-hidden="true"
-            className="size-4 text-success"
+            className="text-success size-4"
             data-testid="clipboard-icon"
           />
           Copied!

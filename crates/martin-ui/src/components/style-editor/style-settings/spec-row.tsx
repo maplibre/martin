@@ -73,7 +73,7 @@ export function SpecRow({ label, hint, spec, value, onChange, onReset, resetName
       >
         {readOnly ? (
           <code
-            className="block truncate rounded-md border bg-muted/40 px-2 py-1.5 font-mono text-[11px]"
+            className="bg-muted/40 block truncate rounded-md border px-2 py-1.5 font-mono text-[11px]"
             title={JSON.stringify(value)}
           >
             {JSON.stringify(value)}

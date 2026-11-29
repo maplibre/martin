@@ -39,9 +39,12 @@
         "noNegatedArrayPredicate": "error",
         "noNestedTemplateLiterals": "error",
         "noPromiseExecutorReturn": "error",
+        "noTailwindLegacyUtilities": "error",
         "noZeroFractions": "error",
         "useEarlyContinue": "error",
-        "useReactCompiler": "error"
+        "useReactCompiler": "error",
+        "useTailwindShorthandClasses": "error",
+        "useTailwindSortedClasses": "error"
       },
       "performance": {
         "noJsxPropsBind": "off",

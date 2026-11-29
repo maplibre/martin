@@ -124,7 +124,7 @@ export function FontPreviewCanvas({ fontName }: { fontName: string }) {
     return () => obs.disconnect();
   }, [glyphs, resolvedTheme]);
 
-  if (error) return <p className="text-sm text-muted-foreground italic">Preview unavailable</p>;
+  if (error) return <p className="text-muted-foreground text-sm italic">Preview unavailable</p>;
   if (!glyphs) return <Skeleton className="h-14 w-full" />;
   return (
     <canvas

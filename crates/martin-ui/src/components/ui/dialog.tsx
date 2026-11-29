@@ -23,7 +23,7 @@ const DialogOverlay = ({
 }) => (
   <DialogPrimitive.Overlay
     className={cn(
-      'fixed inset-0 z-50 bg-[#05060f]/70 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
+      'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-[#05060f]/70 backdrop-blur-[2px]',
       className,
     )}
     ref={ref}
@@ -44,10 +44,10 @@ const DialogContent = ({
     <DialogOverlay />
     <DialogPrimitive.Content
       className={cn(
-        'fixed z-50 flex min-w-0 flex-col gap-4 overflow-x-hidden overflow-y-auto border bg-background p-4 text-foreground shadow-xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
+        'bg-background text-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed z-50 flex min-w-0 flex-col gap-4 overflow-x-hidden overflow-y-auto border p-4 shadow-xl duration-200',
         // full-screen sheet below 640px, centred modal above
-        'inset-0 h-dvh w-screen max-w-none rounded-none data-[state=closed]:slide-out-to-bottom-4 data-[state=open]:slide-in-from-bottom-4',
-        'sm:inset-auto sm:left-1/2 sm:top-1/2 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-3rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:p-6 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95 sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=open]:slide-in-from-bottom-0 focus:outline-none',
+        'data-[state=closed]:slide-out-to-bottom-4 data-[state=open]:slide-in-from-bottom-4 inset-0 h-dvh w-screen max-w-none rounded-none',
+        'sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95 sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=open]:slide-in-from-bottom-0 focus:outline-none sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-3rem)] sm:max-w-lg sm:-translate-1/2 sm:rounded-xl sm:p-6',
         className,
       )}
       onOpenAutoFocus={(event) => {
@@ -69,7 +69,7 @@ const DialogContent = ({
       }}
     >
       {children}
-      <DialogPrimitive.Close className="absolute max-sm:fixed max-sm:z-20 max-sm:bg-background/80 right-3 top-3 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none sm:right-4 sm:top-4 sm:size-8">
+      <DialogPrimitive.Close className="max-sm:bg-background/80 text-muted-foreground hover:bg-accent hover:text-foreground absolute top-3 right-3 inline-flex size-11 items-center justify-center rounded-md transition-colors disabled:pointer-events-none max-sm:fixed max-sm:z-20 sm:top-4 sm:right-4 sm:size-8">
         <X className="size-4" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>
@@ -100,7 +100,7 @@ const DialogTitle = ({
 }) => (
   <DialogPrimitive.Title
     className={cn(
-      'text-lg font-semibold leading-snug tracking-tight [overflow-wrap:anywhere]',
+      'text-lg leading-snug font-semibold tracking-tight [overflow-wrap:anywhere]',
       className,
     )}
     ref={ref}
@@ -117,7 +117,7 @@ const DialogDescription = ({
   ref?: React.RefObject<React.ElementRef<typeof DialogPrimitive.Description> | null>;
 }) => (
   <DialogPrimitive.Description
-    className={cn('text-sm text-muted-foreground', className)}
+    className={cn('text-muted-foreground text-sm', className)}
     ref={ref}
     {...props}
   />

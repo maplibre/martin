@@ -139,12 +139,12 @@ export function GlyphSample({ name, glyphsUrl }: { name: string; glyphsUrl: stri
       {glyphs ? (
         <canvas
           aria-label={`Preview of ${name}`}
-          className="block text-foreground"
+          className="text-foreground block"
           ref={canvasRef}
           role="img"
         />
       ) : glyphs === null ? (
-        <span className="text-[11px] text-muted-foreground italic">no preview</span>
+        <span className="text-muted-foreground text-[11px] italic">no preview</span>
       ) : null}
     </span>
   );

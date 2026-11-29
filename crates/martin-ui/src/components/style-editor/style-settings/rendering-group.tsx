@@ -42,18 +42,18 @@ export function RenderingGroup({
         <button
           aria-expanded={open}
           aria-label={`${title} group`}
-          className="flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+          className="focus-visible:ring-editor-accent flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left focus-visible:ring-1 focus-visible:outline-none"
           onClick={() => setForced(!open)}
           type="button"
         >
           <ChevronRight
             className={cn(
-              'size-3.5 shrink-0 text-muted-foreground transition-transform',
+              'text-muted-foreground size-3.5 shrink-0 transition-transform',
               open && 'rotate-90',
             )}
           />
-          <span className="text-xs font-medium text-foreground">{title}</span>
-          <span className="min-w-0 truncate text-[11px] text-muted-foreground">{state}</span>
+          <span className="text-foreground text-xs font-medium">{title}</span>
+          <span className="text-muted-foreground min-w-0 truncate text-[11px]">{state}</span>
         </button>
         {isSet ? (
           <SecondaryButton onClick={onRemove}>Remove</SecondaryButton>
@@ -64,7 +64,7 @@ export function RenderingGroup({
         )}
       </div>
       {open ? (
-        <div className="space-y-2 border-t px-2 py-2">
+        <div className="space-y-2 border-t p-2">
           <Hint>{hint}</Hint>
           {!isSet && addBlocked ? <Hint>{addBlocked}</Hint> : null}
           {children}

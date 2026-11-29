@@ -134,12 +134,12 @@ export function SpriteMapPreview({ spriteName, spriteIds }: SpriteMapPreviewProp
   };
 
   if (spriteIds.length === 0) {
-    return <div className="p-4 text-center text-muted-foreground">No sprites to display.</div>;
+    return <div className="text-muted-foreground p-4 text-center">No sprites to display.</div>;
   }
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <div className="flex flex-col gap-3 rounded-lg border bg-card p-3">
+      <div className="bg-card flex flex-col gap-3 rounded-lg border p-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <SegmentedControl
             label="Sprite format"
@@ -164,7 +164,7 @@ export function SpriteMapPreview({ spriteName, spriteIds }: SpriteMapPreviewProp
               <label className="flex items-center gap-2 text-sm">
                 <span className="text-muted-foreground">Color</span>
                 <input
-                  className="h-10 w-11 cursor-pointer rounded-md border bg-card p-0.5 sm:h-9"
+                  className="bg-card h-10 w-11 cursor-pointer rounded-md border p-0.5 sm:h-9"
                   onChange={(e) => setIconColor(e.target.value)}
                   type="color"
                   value={iconColor}
@@ -173,7 +173,7 @@ export function SpriteMapPreview({ spriteName, spriteIds }: SpriteMapPreviewProp
               <label className="flex items-center gap-2 text-sm">
                 <span className="text-muted-foreground">Halo</span>
                 <input
-                  className="h-10 w-11 cursor-pointer rounded-md border bg-card p-0.5 sm:h-9"
+                  className="bg-card h-10 w-11 cursor-pointer rounded-md border p-0.5 sm:h-9"
                   onChange={(e) => setHaloColor(e.target.value)}
                   type="color"
                   value={haloColor}
@@ -185,9 +185,9 @@ export function SpriteMapPreview({ spriteName, spriteIds }: SpriteMapPreviewProp
 
         <div className="grid gap-3 sm:grid-cols-2 sm:gap-x-8">
           <label className="grid grid-cols-[5.5rem_minmax(0,1fr)_2.75rem] items-center gap-3 text-sm">
-            <span className="whitespace-nowrap text-muted-foreground">Size</span>
+            <span className="text-muted-foreground whitespace-nowrap">Size</span>
             <input
-              className="min-w-0 accent-primary"
+              className="accent-primary min-w-0"
               max="4"
               min="0.1"
               onChange={(e) => setIconSize(Number(e.target.value))}
@@ -199,9 +199,9 @@ export function SpriteMapPreview({ spriteName, spriteIds }: SpriteMapPreviewProp
           </label>
           {mode === 'sdf' && (
             <label className="grid grid-cols-[5.5rem_minmax(0,1fr)_2.75rem] items-center gap-3 text-sm">
-              <span className="whitespace-nowrap text-muted-foreground">Halo width</span>
+              <span className="text-muted-foreground whitespace-nowrap">Halo width</span>
               <input
-                className="min-w-0 accent-primary"
+                className="accent-primary min-w-0"
                 max="5"
                 min="0"
                 onChange={(e) => setHaloWidth(Number(e.target.value))}
