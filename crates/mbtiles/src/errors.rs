@@ -147,6 +147,10 @@ pub enum MbtError {
     #[error("Invalid zoom value {0}={1}, expecting an integer between 0..{MAX_ZOOM}")]
     InvalidZoomValue(&'static str, String),
 
+    /// A column that cannot be NULL was NULL.
+    #[error("column {column} is NULL, expected a value")]
+    UnexpectedNull { column: &'static str },
+
     #[error("Metadata key {0} cannot be both set and deleted")]
     MetadataSetAndDeleted(String),
 

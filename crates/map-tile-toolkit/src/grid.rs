@@ -515,13 +515,15 @@ impl Grid {
 #[inline]
 pub(crate) fn ring_within<V: Vertex>(ring: &[V], lo: Coord<i32>, span: u32) -> Option<usize> {
     let first = ring.first()?.position();
-    let n = ring.len() - usize::from(ring[ring.len() - 1].position() == first);
-    if n < 3 || ring[n - 1].position() == first {
+    let n = ring.len() - usize::from(ring.last()?.position() == first);
+    let body = ring.get(..n)?;
+    let closing = body.last()?.position();
+    if n < 3 || closing == first {
         return None;
     }
     let off = |v: i32, l: i32| v.wrapping_sub(l).cast_unsigned();
-    let (mut prev, mut bad) = (ring[n - 1].position(), false);
-    for v in &ring[..n] {
+    let (mut prev, mut bad) = (closing, false);
+    for v in body {
         let p = v.position();
         #[expect(
             clippy::needless_bitwise_bool,

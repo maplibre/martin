@@ -25,8 +25,8 @@ impl TileSize {
     #[must_use]
     pub const fn px(self) -> NonZeroU32 {
         match self {
-            Self::Px256 => NonZeroU32::new(256).expect("256 is non-zero"),
-            Self::Px512 => NonZeroU32::new(512).expect("512 is non-zero"),
+            Self::Px256 => const { NonZeroU32::new(256).expect("256 is non-zero") },
+            Self::Px512 => const { NonZeroU32::new(512).expect("512 is non-zero") },
         }
     }
 }

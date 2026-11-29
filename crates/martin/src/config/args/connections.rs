@@ -53,14 +53,14 @@ impl Arguments {
         F: FnMut(&str) -> State<T>,
     {
         let mut result = Vec::new();
-        for (i, name) in self.values.iter().enumerate() {
-            if matches!(self.state[i], State::Take(())) {
+        for (slot, name) in self.state.iter_mut().zip(&self.values) {
+            if matches!(slot, State::Take(())) {
                 continue;
             }
             let state = handle(name);
-            self.state[i] = match state {
+            *slot = match state {
                 // A later consumer ignoring a path keeps an earlier consumer's share.
-                State::Ignore if matches!(self.state[i], State::Share(())) => State::Share(()),
+                State::Ignore if matches!(slot, State::Share(())) => State::Share(()),
                 State::Ignore => State::Ignore,
                 State::Share(v) => {
                     result.push(v);
@@ -77,12 +77,13 @@ impl Arguments {
 
     /// Check that all params have been claimed
     pub fn check(self) -> ArgsResult<()> {
-        let mut unrecognized = Vec::new();
-        for (i, value) in self.values.into_iter().enumerate() {
-            if matches!(self.state[i], State::Ignore) {
-                unrecognized.push(value);
-            }
-        }
+        let unrecognized: Vec<String> = self
+            .values
+            .into_iter()
+            .zip(self.state)
+            .filter(|(_, state)| matches!(state, State::Ignore))
+            .map(|(value, _)| value)
+            .collect();
         if unrecognized.is_empty() {
             Ok(())
         } else {

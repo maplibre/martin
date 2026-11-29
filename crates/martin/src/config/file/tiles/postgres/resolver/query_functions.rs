@@ -169,6 +169,7 @@ fn parse_variant(
     let mut has_etag_column = false;
     let ret_inf = if let Some(names) = output_record_names
         && output_type == "record"
+        && let Some(first) = names.first()
     {
         // SELECT "mvt", "key" FROM "public"."function_zxy_row_key"(
         //    "z" => $1::integer, "x" => $2::integer, "y" => $3::integer
@@ -179,7 +180,7 @@ fn parse_variant(
             query.insert_str(0, &escape_identifier(key.as_str()));
             query.insert_str(0, ", ");
         }
-        query.insert_str(0, &escape_identifier(names[0].as_str()));
+        query.insert_str(0, &escape_identifier(first.as_str()));
         query.insert_str(0, "SELECT ");
         format!("[{}]", names.join(", "))
     } else {
@@ -222,7 +223,7 @@ fn function_call(schema: &str, function: &str, input_types: &[String]) -> String
         }
         // This could also be done as "{name} => ${index}::{typ}"
         // where the name must be passed through escape_identifier
-        write!(query, "${index}::{typ}", index = idx + 1).expect("writing to a String should not fail");
+        let _ = write!(query, "${index}::{typ}", index = idx + 1);
     }
     query.push(')');
     query

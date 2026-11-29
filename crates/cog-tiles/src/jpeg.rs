@@ -11,19 +11,17 @@ const EOI: [u8; 2] = [0xFF, 0xD9];
 /// without the tables. A standalone image is `SOI + tables + frame + scan + EOI`.
 /// Data that does not look like JPEG is returned unchanged.
 pub(crate) fn merge_tables(tables: &[u8], tile: Bytes) -> Bytes {
-    if tables.len() < 4 || tile.len() < 4 || tables[..2] != SOI || tile[..2] != SOI {
+    if tables.len() < 4 || tile.len() < 4 {
         return tile;
     }
-    let tables_end = if tables[tables.len() - 2..] == EOI {
-        tables.len() - 2
-    } else {
-        tables.len()
+    let (Some(tables), Some(tile_body)) = (tables.strip_prefix(&SOI), tile.strip_prefix(&SOI)) else {
+        return tile;
     };
-    let tables = &tables[2..tables_end];
-    let mut merged = BytesMut::with_capacity(tables.len() + tile.len());
+    let tables = tables.strip_suffix(&EOI).unwrap_or(tables);
+    let mut merged = BytesMut::with_capacity(tables.len() + tile_body.len() + SOI.len());
     merged.extend_from_slice(&SOI);
     merged.extend_from_slice(tables);
-    merged.extend_from_slice(&tile[2..]);
+    merged.extend_from_slice(tile_body);
     merged.freeze()
 }
 

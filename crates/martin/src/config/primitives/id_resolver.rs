@@ -1,7 +1,6 @@
 use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
-use std::fmt::Write as _;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use tracing::warn;
 
@@ -64,7 +63,7 @@ impl IdResolver {
         let stanitised_name = Self::sanitise(name);
 
         let is_reserved_name = self.reserved.contains(stanitised_name.as_str());
-        let mut names = self.names.lock().expect("IdResolver mutex should not be poisoned");
+        let mut names = self.names.lock().unwrap_or_else(PoisonError::into_inner);
         // simple case if names need not be renamed
         if !is_reserved_name {
             match names.entry(stanitised_name.clone()) {
@@ -91,10 +90,8 @@ impl IdResolver {
         // need to rename => try ".1", ".2", etc. until the value matches
         // assumes that reserved keywords never end in a "dot number" => no special case for this
         let mut index: i32 = 1;
-        let mut new_name = String::new();
         loop {
-            new_name.clear();
-            write!(&mut new_name, "{stanitised_name}.{index}").expect("writing to a String should not fail");
+            let new_name = format!("{stanitised_name}.{index}");
             index = index
                 .checked_add(1)
                 .expect("source name collision count should not exceed i32::MAX");

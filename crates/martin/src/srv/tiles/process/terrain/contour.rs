@@ -105,8 +105,9 @@ pub async fn trace_contour(
 
     // Built before the bytes are moved into the trace.
     let etag = {
-        let inputs: [InputEtag<'_>; NEIGHBOURHOOD_LEN] =
-            std::array::from_fn(|i| InputEtag::from_slot(slots[i].as_ref().map(|(_, etag)| etag)));
+        let inputs: [InputEtag<'_>; NEIGHBOURHOOD_LEN] = slots
+            .each_ref()
+            .map(|slot| InputEtag::from_slot(slot.as_ref().map(|(_, etag)| etag)));
         neighbourhood_etag(&inputs, window, &settings.fingerprint())
             .map(|hash| URL_SAFE_NO_PAD.encode(hash.to_ne_bytes()))
             .map(CompactString::from)

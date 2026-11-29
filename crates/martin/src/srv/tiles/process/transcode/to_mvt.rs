@@ -1,5 +1,3 @@
-use std::fmt::Write as _;
-
 use martin_core::tiles::Tile;
 use martin_tile_utils::{Encoding, Format, TileInfo};
 use mlt_core::mvt::tile_layers_to_mvt;
@@ -17,7 +15,7 @@ use crate::srv::tiles::process::transcode::TranscodeError;
 /// re-hashing the converted bytes, mirroring [`convert_mvt_to_mlt`](super::to_mlt::convert_mvt_to_mlt).
 pub fn convert_mlt_to_mvt(mut tile: Tile) -> Result<Tile, TranscodeError> {
     let mut etag = std::mem::take(&mut tile.etag);
-    etag.write_str("+mvt").expect("can write");
+    etag.push_str("+mvt");
 
     let mlt = content::decode(tile).map_err(|e| TranscodeError::DecompressionFailed(e.to_string()))?;
 

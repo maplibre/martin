@@ -122,14 +122,9 @@ impl<'r> OverlayGuard<'r> {
     fn apply_feature(&mut self, index: usize, feature: &OverlayFeature) -> Result<(), StyleError> {
         let props = feature.properties.clone().unwrap_or_default();
         let kinds = layer_kinds(feature.geometry.as_ref(), &props);
-        if kinds.is_empty() {
-            // null / unsupported geometry, or a geometry that draws nothing.
+        let Some(geometry) = feature.geometry.as_ref().filter(|_| !kinds.is_empty()) else {
             return Ok(());
-        }
-        let geometry = feature
-            .geometry
-            .as_ref()
-            .expect("layer_kinds is empty for a missing geometry");
+        };
 
         let source_id = format!("{ID_PREFIX}f{index}");
         let source = json!({"type": "geojson", "data": geometry});

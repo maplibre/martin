@@ -174,7 +174,7 @@ impl GeoJsonSource {
         let clipped_fs = indices
             .into_par_iter()
             .filter_map(|i| {
-                let f = &self.features[i as usize];
+                let f = self.features.get(i as usize)?;
                 let geom = rect.clip_transform_validate_geometry(f.geom.clone())?;
                 Some(PreparedFeature::<i32> {
                     geom: to_tile_geometry(&geom),

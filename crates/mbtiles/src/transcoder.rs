@@ -578,7 +578,11 @@ async fn write_normalized_chunk(
              JOIN srcDb.{src_map} m ON m.{tile_id_col} = n.tile_id",
             hash = hash_of("n.tile_data")
         ),
-        MbtType::Cache => unreachable!("cache files are rejected before transcoding starts"),
+        MbtType::Cache => {
+            return Err(MbtError::TranscodeError(
+                "the cache schema is not supported for transcoding".to_owned(),
+            ));
+        }
     };
 
     let mut q = sqlx::query(AssertSqlSafe(sql));
@@ -618,8 +622,16 @@ async fn general_reader(
     let sql = match src_type {
         MbtType::Flat => "SELECT zoom_level, tile_column, tile_row, tile_data FROM tiles",
         MbtType::FlatWithHash => "SELECT zoom_level, tile_column, tile_row, tile_data, tile_hash FROM tiles_with_hash",
-        MbtType::Normalized { .. } => unreachable!("general_reader called with normalized source"),
-        MbtType::Cache => unreachable!("cache files are rejected before transcoding starts"),
+        MbtType::Normalized { .. } => {
+            return Err(MbtError::TranscodeError(
+                "a normalized source cannot be read as a flat source".to_owned(),
+            ));
+        }
+        MbtType::Cache => {
+            return Err(MbtError::TranscodeError(
+                "the cache schema is not supported for transcoding".to_owned(),
+            ));
+        }
     };
 
     let mut stream = sqlx::query(sql).fetch(&mut src_conn);
