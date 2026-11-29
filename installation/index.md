@@ -31,13 +31,13 @@ You can download martin from [GitHub releases page](<https://github.com/maplibre
 | Platform | x64 | ARM-64 |
 | --- | --- | --- |
 | Linux | [.tar.gz](<https://github.com/maplibre/martin/releases/latest/download/martin-x86_64-unknown-linux-gnu.tar.gz>) (gnu)<br>[.tar.gz](<https://github.com/maplibre/martin/releases/latest/download/martin-x86_64-unknown-linux-gnu-full.tar.gz>) (gnu, full)<br>[.tar.gz](<https://github.com/maplibre/martin/releases/latest/download/martin-x86_64-unknown-linux-musl.tar.gz>) (musl)<br>[.deb](<https://github.com/maplibre/martin/releases/latest/download/debian-x86_64.deb>) | [.tar.gz](<https://github.com/maplibre/martin/releases/latest/download/martin-aarch64-unknown-linux-gnu.tar.gz>) (gnu)<br>[.tar.gz](<https://github.com/maplibre/martin/releases/latest/download/martin-aarch64-unknown-linux-gnu-full.tar.gz>) (gnu, full)<br>[.tar.gz](<https://github.com/maplibre/martin/releases/latest/download/martin-aarch64-unknown-linux-musl.tar.gz>) (musl) |
-| macOS |  | [.tar.gz](<https://github.com/maplibre/martin/releases/latest/download/martin-aarch64-apple-darwin.tar.gz>) |
-| Windows | [.zip](<https://github.com/maplibre/martin/releases/latest/download/martin-x86_64-pc-windows-msvc.zip>) |  |
+| macOS |  | [.tar.gz](<https://github.com/maplibre/martin/releases/latest/download/martin-aarch64-apple-darwin.tar.gz>)<br>[.tar.gz](<https://github.com/maplibre/martin/releases/latest/download/martin-aarch64-apple-darwin-full.tar.gz>) (full) |
+| Windows | [.zip](<https://github.com/maplibre/martin/releases/latest/download/martin-x86_64-pc-windows-msvc.zip>)<br>[.zip](<https://github.com/maplibre/martin/releases/latest/download/martin-x86_64-pc-windows-msvc-full.zip>) (full) |  |
 | FreeBSD | [.tar.gz](<https://github.com/maplibre/martin/releases/latest/download/martin-x86_64-unknown-freebsd.tar.gz>) | [.tar.gz](<https://github.com/maplibre/martin/releases/latest/download/martin-aarch64-unknown-freebsd.tar.gz>) |
 
 > [!NOTE]
 >
-> The standard binaries do **not** include server-side style [rendering](<https://maplibre.org/martin/sources-styles/rendering/index.md>). The `-full` Linux-gnu tarballs do. They add the `rendering` feature and its bundled native libraries.
+> The standard binaries do **not** include server-side style [rendering](<https://maplibre.org/martin/sources-styles/rendering/index.md>). The `-full` archives do. They add the `rendering` feature and its bundled native libraries.
 
 Rust users can install pre-built martin binary with [cargo-binstall](<https://github.com/cargo-bins/cargo-binstall>) and `cargo`.
 

@@ -6,7 +6,7 @@ Martin can render a [style](<https://maplibre.org/martin/sources-styles/index.md
 >
 > Rendering is **not** part of the default build. It renders with [mln-rs](<https://github.com/louwers/mln-rs>), a Rust rewrite of MapLibre Native. On Linux, it needs EGL and OpenGL ES at runtime, and renders on the GPU when an EGL driver for it is installed, and on the CPU with Mesa's `llvmpipe` otherwise. On macOS, it renders through Metal, and on Windows through Vulkan or Direct3D 12. We only ship it where we control the runtime environment. You get it by either:
 >
-> - using the **`-full` Docker image** variant, tagged `:latest-full`, or the matching `-full` Linux-gnu release tarball, or
+> - using the **`-full` Docker image** variant, tagged `:latest-full`, or the matching `-full` release archive for Linux-gnu, macOS or Windows, or
 > - building from source with the `rendering` feature enabled on Linux, macOS or Windows: `cargo install martin --features rendering`.
 >
 > The default Docker image, the default release binaries, and `cargo install martin` do **not** include rendering.
