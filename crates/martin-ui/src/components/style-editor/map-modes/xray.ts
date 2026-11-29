@@ -68,11 +68,12 @@ export function xrayEntries(
   for (const layer of style.layers) {
     const key = entryKeyOf(layer);
     if (key) usedBy.set(key, [...(usedBy.get(key) ?? []), layer.id]);
-    if ('source' in layer && typeof layer.source === 'string' && 'source-layer' in layer) {
-      const sourceLayer = layer['source-layer'];
-      if (sourceLayer)
-        styled.set(layer.source, (styled.get(layer.source) ?? new Set()).add(sourceLayer));
+    if (!('source' in layer && typeof layer.source === 'string' && 'source-layer' in layer)) {
+      continue;
     }
+    const sourceLayer = layer['source-layer'];
+    if (sourceLayer)
+      styled.set(layer.source, (styled.get(layer.source) ?? new Set()).add(sourceLayer));
   }
   const blocks: Omit<XrayEntry, 'color' | 'usedBy'>[] = [];
   for (const [source, spec] of Object.entries(style.sources)) {

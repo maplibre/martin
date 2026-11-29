@@ -152,7 +152,7 @@ describe('useAsyncOperation', () => {
     await act(async () => {
       try {
         await errorResult.current.execute();
-      } catch (_e) {
+      } catch {
         // Expected to throw
       }
     });

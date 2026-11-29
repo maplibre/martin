@@ -13,7 +13,7 @@ import {
   Type,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import type { AddLayerRequest } from '../layer-list';
@@ -154,11 +154,11 @@ export function AddLayerDialog({
     ]),
   ];
 
-  const sourceLayer = !vector
-    ? undefined
-    : chosenLayer && sameSource(chosenLayer.source, pick)
+  const sourceLayer = vector
+    ? chosenLayer && sameSource(chosenLayer.source, pick)
       ? chosenLayer.name
-      : (layerNames[0] ?? '');
+      : (layerNames[0] ?? '')
+    : undefined;
   const typedName = sourceLayer && !layerNames.includes(sourceLayer) ? sourceLayer : '';
   const shownLayerNames = typedName
     ? layerNames.filter((n) => n.toLowerCase().includes(typedName.toLowerCase()))
@@ -222,7 +222,7 @@ export function AddLayerDialog({
     } else if (e.key === 'Tab' && dialogRef.current) {
       const items = [...dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
       const first = items[0];
-      const last = items[items.length - 1];
+      const last = items.at(-1);
       const active = document.activeElement;
       if (e.shiftKey && (active === first || active === dialogRef.current)) {
         e.preventDefault();
@@ -239,9 +239,30 @@ export function AddLayerDialog({
     setErrors([]);
   };
 
-  const summary = !type
-    ? 'No layer type draws this source'
-    : `Adds ${STARTS_WITH_VOWEL.test(type) ? 'an' : 'a'} ${type} layer${sourceLayer ? ` drawing ${sourceLayer} from ${sourceId}` : sourceId ? ` drawing ${sourceId}` : ''}`;
+  let drawnText = '';
+  let drawnNode: ReactNode = null;
+  if (sourceLayer) {
+    drawnText = ` drawing ${sourceLayer} from ${sourceId}`;
+    drawnNode = (
+      <>
+        {' drawing '}
+        <code className="font-mono text-foreground">{sourceLayer}</code>
+        {' from '}
+        <code className="font-mono text-foreground">{sourceId}</code>
+      </>
+    );
+  } else if (sourceId) {
+    drawnText = ` drawing ${sourceId}`;
+    drawnNode = (
+      <>
+        {' drawing '}
+        <code className="font-mono text-foreground">{sourceId}</code>
+      </>
+    );
+  }
+  const summary = type
+    ? `Adds ${STARTS_WITH_VOWEL.test(type) ? 'an' : 'a'} ${type} layer${drawnText}`
+    : 'No layer type draws this source';
 
   return createPortal(
     // biome-ignore lint/a11y/noStaticElementInteractions: the backdrop only closes on a click outside the dialog
@@ -304,11 +325,11 @@ export function AddLayerDialog({
                 title={`${s.name} (${s.id})`}
               >
                 <span className="min-w-0 flex-1 truncate">{s.name}</span>
-                {s.name !== s.id ? (
+                {s.name === s.id ? null : (
                   <span className="min-w-0 max-w-[45%] truncate font-mono text-[11px] text-muted-foreground">
                     {s.id}
                   </span>
-                ) : null}
+                )}
                 <Badge>{s.spec.type}</Badge>
               </Option>
             ))}
@@ -424,19 +445,7 @@ export function AddLayerDialog({
             {type ? (
               <>
                 Adds {STARTS_WITH_VOWEL.test(type) ? 'an' : 'a'} {type} layer
-                {sourceLayer ? (
-                  <>
-                    {' drawing '}
-                    <code className="font-mono text-foreground">{sourceLayer}</code>
-                    {' from '}
-                    <code className="font-mono text-foreground">{sourceId}</code>
-                  </>
-                ) : sourceId ? (
-                  <>
-                    {' drawing '}
-                    <code className="font-mono text-foreground">{sourceId}</code>
-                  </>
-                ) : null}
+                {drawnNode}
               </>
             ) : (
               'No layer type draws this source'

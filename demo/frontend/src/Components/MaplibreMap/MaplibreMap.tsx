@@ -33,19 +33,19 @@ const MaplibreMap = () => {
       type: 'vector',
       url: `/tiles/get_trips?${queryParams}`,
     });
-    layers.forEach(({ maplibreLayer }) => {
+    for (const { maplibreLayer } of layers) {
       mapRef.current.addLayer(maplibreLayer, 'place_town');
-    });
+    }
   });
 
   const toggleLayer = (layerId: string) => {
-    layers.forEach(({ id }) => {
+    for (const { id } of layers) {
       if (layerId === id) {
         mapRef.current.setLayoutProperty(id, 'visibility', 'visible');
       } else {
         mapRef.current.setLayoutProperty(id, 'visibility', 'none');
       }
-    });
+    }
     setVisibleLayer(layerId);
   };
 

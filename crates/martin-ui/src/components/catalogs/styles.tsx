@@ -108,7 +108,7 @@ export function StylesCatalog({
   onRetry,
   isRetrying = false,
   onEditStyle,
-  selectedStyleForGuide = undefined,
+  selectedStyleForGuide,
   onStyleGuide = () => undefined,
 }: StylesCatalogProps) {
   if (isLoading) {

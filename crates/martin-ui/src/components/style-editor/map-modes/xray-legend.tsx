@@ -75,7 +75,7 @@ export function XrayLegend({
             <ul>
               {group.map((e) => (
                 <LegendRow
-                  count={counts.size ? (counts.get(e.key) ?? 0) : undefined}
+                  count={counts.size > 0 ? (counts.get(e.key) ?? 0) : undefined}
                   entry={e}
                   focused={e.key === focusKey}
                   key={e.key}

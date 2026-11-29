@@ -365,67 +365,71 @@ export function FilterSection({ filter, attributes, onFilter }: FilterSectionPro
           </label>
         ) : null}
       </div>
-      {!open ? null : expressionMode ? (
-        <>
-          <ExpressionEditor
-            name="filter"
-            onChange={(next) => onFilter(next)}
-            spec={FILTER_SPEC}
-            value={filter ?? ['all']}
-          />
-          {filter !== undefined && (
-            <button
-              className="rounded-md border px-1.5 py-0.5 text-[11px] hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
-              onClick={() => {
-                onFilter(undefined);
-                setRaw(false);
-              }}
-              type="button"
-            >
-              Remove filter
-            </button>
-          )}
-        </>
-      ) : (
-        <>
-          {conditions.length > 0 && (
-            <ul className="space-y-1.5">
-              {conditions.map((c, i) => (
-                <ConditionRow
-                  attributes={attributes}
-                  condition={c}
-                  // biome-ignore lint/suspicious/noArrayIndexKey: rows have no identity besides position
-                  key={i}
-                  onChange={(next) => commit(conditions.map((x, j) => (j === i ? next : x)))}
-                  onRemove={() => commit(conditions.filter((_, j) => j !== i))}
-                />
-              ))}
-            </ul>
-          )}
-          <div className="flex items-center justify-between gap-2">
-            <button
-              className="flex h-7 items-center gap-1 rounded-md border px-2 text-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
-              onClick={() => commit([...conditions, { attribute: '', operator: 'is', value: '' }])}
-              type="button"
-            >
-              <Plus className="size-3.5" />
-              Add condition
-            </button>
-            <p className="min-w-0 truncate text-[11px] text-muted-foreground">
-              {conditions.length === 0
-                ? 'No filter: every feature is drawn'
-                : conditions.length === 1
-                  ? 'Draws features matching this condition'
-                  : 'Draws features matching all conditions'}
-            </p>
-          </div>
-          {errors.map((e) => (
-            <p className="break-words text-[11px] text-destructive" key={e}>
-              {e}
-            </p>
-          ))}
-        </>
-      )}
+      {open ? (
+        expressionMode ? (
+          <>
+            <ExpressionEditor
+              name="filter"
+              onChange={(next) => onFilter(next)}
+              spec={FILTER_SPEC}
+              value={filter ?? ['all']}
+            />
+            {filter !== undefined && (
+              <button
+                className="rounded-md border px-1.5 py-0.5 text-[11px] hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+                onClick={() => {
+                  onFilter(undefined);
+                  setRaw(false);
+                }}
+                type="button"
+              >
+                Remove filter
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            {conditions.length > 0 && (
+              <ul className="space-y-1.5">
+                {conditions.map((c, i) => (
+                  <ConditionRow
+                    attributes={attributes}
+                    condition={c}
+                    // biome-ignore lint/suspicious/noArrayIndexKey: rows have no identity besides position
+                    key={i}
+                    onChange={(next) => commit(conditions.map((x, j) => (j === i ? next : x)))}
+                    onRemove={() => commit(conditions.filter((_, j) => j !== i))}
+                  />
+                ))}
+              </ul>
+            )}
+            <div className="flex items-center justify-between gap-2">
+              <button
+                className="flex h-7 items-center gap-1 rounded-md border px-2 text-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+                onClick={() =>
+                  commit([...conditions, { attribute: '', operator: 'is', value: '' }])
+                }
+                type="button"
+              >
+                <Plus className="size-3.5" />
+                Add condition
+              </button>
+              <p className="min-w-0 truncate text-[11px] text-muted-foreground">
+                {conditions.length === 0
+                  ? 'No filter: every feature is drawn'
+                  : conditions.length === 1
+                    ? 'Draws features matching this condition'
+                    : 'Draws features matching all conditions'}
+              </p>
+            </div>
+            {errors.map((e) => (
+              <p className="break-words text-[11px] text-destructive" key={e}>
+                {e}
+              </p>
+            ))}
+          </>
+        )
+      ) : null}
     </section>
   );
 }

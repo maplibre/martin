@@ -271,7 +271,7 @@ function Workspace({ doc, style }: { doc: StyleDocument; style: StyleSpecificati
     }
     const ids = [...new Set(hits.map((f) => f.layer.id))];
     if (ids.length === 1) selectLayer(ids[0]);
-    else setPick(ids.length ? { layers: ids, x, y } : null);
+    else setPick(ids.length > 0 ? { layers: ids, x, y } : null);
   });
   useMapEvent(map, 'mousemove', (e) => {
     const hit = e.target.queryRenderedFeatures(e.point).length > 0;
@@ -350,7 +350,9 @@ function Workspace({ doc, style }: { doc: StyleDocument; style: StyleSpecificati
           onSelect={selectLayer}
           onVisibility={(ids, visible) =>
             doc.apply(
-              `${visible ? 'Show' : 'Hide'} ${ids.length === 1 ? ids[0] : `${ids.length} layers`}`,
+              [visible ? 'Show' : 'Hide', ids.length === 1 ? ids[0] : `${ids.length} layers`].join(
+                ' ',
+              ),
               (s) => setVisibility(s, ids, visible),
             )
           }
@@ -508,7 +510,7 @@ function Workspace({ doc, style }: { doc: StyleDocument; style: StyleSpecificati
                     }
                     onSource={(source, sourceLayer) =>
                       doc.apply(
-                        `${layer.id} · source ${source}${sourceLayer ? ` / ${sourceLayer}` : ''}`,
+                        `${layer.id} · source ${[source, sourceLayer].filter(Boolean).join(' / ')}`,
                         (s) => setLayerSource(s, layer.id, source, sourceLayer),
                       )
                     }

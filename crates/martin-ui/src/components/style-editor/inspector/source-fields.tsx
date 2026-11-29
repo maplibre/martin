@@ -33,7 +33,7 @@ export function SourceFields({ layer, onSource }: SourceFieldsProps) {
   const options: DropdownOption[] = Object.entries(sources)
     .filter(([, s]) => layerTypesFor(s.type).includes(layer.type))
     .map(([value, s]) => ({ badge: s.type, value }));
-  if (source !== undefined && !options.some((o) => o.value === source)) {
+  if (source !== undefined && options.every((o) => o.value !== source)) {
     options.unshift({ badge: sourceType, value: source });
   }
 

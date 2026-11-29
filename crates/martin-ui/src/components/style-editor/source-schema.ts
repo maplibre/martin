@@ -74,10 +74,9 @@ export function useSourceSchema(
     if (!sources) return;
     const current = new Map(Object.entries(sources).map(([id, s]) => [id, JSON.stringify(s)]));
     for (const [id, definition] of definitions.current) {
-      if (current.get(id) !== definition) {
-        store.current.delete(id);
-        layerIds.current.delete(id);
-      }
+      if (current.get(id) === definition) continue;
+      store.current.delete(id);
+      layerIds.current.delete(id);
     }
     definitions.current = current;
     const controller = new AbortController();
@@ -129,10 +128,9 @@ export function useSourceSchema(
             s.types.add(typeof value);
             if (s.counts.size < MAX_DISTINCT || s.counts.has(value))
               s.counts.set(value, (s.counts.get(value) ?? 0) + 1);
-            if (typeof value === 'number') {
-              s.min = Math.min(s.min, value);
-              s.max = Math.max(s.max, value);
-            }
+            if (typeof value !== 'number') continue;
+            s.min = Math.min(s.min, value);
+            s.max = Math.max(s.max, value);
           }
         }
       }

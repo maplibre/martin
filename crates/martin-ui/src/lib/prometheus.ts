@@ -30,19 +30,18 @@ export function parsePrometheusMetrics(text: string): {
     let match = trimmed.match(DURATION_SUM_RE);
     if (match) {
       const labels = match[1];
-      const value = parseFloat(match[2]);
+      const value = Number.parseFloat(match[2]);
       const endpoint = ENDPOINT_LABEL_RE.exec(labels)?.[1];
 
       if (endpoint) sum[endpoint] = (sum[endpoint] || 0) + value;
       continue;
     }
     match = trimmed.match(DURATION_COUNT_RE);
-    if (match) {
-      const labels = match[1];
-      const value = parseFloat(match[2]);
-      const endpoint = ENDPOINT_LABEL_RE.exec(labels)?.[1];
-      if (endpoint) count[endpoint] = (count[endpoint] || 0) + value;
-    }
+    if (!match) continue;
+    const labels = match[1];
+    const value = Number.parseFloat(match[2]);
+    const endpoint = ENDPOINT_LABEL_RE.exec(labels)?.[1];
+    if (endpoint) count[endpoint] = (count[endpoint] || 0) + value;
   }
   return { count, sum };
 }
@@ -108,24 +107,22 @@ export function parsePrometheusHistogram(text: string): Record<string, Histogram
 
     // Parse bucket lines: martin_http_requests_duration_seconds_bucket{...le="0.1"} 123
     const match = trimmed.match(DURATION_BUCKET_RE);
-    if (match) {
-      const labels = match[1];
-      const count = parseFloat(match[2]);
-      const endpoint = ENDPOINT_LABEL_RE.exec(labels)?.[1];
-      const leMatch = LE_LABEL_RE.exec(labels);
+    if (!match) continue;
+    const labels = match[1];
+    const count = Number.parseFloat(match[2]);
+    const endpoint = ENDPOINT_LABEL_RE.exec(labels)?.[1];
+    const leMatch = LE_LABEL_RE.exec(labels);
 
-      if (endpoint && leMatch) {
-        const le = leMatch[1] === '+Inf' ? Infinity : parseFloat(leMatch[1]);
+    if (!endpoint || !leMatch) continue;
+    const le = leMatch[1] === '+Inf' ? Number.POSITIVE_INFINITY : Number.parseFloat(leMatch[1]);
 
-        if (!histograms[endpoint]) {
-          histograms[endpoint] = [];
-        }
+    if (!histograms[endpoint]) {
+      histograms[endpoint] = [];
+    }
 
-        // Skip +Inf bucket as it's redundant with count
-        if (le !== Infinity) {
-          histograms[endpoint].push({ count, le });
-        }
-      }
+    // Skip +Inf bucket as it's redundant with count
+    if (le !== Number.POSITIVE_INFINITY) {
+      histograms[endpoint].push({ count, le });
     }
   }
 
@@ -241,7 +238,7 @@ export function parseCacheMetrics(text: string): Record<string, CacheMetrics> {
     if (!match) continue;
 
     const labels = match[1];
-    const value = parseFloat(match[2]);
+    const value = Number.parseFloat(match[2]);
     if (!Number.isFinite(value)) continue;
 
     const cache = CACHE_LABEL_RE.exec(labels)?.[1];

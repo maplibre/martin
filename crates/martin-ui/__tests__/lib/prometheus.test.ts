@@ -29,7 +29,7 @@ describe('parsePrometheusMetrics', () => {
     expect(sum['/font/{fontstack}/{start}-{end}']).toBe(3.2);
     expect(count['/font/{fontstack}/{start}-{end}']).toBe(8);
 
-    expect(sum['/style/{style_id}']).toBe(7.0);
+    expect(sum['/style/{style_id}']).toBe(7);
     expect(count['/style/{style_id}']).toBe(14);
   });
 
