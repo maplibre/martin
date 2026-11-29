@@ -158,11 +158,11 @@ function FeatureCard({
         <span
           className={cn(
             'shrink-0 rounded px-1 text-[10px] tabular-nums',
-            drawn.length ? 'bg-muted text-foreground' : 'text-muted-foreground',
+            drawn.length > 0 ? 'bg-muted text-foreground' : 'text-muted-foreground',
           )}
           title="Style layers that draw this feature"
         >
-          {drawn.length ? `${drawn.length} drawn` : 'not drawn'}
+          {drawn.length > 0 ? `${drawn.length} drawn` : 'not drawn'}
         </span>
       </button>
       {expanded ? (
@@ -196,7 +196,7 @@ function FeatureCard({
               </tbody>
             </table>
           </section>
-          {matches.length ? (
+          {matches.length > 0 ? (
             <section>
               <button
                 aria-expanded={layersOpen}
@@ -362,7 +362,7 @@ function ClauseList({ clauses, feature }: { clauses: ClauseResult[]; feature: In
             >
               {c.label}
             </code>
-            {c.pass === false && c.keys.length ? (
+            {c.pass === false && c.keys.length > 0 ? (
               <span className="font-mono text-[10px] text-muted-foreground">
                 {c.keys.map((k) => (
                   <span className="mr-2" key={k}>

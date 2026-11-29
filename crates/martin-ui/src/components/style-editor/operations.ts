@@ -19,7 +19,7 @@ export function setProperty(style: StyleSpecification, ref: PropertyRef, value: 
   const values = holder[ref.group] ?? {};
   if (value === undefined) delete values[ref.name];
   else values[ref.name] = value;
-  if (Object.keys(values).length) holder[ref.group] = values;
+  if (Object.keys(values).length > 0) holder[ref.group] = values;
   else delete holder[ref.group];
 }
 

@@ -38,7 +38,7 @@
     "build": "tsc && vite build",
     "dev": "vite --port 8080 --host",
     "format": "biome check --write",
-    "lint": "biome lint --write",
+    "lint": "biome lint --write --error-on-warnings",
     "preview": "vite preview --port 8080 --host",
     "type-check": "tsc --noEmit"
   },

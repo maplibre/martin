@@ -1,21 +1,21 @@
 // Deduplicated fetching and caching for sprite PNG and JSON index files.
 
-export type SpriteMeta = {
+export interface SpriteMeta {
   width: number;
   height: number;
   x: number;
   y: number;
   pixelRatio: number;
-};
+}
 
 export type SpriteIndex = Record<string, SpriteMeta>;
 
 // --- PNG Image Cache ---
 
-type SpriteImageCacheEntry = {
+interface SpriteImageCacheEntry {
   image: HTMLImageElement | null;
   promise: Promise<HTMLImageElement>;
-};
+}
 
 const spriteImageCache: Record<string, SpriteImageCacheEntry> = {};
 
@@ -47,10 +47,10 @@ export function fetchSpriteImage(url: string): Promise<HTMLImageElement> {
 
 // --- JSON Index Cache ---
 
-type SpriteIndexCacheEntry = {
+interface SpriteIndexCacheEntry {
   index: SpriteIndex | null;
   promise: Promise<SpriteIndex>;
-};
+}
 
 const spriteIndexCache: Record<string, SpriteIndexCacheEntry> = {};
 

@@ -68,11 +68,12 @@ export function xrayEntries(
   for (const layer of style.layers) {
     const key = entryKeyOf(layer);
     if (key) usedBy.set(key, [...(usedBy.get(key) ?? []), layer.id]);
-    if ('source' in layer && typeof layer.source === 'string' && 'source-layer' in layer) {
-      const sourceLayer = layer['source-layer'];
-      if (sourceLayer)
-        styled.set(layer.source, (styled.get(layer.source) ?? new Set()).add(sourceLayer));
+    if (!('source' in layer && typeof layer.source === 'string' && 'source-layer' in layer)) {
+      continue;
     }
+    const sourceLayer = layer['source-layer'];
+    if (sourceLayer)
+      styled.set(layer.source, (styled.get(layer.source) ?? new Set()).add(sourceLayer));
   }
   const blocks: Omit<XrayEntry, 'color' | 'usedBy'>[] = [];
   for (const [source, spec] of Object.entries(style.sources)) {
@@ -247,6 +248,7 @@ export interface XrayOptions {
 }
 
 /** Draw order: areas under lines under points, so no geometry hides another kind. */
+const PART_SUFFIX = /:(fill|outline|line|point)$/;
 const PARTS: readonly Part[] = ['raster', 'fill', 'outline', 'line', 'point'];
 
 /** Replaces the style's layers with an unstyled drawing of every entry, keeping sources, sprite and glyphs. */
@@ -285,7 +287,7 @@ export function entryKeyOfXrayLayer(layerId: string): string | undefined {
   if (!layerId.startsWith(XRAY_PREFIX)) return undefined;
   const rest = layerId.slice(XRAY_PREFIX.length);
   if (rest === 'background' || rest.startsWith('focus')) return undefined;
-  return rest.replace(/:(fill|outline|line|point)$/, '');
+  return rest.replace(PART_SUFFIX, '');
 }
 
 /** A rendered feature as far as {@link countXrayFeatures} needs it. */
