@@ -22,6 +22,7 @@ cacreateserial
 callgrind
 casei
 centerlines
+Chaikin
 circularstring
 clippy
 colour

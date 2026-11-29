@@ -564,6 +564,12 @@
           "examples": [false],
           "type": ["boolean", "null"]
         },
+        "elevation_blur": {
+          "description": "Standard deviation, in source pixels, of the Gaussian blur applied to\nthe elevations before tracing, where higher means calmer lines with less\nfine relief and `0` traces the elevations as decoded.\nDefaults to `2`.",
+          "examples": [2.0],
+          "format": "double",
+          "type": ["number", "null"]
+        },
         "elevation_units": {
           "anyOf": [
             {
@@ -627,6 +633,12 @@
         "simplification_tolerance": {
           "description": "Douglas-Peucker tolerance. Higher means smaller tiles and coarser lines;\n`0` disables simplification.\nDefaults to `10`.",
           "examples": [10.0],
+          "format": "double",
+          "type": ["number", "null"]
+        },
+        "smoothing_iterations": {
+          "description": "Chaikin corner-cutting passes run on each line after simplification,\neach rounding the corners further and doubling the vertices, with `0`\nkeeping the simplified vertices.\nDefaults to `1`.",
+          "examples": [1.0],
           "format": "double",
           "type": ["number", "null"]
         },

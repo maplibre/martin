@@ -81,6 +81,8 @@ Both tags are typed for size: a boolean and a small integer encode far tighter t
 | `major_interval`           | `5`        | `0`-`64`             | Every n-th line gets `major: true`. `0` leaves every line `false`.                  |
 | `simplification_tolerance` | `10`       | `0`-`100`            | Douglas-Peucker tolerance. Higher means smaller tiles and coarser lines.            |
 | `min_feature_length`       | `50`       | `0`-`10000`          | Contour lines shorter than this are dropped.                                        |
+| `elevation_blur`           | `2`        | `0`-`10`             | Gaussian blur of the elevations before tracing, in source pixels. `0` disables it.   |
+| `smoothing_iterations`     | `1`        | `0`-`4`              | Chaikin passes that round each line's corners after simplification. `0` disables them. |
 | `fetch_margin`             | `32`       | `0`-`64`             | Apron in source pixels traced past the tile edge, then transformed back out.        |
 | `zoom_intervals`           | see below  | `zoom: interval` map | Contour interval per zoom, in `elevation_units`. `0` disables contours at that zoom. |
 | `elevation_units`          | `meters`   | `meters`, `feet`     | Units intervals are declared in and elevations are reported in.                     |
@@ -120,6 +122,28 @@ A flat tile sits above exactly one threshold, so tracing it produces a single li
 Suppressing the sea-level line removes that artifact.
 Set it to another elevation to suppress a different one, or to `disabled` to draw them all.
 
+### Smoothing
+
+Traced as decoded, contour lines come out jittery and angular: fine noise in the elevations becomes wobble, and simplification joins what is left with straight chords that meet in sharp corners.
+Martin smooths them in two stages, both on by default:
+
+- `elevation_blur` blurs the elevations with a Gaussian before tracing, its value being the standard deviation in source pixels.
+  Noise calms down and tiny rings around single-pixel blips disappear.
+  The cost is fine relief: a summit or gully only a few pixels across flattens.
+- `smoothing_iterations` runs Chaikin corner cutting on each line after simplification.
+  Every pass replaces each corner with two points a quarter of the way along its segments, so the line rounds off and its vertex count doubles.
+
+![the same contours at z14.5 on the Matterhorn, without smoothing on the left and with the defaults on the right](../images/postprocess/contour-smoothing.webp)
+
+Martin cuts every line where it crosses the tile edge and keeps those points through simplification and smoothing, so a line leaves one tile exactly where it enters the next.
+
+With both on, tiles are about a quarter larger and tracing takes a few milliseconds longer per tile.
+Set either to `0` to switch that stage off.
+Setting both to `0` switches smoothing off, and lines still meet exactly at tile edges.
+
+A tile [traced from an ancestor](#variable-depth-sources) is upsampled from coarser data, so Martin widens the blur by the same factor to cover the same ground as on a native tile.
+The blur never reaches past the `fetch_margin`: it is capped at a third of it, since the kernel reaches three standard deviations.
+
 ## Variable-depth sources
 
 Some elevation sources reach different depths in different places.
@@ -154,7 +178,7 @@ For a uniform source that stops at one zoom everywhere, raising `maxzoom` above 
     Tracing contours is CPU-intensive.
     Contours for fixed settings never change (+/- data changes), so they are near-perfectly cacheable at the edge.
 
-With `allow_request_overrides: true`, a request may override any of the five numeric tracing parameters by name:
+With `allow_request_overrides: true`, a request may override any of the seven numeric tracing parameters by name:
 
 ```text
 GET /elevation/12/2100/1300?resolution=16&simplification_tolerance=0

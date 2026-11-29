@@ -1,19 +1,26 @@
 //! Isoline generation: an elevation grid to styled contour line features.
 
 use contour::ContourBuilder;
-use geo::MapCoords as _;
 use geo::algorithm::simplify::Simplify as _;
+use geo::{ChaikinSmoothing as _, MapCoords as _};
 use geo_types::{Coord, Line, LineString};
 
 use crate::tiles::contour::elevation::HeightGrid;
 use crate::tiles::contour::error::ContourError;
 use crate::tiles::contour::features::{ContourFeature, GeometryFeatures, GeometryTransform};
 use crate::tiles::contour::mvt::MvtEncodingOptions;
+use crate::tiles::neighbourhood::AncestorWindow;
 
 /// Default MVT tile extent for the contour tiles we encode.
 pub const DEFAULT_MVT_EXTENT: u32 = 4096;
 
 const FEET_TO_METERS: f32 = 0.3048;
+
+/// Default [`ContourOptions::elevation_blur`], in source pixels.
+const DEFAULT_ELEVATION_BLUR: f32 = 2.0;
+
+/// Default [`ContourOptions::smoothing_iterations`].
+const DEFAULT_SMOOTHING_ITERATIONS: u8 = 1;
 
 /// Units elevations are reported in on the output features.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -133,6 +140,12 @@ pub struct IsolineOptions {
     pub simplification_tolerance: f64,
     /// Minimum length; contour lines shorter than this are dropped.
     pub min_feature_length: f64,
+    /// Standard deviation, in grid samples, of the Gaussian blur applied to the elevations before tracing, `0.0` for none.
+    pub elevation_blur: f32,
+    /// Chaikin corner-cutting passes run on each line after simplification, `0` for none.
+    pub smoothing_iterations: u8,
+    /// Where the tile sits in traced coordinates, as `(start, end)` on both axes, so lines are cut at its edges and neighbouring tiles keep the same crossing points.
+    pub tile_span: Option<(f64, f64)>,
     /// Units for reporting elevation values in the output.
     pub elevation_units: ElevationUnits,
     /// A threshold to skip drawing contours at, used to remove artifacts.
@@ -148,6 +161,9 @@ impl Default for IsolineOptions {
             major_interval: 5,
             simplification_tolerance: 10.0,
             min_feature_length: 10.0,
+            elevation_blur: DEFAULT_ELEVATION_BLUR,
+            smoothing_iterations: DEFAULT_SMOOTHING_ITERATIONS,
+            tile_span: None,
             elevation_units,
             filtered_threshold: None,
         }
@@ -171,6 +187,10 @@ pub struct ContourOptions {
     pub simplification_tolerance: f64,
     /// Minimum length; contour lines shorter than this are dropped.
     pub min_feature_length: f64,
+    /// Standard deviation, in source pixels, of the Gaussian blur applied to the elevations before tracing.
+    pub elevation_blur: f32,
+    /// Chaikin corner-cutting passes run on each line after simplification.
+    pub smoothing_iterations: u8,
     /// A threshold to skip drawing contours at, used to remove artifacts.
     pub filtered_threshold: Option<f32>,
     /// Apron in source pixels traced beyond the tile edge, then transformed back out.
@@ -196,6 +216,8 @@ impl Default for ContourOptions {
             threshold_intervals: ZoomIntervalMap::default(),
             simplification_tolerance: 10.0,
             min_feature_length: 50.0,
+            elevation_blur: DEFAULT_ELEVATION_BLUR,
+            smoothing_iterations: DEFAULT_SMOOTHING_ITERATIONS,
             elevation_units: ElevationUnits::Meters,
             filtered_threshold: Some(0.0),
         }
@@ -212,8 +234,27 @@ impl ContourOptions {
             major_interval: self.major_interval,
             simplification_tolerance: self.simplification_tolerance,
             min_feature_length: self.min_feature_length,
+            elevation_blur: self.elevation_blur,
+            smoothing_iterations: self.smoothing_iterations,
+            tile_span: None,
             elevation_units: self.elevation_units,
             filtered_threshold: self.filtered_threshold,
+        }
+    }
+
+    /// Isoline-tracing params for a `tile_size`-square tile read through `window`, the blur widened by its upsampling and capped at a third of [`Self::fetch_margin`].
+    #[must_use]
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "an upsampling factor and a tile side are small powers of two"
+    )]
+    pub fn isoline_for(&self, window: AncestorWindow, tile_size: usize) -> IsolineOptions {
+        let blur = self.elevation_blur * window.upsampling() as f32;
+        let start = f64::from(self.resolution) * f64::from(self.fetch_margin);
+        IsolineOptions {
+            elevation_blur: blur.min(f32::from(self.fetch_margin) / 3.0),
+            tile_span: Some((start, start + f64::from(self.resolution) * tile_size as f64)),
+            ..self.isoline()
         }
     }
 
@@ -256,6 +297,14 @@ pub fn generate_contours(grid: &HeightGrid, zoom: u8, opts: &IsolineOptions) -> 
     if base_interval_meters < 1e-5 {
         return Ok(GeometryFeatures::new(Vec::new()));
     }
+
+    let blurred;
+    let grid = if opts.elevation_blur > 0.0 {
+        blurred = grid.blurred(opts.elevation_blur);
+        &blurred
+    } else {
+        grid
+    };
 
     #[expect(
         clippy::cast_precision_loss,
@@ -348,6 +397,68 @@ fn interior_runs(ring: &LineString, edge: FieldEdge) -> Vec<LineString> {
         .collect()
 }
 
+/// Splits `line` into open pieces that meet wherever it crosses an edge of the tile spanning `start..end` on both axes, since simplification and smoothing keep an open piece's ends.
+fn split_at_tile_edges(line: &LineString, (start, end): (f64, f64)) -> Vec<LineString> {
+    let on_edge = |c: Coord| {
+        [start, end]
+            .iter()
+            .any(|edge| (c.x - edge).abs() < EDGE_EPSILON || (c.y - edge).abs() < EDGE_EPSILON)
+    };
+    let Some(&first) = line.0.first() else {
+        return Vec::new();
+    };
+    let mut points = vec![first];
+    let mut cuts = Vec::new();
+    for &[a, b] in line.0.array_windows() {
+        let mut crossings: Vec<f64> = [start, end]
+            .iter()
+            .flat_map(|&edge| [edge_crossing(a.x, b.x, edge), edge_crossing(a.y, b.y, edge)])
+            .flatten()
+            .collect();
+        crossings.sort_by(f64::total_cmp);
+        for t in crossings {
+            cuts.push(points.len());
+            points.push(a + (b - a) * t);
+        }
+        if on_edge(b) {
+            cuts.push(points.len());
+        }
+        points.push(b);
+    }
+    let Some(&first_cut) = cuts.first() else {
+        return vec![line.clone()];
+    };
+
+    let last = points.len() - 1;
+    let mut bounds = if line.is_closed() {
+        points.pop();
+        points.rotate_left(first_cut % last);
+        points.push(points[0]);
+        let mut bounds: Vec<usize> = cuts
+            .iter()
+            .map(|cut| (cut + last - first_cut) % last)
+            .chain([last])
+            .collect();
+        if bounds.iter().all(|&bound| bound == 0 || bound == last) {
+            bounds.push(last / 2);
+        }
+        bounds
+    } else {
+        std::iter::once(0).chain(cuts).chain([last]).collect::<Vec<_>>()
+    };
+    bounds.sort_unstable();
+    bounds.dedup();
+    bounds
+        .array_windows()
+        .map(|&[from, to]| LineString::new(points[from..=to].to_vec()))
+        .collect()
+}
+
+/// Where along `a..b`, as a fraction, a coordinate crosses `edge`, when it strictly does.
+fn edge_crossing(a: f64, b: f64, edge: f64) -> Option<f64> {
+    ((a - edge) * (b - edge) < 0.0).then(|| (edge - a) / (b - a))
+}
+
 /// Calculates the contour thresholds for a grid, dropping any filtered elevation.
 fn calculate_contour_thresholds(
     grid: &HeightGrid,
@@ -363,10 +474,23 @@ fn calculate_contour_thresholds(
 
 /// Simplifies and length-filters a contour line, returning `None` if the result
 /// is too short or has too few points to keep.
-fn simplify_line(mut line: LineString, opts: &IsolineOptions) -> Option<LineString> {
-    if opts.simplification_tolerance > 0.0 {
-        line = line.simplify(opts.simplification_tolerance);
+fn simplify_line(line: LineString, opts: &IsolineOptions) -> Option<LineString> {
+    let pieces = match opts.tile_span {
+        Some(span) => split_at_tile_edges(&line, span),
+        None => vec![line],
+    };
+    let mut points = Vec::new();
+    for mut piece in pieces {
+        if opts.simplification_tolerance > 0.0 {
+            piece = piece.simplify(opts.simplification_tolerance);
+        }
+        if opts.smoothing_iterations > 0 {
+            piece = piece.chaikin_smoothing(usize::from(opts.smoothing_iterations));
+        }
+        let joint = usize::from(!points.is_empty());
+        points.extend(piece.0.into_iter().skip(joint));
     }
+    let line = LineString::new(points);
 
     if line.0.len() < 2 {
         return None;
@@ -519,5 +643,96 @@ mod tests {
     fn elevation_is_reported_in_the_configured_units() {
         assert_eq!(ElevationUnits::Meters.report(100.0), 100);
         assert_eq!(ElevationUnits::Feet.report(15.24), 50);
+    }
+
+    #[test]
+    fn an_ancestor_window_widens_the_blur_up_to_a_third_of_the_margin() {
+        let opts = ContourOptions {
+            elevation_blur: 2.0,
+            fetch_margin: 30,
+            ..ContourOptions::default()
+        };
+        let tile = martin_tile_utils::TileCoord::new_unchecked(14, 8540, 5830);
+
+        assert_relative_eq!(opts.isoline_for(AncestorWindow::NATIVE, 256).elevation_blur, 2.0);
+        assert_relative_eq!(
+            opts.isoline_for(AncestorWindow::above(tile, 1).1, 256).elevation_blur,
+            4.0
+        );
+        assert_relative_eq!(
+            opts.isoline_for(AncestorWindow::above(tile, 3).1, 256).elevation_blur,
+            10.0
+        );
+        assert_eq!(
+            opts.isoline_for(AncestorWindow::NATIVE, 256).tile_span,
+            Some((300.0, 2860.0))
+        );
+    }
+
+    #[test]
+    fn a_ring_crossing_the_tile_edges_keeps_its_crossings_through_smoothing() {
+        let values: Vec<f32> = (0..15 * 15)
+            .map(|i| {
+                #[expect(clippy::cast_precision_loss, reason = "a small test index")]
+                let (x, y) = ((i % 15) as f32 - 7.0, (i / 15) as f32 - 7.0);
+                100.0 - 10.0 * x.abs().max(y.abs())
+            })
+            .collect();
+        let grid = HeightGrid::from_values(values, 15, 15);
+        let opts = IsolineOptions {
+            threshold_intervals: ZoomIntervalMap::new(&[(0, 50.0)], ElevationUnits::Meters),
+            elevation_blur: 0.0,
+            smoothing_iterations: 2,
+            min_feature_length: 0.0,
+            filtered_threshold: None,
+            tile_span: Some((50.0, 200.0)),
+            ..IsolineOptions::default()
+        };
+
+        let features = generate_contours(&grid, 0, &opts).expect("a pyramid traces");
+        let ring = &features
+            .iter()
+            .find(|f| f.elevation == 50)
+            .expect("the 50 m ring is traced")
+            .geometry;
+
+        assert!(ring.is_closed());
+        for crossing in [(50.0, 25.0), (125.0, 50.0), (50.0, 125.0), (25.0, 50.0)] {
+            assert!(
+                ring.0.contains(&Coord::from(crossing)),
+                "{crossing:?} is missing from {ring:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn smoothing_cuts_the_corners_simplification_keeps() {
+        let values: Vec<f32> = (0..15 * 15)
+            .map(|i| {
+                #[expect(clippy::cast_precision_loss, reason = "a small test index")]
+                let (x, y) = ((i % 15) as f32 - 7.0, (i / 15) as f32 - 7.0);
+                100.0 - 10.0 * x.abs().max(y.abs())
+            })
+            .collect();
+        let grid = HeightGrid::from_values(values, 15, 15);
+        let ring_at_50 = |smoothing_iterations| {
+            let opts = IsolineOptions {
+                threshold_intervals: ZoomIntervalMap::new(&[(0, 50.0)], ElevationUnits::Meters),
+                elevation_blur: 0.0,
+                smoothing_iterations,
+                min_feature_length: 0.0,
+                filtered_threshold: None,
+                ..IsolineOptions::default()
+            };
+            let features = generate_contours(&grid, 0, &opts).expect("a pyramid traces");
+            let ring = features
+                .iter()
+                .find(|f| f.elevation == 50)
+                .expect("the 50 m ring is traced");
+            format!("{:?}", ring.geometry)
+        };
+
+        insta::assert_snapshot!(ring_at_50(0), @"LINESTRING(125.0 125.0,125.0 25.0,25.0 25.0,25.0 125.0,125.0 125.0)");
+        insta::assert_snapshot!(ring_at_50(1), @"LINESTRING(125.0 100.0,125.0 50.0,100.0 25.0,50.0 25.0,25.0 50.0,25.0 100.0,50.0 125.0,100.0 125.0,125.0 100.0)");
     }
 }
