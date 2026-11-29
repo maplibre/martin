@@ -1115,6 +1115,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-catalog-reports-rendering-limits-instead-of-true" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The catalog reports rendering limits instead of <code>true</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#x86_64-binaries-require-an-x86-64-v3-cpu" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1484,6 +1495,24 @@ To pick another graphics backend, see <a href="../sources-styles/rendering/#grap
 Martin 1.x drew every static image in Web Mercator.
 Raster tiles and <a href="../ogc-api/#maps">OGC API - Maps</a> images still draw in Web Mercator.</p>
 <p>To keep flat static images, remove <code>projection</code> from the style or set it to <code>{"type": "mercator"}</code>.</p>
+<h3 id="the-catalog-reports-rendering-limits-instead-of-true">The catalog reports rendering limits instead of <code>true</code></h3>
+<p><code>/catalog</code> reports <code>settings.rendering</code> as the limits of the rendering endpoints, or <code>null</code> when the server does not render.
+1.x reported <code>true</code> or <code>false</code>, and left the key out of builds without rendering.
+Checks for a truthy value keep working.
+A client that parses it as a boolean needs to accept an object or <code>null</code>.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nt">"settings"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="nt">"rendering"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="nt">"tile_size"</span><span class="p">:</span><span class="w"> </span><span class="mi">512</span><span class="p">,</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="nt">"pixel_ratios"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">],</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">    </span><span class="nt">"max_static_width"</span><span class="p">:</span><span class="w"> </span><span class="mi">2048</span><span class="p">,</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">    </span><span class="nt">"max_static_height"</span><span class="p">:</span><span class="w"> </span><span class="mi">2048</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">  </span><span class="p">},</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">  </span><span class="nt">"purge_cache"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">  </span><span class="nt">"ogc_api"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="w">  </span><span class="nt">"metrics"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>See <a href="../using/#catalog">Catalog</a>.</p>
 <h3 id="x86_64-binaries-require-an-x86-64-v3-cpu">x86_64 binaries require an x86-64-v3 CPU</h3>
 <p>The prebuilt x86_64 binaries, Debian package and Docker images are built for the x86-64-v3 feature level (AVX2, BMI2, FMA; Intel Haswell / AMD Excavator, 2015 or newer).
 On older CPUs they fail with an illegal instruction error. aarch64 builds are unaffected.</p>
@@ -1537,8 +1566,8 @@ Update your setup if it relies on any of the following 1.x behaviors:</p>
   If Martin listens on a port other than <code>3000</code>, set <code>MARTIN_HEALTH_URL=http://127.0.0.1:&lt;port&gt;/health</code>.
   See <a href="../run-with-docker/#health-check">Health Check</a> for what <code>martin health</code> checks.
   A health check of your own must run <code>martin health</code> in exec form:</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nt">healthcheck</span><span class="p">:</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="nt">test</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"CMD"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"/usr/local/bin/martin"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"health"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"--url"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"http://127.0.0.1:8080/health"</span><span class="p p-Indicator">]</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nt">healthcheck</span><span class="p">:</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nt">test</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"CMD"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"/usr/local/bin/martin"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"health"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"--url"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"http://127.0.0.1:8080/health"</span><span class="p p-Indicator">]</span>
 </span></code></pre></div>
 </li>
 <li>
@@ -1550,8 +1579,8 @@ Update your setup if it relies on any of the following 1.x behaviors:</p>
 <li>
 <p><strong>Derived images.</strong> A Dockerfile that starts <code>FROM ghcr.io/maplibre/martin</code> cannot <code>RUN</code> commands, because the image has no shell.
   Copy the binaries into your own base image instead:</p>
-<div class="language-dockerfile highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="k">FROM</span><span class="w"> </span><span class="s">your-base-image</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="k">COPY</span><span class="w"> </span>--from<span class="o">=</span>ghcr.io/maplibre/martin:2<span class="w"> </span>/usr/local/bin/martin<span class="w"> </span>/usr/local/bin/
+<div class="language-dockerfile highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="k">FROM</span><span class="w"> </span><span class="s">your-base-image</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="k">COPY</span><span class="w"> </span>--from<span class="o">=</span>ghcr.io/maplibre/martin:2<span class="w"> </span>/usr/local/bin/martin<span class="w"> </span>/usr/local/bin/
 </span></code></pre></div>
 <p>The default binaries need glibc 2.39 or newer.
 The <code>-full</code> binary also needs Mesa's <code>libEGL.so.1</code>.
@@ -1592,10 +1621,10 @@ The <code>-legacycpu</code> binaries are static and need no shared libraries.</p
 </tbody>
 </table>
 <p>All are enabled by default, so default builds, release binaries and Docker images keep their features and now also serve <a href="../sources-cog-files/">COG sources</a>. <code>metrics</code>, <code>webui</code>, <code>tui</code>, <code>lambda</code> and the source features <code>postgres</code>, <code>pmtiles</code>, <code>mbtiles</code> and <code>passthrough</code> keep their names.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># 1.x</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>cargo<span class="w"> </span>install<span class="w"> </span>martin<span class="w"> </span>--locked<span class="w"> </span>--no-default-features<span class="w"> </span>--features<span class="w"> </span>postgres,fonts,sprites,styles
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="c1"># 2.0</span>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>cargo<span class="w"> </span>install<span class="w"> </span>martin<span class="w"> </span>--locked<span class="w"> </span>--no-default-features<span class="w"> </span>--features<span class="w"> </span>postgres,resources
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c1"># 1.x</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>cargo<span class="w"> </span>install<span class="w"> </span>martin<span class="w"> </span>--locked<span class="w"> </span>--no-default-features<span class="w"> </span>--features<span class="w"> </span>postgres,fonts,sprites,styles
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="c1"># 2.0</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>cargo<span class="w"> </span>install<span class="w"> </span>martin<span class="w"> </span>--locked<span class="w"> </span>--no-default-features<span class="w"> </span>--features<span class="w"> </span>postgres,resources
 </span></code></pre></div>
 <h3 id="for-users-of-the-crates">For users of the crates</h3>
 <ul>

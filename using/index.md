@@ -107,5 +107,23 @@ curl localhost:3000/catalog | jq
 >       "path": "path/to/maplibre_demo.json",
 >     },
 >   },
+>   "settings": {
+>     "rendering": {
+>       "tile_size": 512,
+>       "pixel_ratios": [1, 2],
+>       "max_static_width": 2048,
+>       "max_static_height": 2048
+>     },
+>     "purge_cache": false,
+>     "ogc_api": true,
+>     "metrics": true
+>   }
 > }
 > ```
+
+`settings` lists the optional features this server serves, so a client offers only those:
+
+- **`rendering`** - the [tile size](<https://maplibre.org/martin/sources-styles/rendering/index.md#tile-size>), the [pixel ratios](<https://maplibre.org/martin/sources-styles/rendering/index.md#pixel-ratio>) and the largest [static image](<https://maplibre.org/martin/sources-styles/rendering/index.md#static-images>), or `null` when Martin does not render.
+- **`purge_cache`** - whether `DELETE /cache/{source_id}` is served.
+- **`ogc_api`** - whether the [OGC API](<https://maplibre.org/martin/ogc-api/index.md>) is served under `/ogc`.
+- **`metrics`** - whether Prometheus metrics are served at `/_/metrics`.

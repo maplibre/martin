@@ -221,6 +221,26 @@ Martin 2.0 draws a static image of a style that sets `"projection": {"type": "gl
 
 To keep flat static images, remove `projection` from the style or set it to `{"type": "mercator"}`.
 
+### The catalog reports rendering limits instead of `true`
+
+`/catalog` reports `settings.rendering` as the limits of the rendering endpoints, or `null` when the server does not render. 1.x reported `true` or `false`, and left the key out of builds without rendering. Checks for a truthy value keep working. A client that parses it as a boolean needs to accept an object or `null`.
+
+```json
+"settings": {
+  "rendering": {
+    "tile_size": 512,
+    "pixel_ratios": [1, 2],
+    "max_static_width": 2048,
+    "max_static_height": 2048
+  },
+  "purge_cache": false,
+  "ogc_api": true,
+  "metrics": true
+}
+```
+
+See [Catalog](<https://maplibre.org/martin/using/index.md#catalog>).
+
 ### x86\_64 binaries require an x86-64-v3 CPU
 
 The prebuilt x86\_64 binaries, Debian package and Docker images are built for the x86-64-v3 feature level (AVX2, BMI2, FMA; Intel Haswell / AMD Excavator, 2015 or newer). On older CPUs they fail with an illegal instruction error. aarch64 builds are unaffected.
