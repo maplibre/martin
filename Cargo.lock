@@ -2057,7 +2057,7 @@ version = "0.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "af491d569909a7e4dee0ad7db7f5341fef5c614d5b8ec8cf765732aba3cff681"
 dependencies = [
- "unicode-width 0.2.3",
+ "unicode-width 0.1.14",
 ]
 
 [[package]]
@@ -6456,7 +6456,8 @@ dependencies = [
 [[package]]
 name = "mln-rs"
 version = "0.0.20"
-source = "git+https://github.com/maplibre/mln-rs?rev=2f8ba8d8974bba8216db4bcf457ac069fe07f0c4#2f8ba8d8974bba8216db4bcf457ac069fe07f0c4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "59dcb652160e4d520c95c2c640d474111aa3b7d9036283a1ef9bca19596d0d1b"
 dependencies = [
  "geo-types",
  "geojson 1.0.0",
@@ -6476,7 +6477,8 @@ dependencies = [
 [[package]]
 name = "mln-rs-builtins"
 version = "0.0.20"
-source = "git+https://github.com/maplibre/mln-rs?rev=2f8ba8d8974bba8216db4bcf457ac069fe07f0c4#2f8ba8d8974bba8216db4bcf457ac069fe07f0c4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ed56f338b8f16be220f52a60595ff4e5f9a285a226d46b6ac4b6c7ceb24bdc2c"
 dependencies = [
  "bytemuck",
  "earcut",
@@ -6502,7 +6504,8 @@ dependencies = [
 [[package]]
 name = "mln-rs-d3d12"
 version = "0.0.20"
-source = "git+https://github.com/maplibre/mln-rs?rev=2f8ba8d8974bba8216db4bcf457ac069fe07f0c4#2f8ba8d8974bba8216db4bcf457ac069fe07f0c4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4891582b6d9b159d3ec48f486b45a28419856390f2ed3a7a2eac43b1891b02c8"
 dependencies = [
  "gpu-allocator",
  "log",
@@ -6516,7 +6519,8 @@ dependencies = [
 [[package]]
 name = "mln-rs-engine"
 version = "0.0.20"
-source = "git+https://github.com/maplibre/mln-rs?rev=2f8ba8d8974bba8216db4bcf457ac069fe07f0c4#2f8ba8d8974bba8216db4bcf457ac069fe07f0c4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f87aace5aa8ba1b69d4d6d8366e9f310332a6d24c09e6c242005cb3bc16c7c7a"
 dependencies = [
  "ab_glyph_rasterizer",
  "block2",
@@ -6576,7 +6580,8 @@ dependencies = [
 [[package]]
 name = "mln-rs-geometry"
 version = "0.0.20"
-source = "git+https://github.com/maplibre/mln-rs?rev=2f8ba8d8974bba8216db4bcf457ac069fe07f0c4#2f8ba8d8974bba8216db4bcf457ac069fe07f0c4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "eb9594df0732fb139816acb4b96962065ee9725d237e692275b3812ea5e10c40"
 dependencies = [
  "geo-types",
  "mln-rs-wire",
@@ -6585,7 +6590,8 @@ dependencies = [
 [[package]]
 name = "mln-rs-gfx"
 version = "0.0.20"
-source = "git+https://github.com/maplibre/mln-rs?rev=2f8ba8d8974bba8216db4bcf457ac069fe07f0c4#2f8ba8d8974bba8216db4bcf457ac069fe07f0c4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fd9c641614e87f6e7394cccf551c9e40f107b72039c53f57fd5d0eaf9bd6b7e9"
 dependencies = [
  "bytemuck",
  "foldhash 0.2.0",
@@ -6599,7 +6605,8 @@ dependencies = [
 [[package]]
 name = "mln-rs-gl"
 version = "0.0.20"
-source = "git+https://github.com/maplibre/mln-rs?rev=2f8ba8d8974bba8216db4bcf457ac069fe07f0c4#2f8ba8d8974bba8216db4bcf457ac069fe07f0c4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8aa12e08c3a28c0d9150f4aa51b8e38e28566210cf45ceabd0105ea5f005d43d"
 dependencies = [
  "bytemuck",
  "glow",
@@ -6619,7 +6626,8 @@ dependencies = [
 [[package]]
 name = "mln-rs-glsl"
 version = "0.0.20"
-source = "git+https://github.com/maplibre/mln-rs?rev=2f8ba8d8974bba8216db4bcf457ac069fe07f0c4#2f8ba8d8974bba8216db4bcf457ac069fe07f0c4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "679b2852808d4cc8c79398efa12eb6e7158d825372a523d2c93ef792a72cf27c"
 dependencies = [
  "mln-rs-gfx",
  "naga",
@@ -6628,7 +6636,8 @@ dependencies = [
 [[package]]
 name = "mln-rs-mtl"
 version = "0.0.20"
-source = "git+https://github.com/maplibre/mln-rs?rev=2f8ba8d8974bba8216db4bcf457ac069fe07f0c4#2f8ba8d8974bba8216db4bcf457ac069fe07f0c4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dd899463be61d509bb0bf07dc2f6e0def15a945d6edf119a6da614b162fac86e"
 dependencies = [
  "block2",
  "bytemuck",
@@ -6647,7 +6656,8 @@ dependencies = [
 [[package]]
 name = "mln-rs-runtime"
 version = "0.0.20"
-source = "git+https://github.com/maplibre/mln-rs?rev=2f8ba8d8974bba8216db4bcf457ac069fe07f0c4#2f8ba8d8974bba8216db4bcf457ac069fe07f0c4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "91133fbdb232db1e4d878e0be92e7dbe78786b83054cc6b5775c84e19e33034c"
 dependencies = [
  "geo-types",
  "geojson 1.0.0",
@@ -6677,7 +6687,8 @@ dependencies = [
 [[package]]
 name = "mln-rs-style"
 version = "0.0.20"
-source = "git+https://github.com/maplibre/mln-rs?rev=2f8ba8d8974bba8216db4bcf457ac069fe07f0c4#2f8ba8d8974bba8216db4bcf457ac069fe07f0c4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cf8b39d3d4b01bbf3f003fe336498457bd08c3491d908ba3e8327292cbf5b792"
 dependencies = [
  "cheap-ruler",
  "fixed_decimal",
@@ -6713,7 +6724,8 @@ dependencies = [
 [[package]]
 name = "mln-rs-vulkan"
 version = "0.0.20"
-source = "git+https://github.com/maplibre/mln-rs?rev=2f8ba8d8974bba8216db4bcf457ac069fe07f0c4#2f8ba8d8974bba8216db4bcf457ac069fe07f0c4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "089ee02b304a8d79ba74d291ebe4d9ffb828a6010737c42dc6f9da3e4d98a18c"
 dependencies = [
  "ash",
  "bytemuck",
@@ -6730,7 +6742,8 @@ dependencies = [
 [[package]]
 name = "mln-rs-wire"
 version = "0.0.20"
-source = "git+https://github.com/maplibre/mln-rs?rev=2f8ba8d8974bba8216db4bcf457ac069fe07f0c4#2f8ba8d8974bba8216db4bcf457ac069fe07f0c4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a42dfce35c70c23e881177319d671f9fc196d6d99b07f53704215156ce421e5f"
 dependencies = [
  "bytemuck",
  "foldhash 0.2.0",
@@ -6744,7 +6757,8 @@ dependencies = [
 [[package]]
 name = "mln-rs-wire-derive"
 version = "0.0.20"
-source = "git+https://github.com/maplibre/mln-rs?rev=2f8ba8d8974bba8216db4bcf457ac069fe07f0c4#2f8ba8d8974bba8216db4bcf457ac069fe07f0c4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8c99c748c57d1ea03eb2e9907d1e038bcb0003b48ed82bce8f42c97ebf1b0172"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -8214,7 +8228,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ad9c5423459fa2f729b8d9235fab810aa29628b171467744fc86d21460ad70d"
 dependencies = [
  "anyhow",
- "itertools 0.15.0",
+ "itertools 0.11.0",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -8400,7 +8414,7 @@ dependencies = [
  "quinn-udp",
  "rustc-hash 2.1.3",
  "rustls",
- "socket2 0.6.5",
+ "socket2 0.5.10",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
@@ -8439,7 +8453,7 @@ dependencies = [
  "cfg_aliases 0.2.2",
  "libc",
  "once_cell",
- "socket2 0.6.5",
+ "socket2 0.5.10",
  "tracing",
  "windows-sys 0.61.2",
 ]
@@ -10511,7 +10525,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.3",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
