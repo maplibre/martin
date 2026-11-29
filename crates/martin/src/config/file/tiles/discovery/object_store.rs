@@ -236,7 +236,10 @@ pub struct ObjectStoreDiscovery {
 }
 
 impl ObjectStoreDiscovery {
-    #[expect(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "each source format supplies its own parser and builder"
+    )]
     #[must_use]
     pub fn from_config<T: TileSourceConfiguration>(
         config: &FileConfig<T>,

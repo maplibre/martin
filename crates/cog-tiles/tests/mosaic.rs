@@ -1,5 +1,5 @@
 #![cfg(feature = "mosaic")]
-#![allow(clippy::unwrap_used, clippy::panic)]
+#![expect(clippy::unwrap_used, reason = "tests fail by panicking")]
 
 mod common;
 

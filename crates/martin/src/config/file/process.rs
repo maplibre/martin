@@ -223,7 +223,10 @@ impl ResolvedProcess {
 
     /// Whether a post-cache processor shapes this source's tiles.
     #[must_use]
-    #[cfg_attr(not(all(feature = "processing", feature = "_tiles")), expect(clippy::unused_self))]
+    #[cfg_attr(
+        not(all(feature = "processing", feature = "_tiles")),
+        expect(clippy::unused_self, reason = "only read when processing is enabled")
+    )]
     pub const fn is_post_processed(&self) -> bool {
         #[cfg(all(feature = "processing", feature = "_tiles"))]
         if self.hillshade.is_some() {

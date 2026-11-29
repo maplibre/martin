@@ -1,4 +1,4 @@
-#![cfg_attr(not(target_os = "linux"), allow(unused))]
+#![cfg_attr(not(target_os = "linux"), allow(unused, reason = "the cycle counter is linux-only"))]
 
 #[cfg(target_os = "linux")]
 #[path = "support/cycles.rs"]

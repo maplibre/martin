@@ -37,7 +37,11 @@ impl TileReloaders {
     /// Nothing is spawned until [`start`](Self::start) is called.
     #[cfg_attr(
         not(any(feature = "postgres", feature = "unstable-duckdb")),
-        expect(clippy::unused_async, clippy::unused_async_trait_impl)
+        expect(
+            clippy::unused_async,
+            clippy::unused_async_trait_impl,
+            reason = "only postgres and duckdb sources await"
+        )
     )]
     #[expect(clippy::too_many_lines, reason = "one block per file kind")]
     pub async fn init(config: &Config, catalog: &TileSourceManager, resolver: &IdResolver) -> StartupResult<Self> {

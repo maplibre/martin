@@ -36,6 +36,8 @@ unsafe_code = "deny"
 [workspace.lints.clippy]
 # Restrictions
 absolute_paths = "warn"
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
 as_underscore = "warn"
 assertions_on_result_states = "warn"
 cfg_not_test = "warn"

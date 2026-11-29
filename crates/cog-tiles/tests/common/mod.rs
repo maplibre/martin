@@ -1,4 +1,5 @@
-#![allow(dead_code, clippy::unwrap_used, clippy::cast_precision_loss)]
+#![allow(dead_code, reason = "each test binary uses different helpers")]
+#![expect(clippy::unwrap_used, reason = "tests fail by panicking")]
 
 use std::ops::Range;
 use std::path::PathBuf;
@@ -95,6 +96,7 @@ pub fn decode_jpeg(data: &[u8]) -> (u16, u16, Vec<u8>) {
     (info.width, info.height, pixels)
 }
 
+#[expect(clippy::cast_precision_loss, reason = "test images hold far fewer than 2^52 bytes")]
 pub fn mean_abs_diff(a: &[u8], b: &[u8]) -> f64 {
     assert_eq!(a.len(), b.len());
     let sum: u64 = a.iter().zip(b).map(|(&x, &y)| u64::from(x.abs_diff(y))).sum();
@@ -178,12 +180,20 @@ fn patch_ifd_tags(bytes: &mut [u8], page: Option<usize>, tag: u16, index: usize,
             match kind {
                 3 => {
                     let value = change(f64::from(u16_at(bytes, at)));
-                    #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                    #[expect(
+                        clippy::cast_possible_truncation,
+                        clippy::cast_sign_loss,
+                        reason = "callers keep the patched value within the tag type"
+                    )]
                     bytes[at..at + 2].copy_from_slice(&(value as u16).to_le_bytes());
                 }
                 4 => {
                     let value = change(f64::from(u32_at(bytes, at)));
-                    #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                    #[expect(
+                        clippy::cast_possible_truncation,
+                        clippy::cast_sign_loss,
+                        reason = "callers keep the patched value within the tag type"
+                    )]
                     bytes[at..at + 4].copy_from_slice(&(value as u32).to_le_bytes());
                 }
                 _ => {

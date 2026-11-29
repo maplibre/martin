@@ -239,8 +239,11 @@ impl<B: AsyncBackend> WarpedCog<B> {
         let file_units_per_mercator_meter = (x1 - x0).hypot(y1 - y0) / mercator_meters;
         let pixel_in_mercator_meters = self.transform.scale_x / file_units_per_mercator_meter;
         let zoom = (EARTH_CIRCUMFERENCE / (f64::from(tile_size) * pixel_in_mercator_meters)).log2();
-        // The zoom is a small positive number here, checked to be finite.
-        #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "a finite zoom clamped to 0..=MAX_ZOOM"
+        )]
         if zoom.is_finite() {
             (zoom - 0.01).ceil().clamp(0.0, f64::from(MAX_ZOOM)) as u8
         } else {
@@ -291,8 +294,11 @@ impl<B: AsyncBackend> WarpedCog<B> {
                 if x >= f64::from(level.width) || y >= f64::from(level.height) {
                     continue;
                 }
-                // Both are within the image here, so they fit in a u32.
-                #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                #[expect(
+                    clippy::cast_possible_truncation,
+                    clippy::cast_sign_loss,
+                    reason = "checked to be inside the image, so they fit in a u32"
+                )]
                 let (x, y) = (x as u32, y as u32);
                 let (col, row) = ((x / level.block_size) as usize, (y / level.block_size) as usize);
                 let Some(block) = &blocks[(row - row_range.start) * cols + (col - col_range.start)] else {
@@ -416,8 +422,11 @@ fn alpha_sample(ifd: &ImageFileDirectory, samples: usize) -> Option<usize> {
 /// A `GDAL_NODATA` value that an 8-bit sample can hold.
 fn parse_nodata(value: &str) -> Option<u8> {
     let value: f64 = value.trim().trim_end_matches('\0').parse().ok()?;
-    // Checked to be a whole number within the range of a u8.
-    #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "checked to be a whole number in 0..=255"
+    )]
     ((0.0..=255.0).contains(&value) && value.fract() == 0.0).then_some(value as u8)
 }
 
@@ -498,8 +507,11 @@ impl SourceGrid {
             let blocks = f64::from(len.div_ceil(level.block_size));
             let first = (min / block).floor().max(0.0);
             let last = (max / block).floor().min(blocks - 1.0);
-            // Both are clamped to the image's block range.
-            #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            #[expect(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "clamped to the image's block range"
+            )]
             (first <= last && max >= 0.0 && min < f64::from(len)).then(|| first as usize..last as usize + 1)
         };
         Some([range(min_x, max_x, level.width)?, range(min_y, max_y, level.height)?])

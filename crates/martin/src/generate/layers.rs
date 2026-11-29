@@ -1337,7 +1337,7 @@ mod tests {
     }
 
     #[test]
-    #[expect(clippy::too_many_lines)]
+    #[expect(clippy::too_many_lines, reason = "spells out the full inline YAML config")]
     fn each_layer_overrides_the_table() {
         let scan = lower(
             indoc! {"
@@ -1695,7 +1695,7 @@ mod tests {
     }
 
     #[test]
-    #[expect(clippy::too_many_lines)]
+    #[expect(clippy::too_many_lines, reason = "spells out the full inline YAML config")]
     fn attributes_select_columns_and_jsonb_keys() {
         let scan = lower(
             indoc! {r#"
@@ -1860,7 +1860,7 @@ mod tests {
     }
 
     #[test]
-    #[expect(clippy::too_many_lines)]
+    #[expect(clippy::too_many_lines, reason = "spells out the full inline YAML config")]
     fn expressions_lower_into_the_layer() {
         let scan = lower(
             indoc! {r#"
@@ -1977,7 +1977,7 @@ mod tests {
     }
 
     #[test]
-    #[expect(clippy::too_many_lines)]
+    #[expect(clippy::too_many_lines, reason = "spells out the full inline YAML config")]
     fn rules_lower_into_the_layer() {
         let scan = lower(
             indoc! {r#"

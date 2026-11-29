@@ -427,8 +427,11 @@ fn rules_out_mlt_and_json(prefix: &[u8]) -> bool {
 
 /// Convert longitude and latitude to a tile (x,y) coordinates for a given zoom
 #[must_use]
-#[expect(clippy::cast_possible_truncation)]
-#[expect(clippy::cast_sign_loss)]
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "tile indices are clamped to the zoom grid"
+)]
 pub fn tile_index(lng: f64, lat: f64, zoom: u8) -> (u32, u32) {
     let tile_size = EARTH_CIRCUMFERENCE / f64::from(1_u32 << zoom);
     let (x, y) = wgs84_to_webmercator(lng, lat);
@@ -457,11 +460,10 @@ pub fn xyz_to_bbox(zoom: u8, min_x: u32, min_y: u32, max_x: u32, max_y: u32) -> 
     [min_lng, min_lat, max_lng, max_lat]
 }
 
-#[expect(clippy::cast_lossless)]
 #[must_use]
 pub fn tile_bbox(x: u32, y: u32, tile_length: f64) -> [f64; 4] {
-    let min_x = (x as f64).mul_add(tile_length, EARTH_CIRCUMFERENCE * -0.5);
-    let max_y = (y as f64).mul_add(-tile_length, EARTH_CIRCUMFERENCE * 0.5);
+    let min_x = f64::from(x).mul_add(tile_length, EARTH_CIRCUMFERENCE * -0.5);
+    let max_y = f64::from(y).mul_add(-tile_length, EARTH_CIRCUMFERENCE * 0.5);
 
     [min_x, max_y - tile_length, min_x + tile_length, max_y]
 }
@@ -476,7 +478,11 @@ pub fn bbox_to_xyz(left: f64, bottom: f64, right: f64, top: f64, zoom: u8) -> (u
 
 /// Compute precision of a zoom level, i.e. how many decimal digits of the longitude and latitude are relevant
 #[must_use]
-#[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "zoom 30 needs fewer than 10 digits"
+)]
 pub fn get_zoom_precision(zoom: u8) -> usize {
     assert!(zoom <= MAX_ZOOM, "zoom {zoom} must be <= {MAX_ZOOM}");
     let lng_delta = webmercator_to_wgs84(EARTH_CIRCUMFERENCE / f64::from(1_u32 << zoom), 0.0).0;

@@ -34,8 +34,7 @@ impl AsyncBackend for MemoryBackend {
 
     fn read(&self, range: Range<u64>) -> impl Future<Output = CogResult<Bytes>> + Send {
         let result = check_range(&self.location, self.size(), &range).map(|()| {
-            // Both ends are within `data.len()`, so they fit in usize.
-            #[expect(clippy::cast_possible_truncation)]
+            #[expect(clippy::cast_possible_truncation, reason = "both ends are within `data.len()`")]
             self.data.slice(range.start as usize..range.end as usize)
         });
         std::future::ready(result)

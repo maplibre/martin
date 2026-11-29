@@ -62,7 +62,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
             use crate::config::file::{CollectUnrecognizedKeys, UnrecognizedKeys};
 
             #[automatically_derived]
-            #[allow(unused_variables)]
+            #[allow(unused_variables, reason = "types without fields never read path or out")]
             impl #impl_generics CollectUnrecognizedKeys for #ident #ty_generics #where_clause {
                 fn collect_unrecognized(&self, path: &str, out: &mut UnrecognizedKeys) {
                     #body

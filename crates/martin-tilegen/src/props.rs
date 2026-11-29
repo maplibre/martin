@@ -51,12 +51,16 @@ impl KeyId {
 
 /// One property value of a feature.
 #[derive(Clone, Debug, PartialEq)]
-#[expect(missing_docs)]
 pub enum Prop<S = String> {
+    /// A boolean.
     Bool(bool),
+    /// A signed 64-bit integer.
     I64(i64),
+    /// A 32-bit float.
     F32(f32),
+    /// A 64-bit float.
     F64(f64),
+    /// A string.
     Str(S),
     /// A `jsonb` document kept whole, as its JSON text.
     ///

@@ -7,6 +7,11 @@
 
 pub use static_files::Resource;
 
+#[expect(
+    clippy::allow_attributes,
+    clippy::allow_attributes_without_reason,
+    reason = "static-files writes bare #[allow] attributes into the code it generates"
+)]
 mod generated {
     include!(concat!(env!("OUT_DIR"), "/generated.rs"));
 }
