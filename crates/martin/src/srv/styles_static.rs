@@ -142,8 +142,10 @@ struct SizeRequest {
     scale: NonZeroU8,
 }
 
-const MAX_WIDTH: u32 = 2048;
-const MAX_HEIGHT: u32 = 2048;
+/// Largest width of a static image in pixels, before the pixel ratio.
+pub(crate) const MAX_WIDTH: u32 = 2048;
+/// Largest height of a static image in pixels, before the pixel ratio.
+pub(crate) const MAX_HEIGHT: u32 = 2048;
 
 impl SizeRequest {
     fn validate(self, pixel_ratios: PixelRatios) -> Result<Self, Box<HttpResponse>> {

@@ -25,6 +25,17 @@ test('the style preview loads every source, sprite and font of the style', async
     );
 });
 
+test('a server that does not render offers no static image editor', async ({ page }) => {
+  await page.goto('/?tab=styles');
+  const card = page.getByRole('article', { name: 'local' });
+
+  await expect(card.getByRole('button', { name: 'Edit' })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Static image' })).toHaveCount(0);
+  await expect(card.getByRole('button', { name: 'Integration Guide' })).toHaveText(
+    'Integration Guide',
+  );
+});
+
 test('the editor lists every layer of the style, top first', async ({ page }) => {
   await page.goto('/?tab=styles');
 

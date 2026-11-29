@@ -45,12 +45,10 @@ async fn auto_configured_minimal() {
         .expect("catalog is a json object")
         .remove("settings")
         .expect("catalog has a settings key");
-    // `rendering` is reported by a binary compiled with the feature, which the debian package
+    // `ogc_api` and `metrics` follow the features of the binary, which the debian package
     // and the other packaged builds each decide for themselves.
-    assert!(
-        settings == serde_json::json!({}) || settings == serde_json::json!({"rendering": false}),
-        "unexpected catalog settings: {settings}"
-    );
+    assert_eq!(settings["rendering"], serde_json::Value::Null);
+    assert_eq!(settings["purge_cache"], false);
 
     insta::with_settings!({sort_maps => true}, {
         insta::assert_json_snapshot!(catalog_json, @r#"
