@@ -291,7 +291,7 @@ jobs:
             done
 
   # That no commit credits an AI tool as its author, committer or co-author
-  # (.github/files/check-commit-authors.sh): a pull request's own commits, whose
+  # (`just check-commit-authors`): a pull request's own commits, whose
   # authors a squash merge makes co-authors, and its author, whom the squash
   # commit may credit; on main, the pushed commits, whose messages the merge
   # dialog may have changed. `done` checks auto-merge's saved message.
@@ -309,6 +309,8 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with: { tool: just }
 
       - name: Check the pull request's author
         if: github.event_name == 'pull_request'
@@ -316,7 +318,7 @@ jobs:
           LOGIN: ${{ github.event.pull_request.user.login }}
           ID: ${{ github.event.pull_request.user.id }}
         run: |
-          .github/files/check-commit-authors.sh --author \
+          just check-commit-authors --author \
             "<$ID+$LOGIN@users.noreply.github.com>" || {
             echo "::error::A person should open this pull request, so that its squash merge credits them."
             exit 1
@@ -334,7 +336,7 @@ jobs:
           else
             range=HEAD^!
           fi
-          .github/files/check-commit-authors.sh "$range"
+          just check-commit-authors "$range"
 
   # This final step is needed to mark the whole workflow as successful
   # Don't change its name - it is used by the merge protection rules
@@ -355,7 +357,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 90
     permissions:
-      contents: read # check out .github/files/check-commit-authors.sh
+      contents: read # check out the justfiles for `just check-commit-authors`
       pull-requests: read # read the message auto-merge saved
     steps:
       # GitHub fixes a squash commit's message when auto-merge is enabled,
@@ -367,8 +369,15 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: .github/files/check-commit-authors.sh
+          sparse-checkout: |
+            justfile
+            demo/justfile
+            crates/map-tile-toolkit/justfile
+            crates/martin-ui/justfile
           sparse-checkout-cone-mode: false
+      - if: github.event_name == 'pull_request'
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with: { tool: just }
       - name: Check auto-merge's squash message
         if: github.event_name == 'pull_request'
         env:
@@ -379,7 +388,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" \
             --jq '.auto_merge // empty | "\(.commit_title)\n\n\(.commit_message)"' \
             >"$message"
-          .github/files/check-commit-authors.sh --squash-message "$message" || {
+          just check-commit-authors --squash-message "$message" || {
             echo "::error::Disable auto-merge, enable it again with a message that credits AI tools with Assisted-by: trailers, then rerun this job."
             exit 1
           }

@@ -13,7 +13,7 @@ repos:
     hooks:
       - id: check-commit-authors
         name: credit AI tools with Assisted-by, not as author or co-author
-        entry: .github/files/check-commit-authors.sh --message
+        entry: just check-commit-authors --message
         language: system
         stages: [commit-msg]
 
