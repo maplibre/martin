@@ -644,7 +644,7 @@
         },
         "zoom_intervals": {
           "additionalProperties": false,
-          "description": "Contour interval per zoom level, as `zoom: interval` in\n[`Self::elevation_units`]. An interval of `0` disables contours from that\nzoom until the next entry.\nDefaults to a cartographic ramp from `400` at z4 down to `50` at z12.",
+          "description": "Contour interval per zoom level, as `zoom: interval` in\n[`Self::elevation_units`]. An interval of `0` disables contours from that\nzoom until the next entry.\nDefaults to a cartographic ramp from `400` at z4 down to `10` at z14.",
           "examples": [
             {
               "0": 0.0,
@@ -652,7 +652,9 @@
               "6": 200.0,
               "8": 150.0,
               "10": 100.0,
-              "12": 50.0
+              "12": 50.0,
+              "13": 20.0,
+              "14": 10.0
             }
           ],
           "patternProperties": {

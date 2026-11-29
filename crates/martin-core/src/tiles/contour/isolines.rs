@@ -83,11 +83,28 @@ impl ZoomIntervalMap {
     pub fn default_for_units(units: ElevationUnits) -> Self {
         match units {
             ElevationUnits::Meters => Self::new(
-                &[(0, 0.0), (4, 400.0), (6, 200.0), (8, 150.0), (10, 100.0), (12, 50.0)],
+                &[
+                    (0, 0.0),
+                    (4, 400.0),
+                    (6, 200.0),
+                    (8, 150.0),
+                    (10, 100.0),
+                    (12, 50.0),
+                    (13, 20.0),
+                    (14, 10.0),
+                ],
                 units,
             ),
             ElevationUnits::Feet => Self::new(
-                &[(0, 0.0), (5, 1000.0), (7, 500.0), (9, 400.0), (11, 250.0), (13, 100.0)],
+                &[
+                    (0, 0.0),
+                    (5, 1000.0),
+                    (7, 500.0),
+                    (9, 400.0),
+                    (11, 250.0),
+                    (13, 100.0),
+                    (14, 40.0),
+                ],
                 units,
             ),
         }
@@ -553,6 +570,19 @@ mod tests {
 
         let map_feet = ZoomIntervalMap::new(&intervals, ElevationUnits::Feet);
         assert_relative_eq!(map_feet.interval_meters(12), 15.24, epsilon = 0.01);
+    }
+
+    #[test]
+    fn default_intervals_keep_narrowing_past_z12() {
+        let meters = ZoomIntervalMap::default_for_units(ElevationUnits::Meters);
+        assert_relative_eq!(meters.interval_meters(12), 50.0);
+        assert_relative_eq!(meters.interval_meters(13), 20.0);
+        assert_relative_eq!(meters.interval_meters(14), 10.0);
+        assert_relative_eq!(meters.interval_meters(18), 10.0);
+
+        let feet = ZoomIntervalMap::default_for_units(ElevationUnits::Feet);
+        assert_relative_eq!(feet.interval_meters(13), 30.48, epsilon = 0.01);
+        assert_relative_eq!(feet.interval_meters(14), 12.192, epsilon = 0.01);
     }
 
     #[test]
