@@ -189,7 +189,7 @@ function SheetRow({
           </div>
         ) : (
           <span
-            className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground"
+            className="text-muted-foreground min-w-0 flex-1 truncate font-mono text-[11px]"
             title={sheet.url}
           >
             {sheet.url}
@@ -279,8 +279,9 @@ function IconsBlock({ style, apply }: StyleSectionProps) {
   const quickAdd = (martinId: string, sdf: boolean) => {
     const url = martinSpriteUrl(martinId, sdf);
     const base = sheets.length === 0 && !sdf ? 'default' : sdf ? `${martinId}-sdf` : martinId;
+    const taken = (candidate: string) => sheets.some((s) => s.id === candidate);
     let id = base;
-    for (let n = 2; sheets.some((s) => s.id === id); n++) id = `${base}-${n}`;
+    for (let n = 2; taken(id); n++) id = `${base}-${n}`;
     write([...sheets, { id, url }], `Add ${sdf ? 'SDF ' : ''}sprite ${martinId}`);
   };
 

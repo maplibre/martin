@@ -35,7 +35,7 @@ export function IconPopup({ sprite, current, onPick }: IconPopupProps) {
   const needle = query.trim().toLowerCase();
   const matches = sprite.icons.filter((i) => i.name.toLowerCase().includes(needle));
   const typed = query.trim();
-  const offerCustom = typed !== '' && !sprite.icons.some((i) => i.name === typed);
+  const offerCustom = typed !== '' && sprite.icons.every((i) => i.name !== typed);
   const total = matches.length + (offerCustom ? 1 : 0);
   const cursor = Math.min(active, Math.max(total - 1, 0));
   const currentIcon = sprite.icons.find((i) => i.name === current);
@@ -45,6 +45,7 @@ export function IconPopup({ sprite, current, onPick }: IconPopupProps) {
     searchRef.current?.focus();
   }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll the active tile into view when the cursor or the query changes
   useEffect(() => {
     activeRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [cursor, query]);
@@ -68,21 +69,19 @@ export function IconPopup({ sprite, current, onPick }: IconPopupProps) {
     }
   };
 
-  let lastSheet: string | undefined;
   const tiles = matches.map((icon, i) => {
-    const header = grouped && icon.sheetId !== lastSheet;
-    lastSheet = icon.sheetId;
+    const header = grouped && icon.sheetId !== matches[i - 1]?.sheetId;
     return (
       <div className="contents" key={icon.name}>
         {header ? (
-          <div className="col-span-4 truncate px-1 pt-1 font-mono text-[10px] text-muted-foreground uppercase">
+          <div className="text-muted-foreground col-span-4 truncate px-1 pt-1 font-mono text-[10px] uppercase">
             {icon.sheetId}
           </div>
         ) : null}
         <button
           className={cn(
-            'relative flex min-w-0 flex-col items-center gap-1 rounded-md px-1 py-1.5 outline-none hover:bg-muted',
-            i === cursor && 'bg-muted ring-1 ring-editor-accent',
+            'hover:bg-muted relative flex min-w-0 flex-col items-center gap-1 rounded-md px-1 py-1.5 outline-none',
+            i === cursor && 'bg-muted ring-editor-accent ring-1',
             icon.name === current && 'bg-editor-accent-soft',
           )}
           onClick={() => onPick(icon.name)}
@@ -94,7 +93,7 @@ export function IconPopup({ sprite, current, onPick }: IconPopupProps) {
         >
           <IconThumb box={28} icon={icon} />
           {icon.sdf ? (
-            <span className="absolute top-0.5 right-0.5 rounded bg-muted px-0.5 text-[9px] text-muted-foreground leading-3">
+            <span className="bg-muted text-muted-foreground absolute top-0.5 right-0.5 rounded px-0.5 text-[9px] leading-3">
               SDF
             </span>
           ) : null}
@@ -111,7 +110,7 @@ export function IconPopup({ sprite, current, onPick }: IconPopupProps) {
       <div className="flex items-center gap-2 border-b p-2">
         <input
           aria-label="Search icons"
-          className="h-7 min-w-0 flex-1 rounded-md border bg-background px-2 text-xs outline-none focus:ring-1 focus:ring-editor-accent"
+          className="bg-background focus:ring-editor-accent h-7 min-w-0 flex-1 rounded-md border px-2 text-xs outline-none focus:ring-1"
           onChange={(e) => {
             setQuery(e.target.value);
             setActive(0);
@@ -123,7 +122,7 @@ export function IconPopup({ sprite, current, onPick }: IconPopupProps) {
         />
         {current ? (
           <button
-            className="flex h-7 max-w-[45%] shrink-0 items-center gap-1 rounded-md bg-editor-accent-soft px-1.5 text-[11px] text-editor-accent"
+            className="bg-editor-accent-soft text-editor-accent flex h-7 max-w-[45%] shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px]"
             onClick={() => setQuery(current)}
             title={`Current: ${current}`}
             type="button"
@@ -135,25 +134,25 @@ export function IconPopup({ sprite, current, onPick }: IconPopupProps) {
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {sprite.status === 'loading' && (
-          <p className="p-2 text-muted-foreground text-xs">Loading sprite…</p>
+          <p className="text-muted-foreground p-2 text-xs">Loading sprite…</p>
         )}
         {sprite.status === 'idle' && (
-          <p className="p-2 text-muted-foreground text-xs">This style has no sprite.</p>
+          <p className="text-muted-foreground p-2 text-xs">This style has no sprite.</p>
         )}
         {sprite.status === 'error' && (
-          <p className="p-2 text-destructive text-xs" title={sprite.error}>
+          <p className="text-destructive p-2 text-xs" title={sprite.error}>
             Could not load the sprite. {sprite.error}
           </p>
         )}
         {sprite.status === 'ready' && matches.length === 0 && (
-          <p className="p-2 text-muted-foreground text-xs">No icon matches.</p>
+          <p className="text-muted-foreground p-2 text-xs">No icon matches.</p>
         )}
         <div className="grid grid-cols-4 gap-1">{tiles}</div>
         {offerCustom ? (
           <button
             className={cn(
-              'mt-2 flex w-full min-w-0 items-center gap-2 rounded-md border border-dashed px-2 py-1.5 text-left text-xs outline-none hover:bg-muted',
-              cursor === matches.length && 'bg-muted ring-1 ring-editor-accent',
+              'hover:bg-muted mt-2 flex w-full min-w-0 items-center gap-2 rounded-md border border-dashed px-2 py-1.5 text-left text-xs outline-none',
+              cursor === matches.length && 'bg-muted ring-editor-accent ring-1',
             )}
             onClick={() => onPick(typed)}
             ref={cursor === matches.length ? setActiveEl : undefined}
@@ -162,11 +161,11 @@ export function IconPopup({ sprite, current, onPick }: IconPopupProps) {
           >
             <Plus className="size-3.5 shrink-0" />
             <span className="shrink-0">Use custom name</span>
-            <span className="min-w-0 truncate font-mono text-muted-foreground">{typed}</span>
+            <span className="text-muted-foreground min-w-0 truncate font-mono">{typed}</span>
           </button>
         ) : null}
       </div>
-      <div className="border-t px-2 py-1 text-[11px] text-muted-foreground">
+      <div className="text-muted-foreground border-t px-2 py-1 text-[11px]">
         {matches.length} {matches.length === 1 ? 'icon' : 'icons'}
       </div>
     </div>

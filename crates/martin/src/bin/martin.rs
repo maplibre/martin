@@ -241,6 +241,7 @@ fn main() -> ExitCode {
     #[cfg(all(feature = "rendering", target_os = "linux"))]
     let mesa_shader_cache = MesaShaderCache::detect();
     #[cfg(all(feature = "rendering", target_os = "linux"))]
+    #[expect(unsafe_code, reason = "Mesa reads its shader cache dir from the environment")]
     if let Some(dir) = mesa_shader_cache.private_dir() {
         // SAFETY: the tokio runtime is not built yet, so no other thread can read the environment while it changes.
         unsafe { env::set_var(MESA_SHADER_CACHE_DIR, dir) };

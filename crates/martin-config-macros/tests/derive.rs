@@ -134,7 +134,7 @@ fn map_uses_key_segments() {
 #[derive(Deserialize, CollectUnrecognizedKeys)]
 struct WithSkip {
     #[serde(skip)]
-    #[allow(dead_code)]
+    #[expect(dead_code, reason = "the skipped field is never read")]
     ignored: Bag,
     #[serde(flatten)]
     unrecognized: Bag,

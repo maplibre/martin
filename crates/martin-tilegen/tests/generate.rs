@@ -1,6 +1,6 @@
 //! End to end: a synthetic multi-layer, multi-partition source generated into `MBTiles`.
 #![cfg(feature = "mbtiles")]
-#![expect(clippy::unwrap_used)]
+#![expect(clippy::unwrap_used, reason = "tests fail by panicking")]
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -863,7 +863,7 @@ fn sort_by_wins_over_the_encoders_own_sorts() {
         .iter()
         .map(|f| format!("id {:?}", f.id()))
         .collect();
-    insta::assert_snapshot!(features.join("\n"), @r"
+    insta::assert_snapshot!(features.join("\n"), @"
     id Some(4)
     id Some(1)
     id Some(3)
@@ -1097,7 +1097,7 @@ impl TileSink for Discard {
 }
 
 fn generate_into_discard(source: &impl FeatureSource, threads: usize) -> TileGenResult<Summary> {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir()?;
     let config = GenerateConfig {
         threads,
         sort: SortConfig {

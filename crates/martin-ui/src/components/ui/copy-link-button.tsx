@@ -30,7 +30,7 @@ export function CopyLinkButton({
       className={cn('gap-2', className)}
       onClick={(e) => {
         e.preventDefault();
-        copy(link);
+        void copy(link);
       }}
       size={size}
       type="button"
@@ -41,7 +41,7 @@ export function CopyLinkButton({
         <>
           <ClipboardCheck
             aria-hidden="true"
-            className="size-4 text-success"
+            className="text-success size-4"
             data-testid="clipboard-icon"
           />
           Copied!

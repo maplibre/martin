@@ -25,8 +25,8 @@ interface RebucketedHistogram {
 // Histogram buckets are cumulative (le = "less than or equal"), so we need differences
 function rebucket(buckets: HistogramBucket[]): RebucketedHistogram[] {
   // First, calculate bucket differences (actual requests in each bucket range)
-  const bucketDifferences = [];
-  const bucketRanges = [];
+  const bucketDifferences: number[] = [];
+  const bucketRanges: Pick<RebucketedHistogram, 'requestCount' | 'timeRange'>[] = [];
   let maxBucketDiff = 1; // minimum of 1 to avoid division by zero
   let prevCount = 0;
   for (let i = 0; i < buckets.length; i++) {
@@ -65,12 +65,12 @@ export function MiniHistogram({ histogram, className = '' }: MiniHistogramProps)
 
   return (
     <TooltipProvider>
-      <div className={cn('w-20 h-12 flex items-end gap-px', className)}>
+      <div className={cn('flex h-12 w-20 items-end gap-px', className)}>
         {bars.map((bar) => (
           <Tooltip key={bar.timeRange}>
             <TooltipTrigger asChild>
               <div
-                className="flex-1 bg-chart-1 rounded-[1px] cursor-help"
+                className="bg-chart-1 flex-1 cursor-help rounded-[1px]"
                 style={{
                   height: `${bar.height}%`,
                   opacity: bar.opacity,
@@ -78,7 +78,7 @@ export function MiniHistogram({ histogram, className = '' }: MiniHistogramProps)
               />
             </TooltipTrigger>
             <TooltipContent>
-              <div className="text-xs text-center">
+              <div className="text-center text-xs">
                 <div className="font-medium">{bar.requestCount.toLocaleString()} requests</div>
                 <div className="text-muted-foreground">{bar.timeRange}</div>
               </div>

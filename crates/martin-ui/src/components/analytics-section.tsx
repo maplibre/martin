@@ -76,14 +76,14 @@ function ZoomBreakdownPopover({ label, metrics }: { label: string; metrics: Cach
       <HoverCardTrigger asChild>
         <button
           aria-label={`${label} hit rate by zoom`}
-          className="inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground"
+          className="text-muted-foreground hover:text-foreground inline-flex size-6 items-center justify-center rounded-sm"
           type="button"
         >
           <Info className="size-3.5" />
         </button>
       </HoverCardTrigger>
       <HoverCardContent align="end" className="w-56 p-3">
-        <div className="text-xs font-medium mb-2">{label} by zoom</div>
+        <div className="mb-2 text-xs font-medium">{label} by zoom</div>
         <table className="w-full text-xs tabular-nums">
           <thead>
             <tr className="text-muted-foreground">
@@ -97,7 +97,7 @@ function ZoomBreakdownPopover({ label, metrics }: { label: string; metrics: Cach
               <tr key={row.zoom}>
                 <td className="text-left">{row.zoom}</td>
                 <td className="text-right font-medium">{formatHitRate(row)}</td>
-                <td className="text-right text-muted-foreground">
+                <td className="text-muted-foreground text-right">
                   {row.hits.toLocaleString()} / {(row.hits + row.misses).toLocaleString()}
                 </td>
               </tr>
@@ -138,25 +138,25 @@ export function AnalyticsSection({
     <section aria-label="Server activity" className="mb-8">
       <div className="mb-3 flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <h2 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
             Server activity
-            <span className="ml-2 hidden font-normal normal-case tracking-normal sm:inline">
+            <span className="ml-2 hidden font-normal tracking-normal normal-case sm:inline">
               avg. response time since start
             </span>
           </h2>
           {counts ? (
-            <p className="mt-1 text-base text-muted-foreground">
-              Serving <strong className="font-semibold text-brand">{counts.tiles}</strong> tile{' '}
+            <p className="text-muted-foreground mt-1 text-base">
+              Serving <strong className="text-brand font-semibold">{counts.tiles}</strong> tile{' '}
               {counts.tiles === 1 ? 'source' : 'sources'},{' '}
-              <strong className="font-semibold text-brand">{counts.styles}</strong>{' '}
+              <strong className="text-brand font-semibold">{counts.styles}</strong>{' '}
               {counts.styles === 1 ? 'style' : 'styles'},{' '}
-              <strong className="font-semibold text-brand">{counts.fonts}</strong>{' '}
+              <strong className="text-brand font-semibold">{counts.fonts}</strong>{' '}
               {counts.fonts === 1 ? 'font' : 'fonts'} and{' '}
-              <strong className="font-semibold text-brand">{counts.sprites}</strong>{' '}
+              <strong className="text-brand font-semibold">{counts.sprites}</strong>{' '}
               {counts.sprites === 1 ? 'sprite sheet' : 'sprite sheets'}
             </p>
           ) : countsUnavailable ? (
-            <p className="mt-1 text-sm text-muted-foreground">Catalog summary unavailable</p>
+            <p className="text-muted-foreground mt-1 text-sm">Catalog summary unavailable</p>
           ) : (
             <Skeleton className="mt-1 h-6 w-72 max-w-full" />
           )}
@@ -172,7 +172,7 @@ export function AnalyticsSection({
           <ChevronDown className={expanded ? 'rotate-180' : ''} />
         </Button>
       </div>
-      <Card className="grid grid-cols-2 gap-px overflow-hidden bg-border lg:grid-cols-4">
+      <Card className="bg-border grid grid-cols-2 gap-px overflow-hidden lg:grid-cols-4">
         {CARD_CONFIG.map(({ key, title, icon: Icon, caches }) => {
           const data = analytics?.[key];
           const cacheEntries = caches
@@ -181,33 +181,33 @@ export function AnalyticsSection({
           const pending = isLoading || !data;
           const idle = !pending && data.requestCount === 0;
           return (
-            <div className="min-w-0 bg-card p-4" key={key}>
+            <div className="bg-card min-w-0 p-4" key={key}>
               <div className="flex items-center justify-between gap-2">
-                <h3 className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-                  <Icon aria-hidden="true" className="size-4 text-brand" />
+                <h3 className="text-muted-foreground flex items-center gap-1.5 text-sm font-medium">
+                  <Icon aria-hidden="true" className="text-brand size-4" />
                   {title}
                 </h3>
               </div>
               <div className="mt-2 flex items-end justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="mt-2 whitespace-nowrap text-xl font-semibold leading-none tabular-nums">
+                  <div className="mt-2 text-xl leading-none font-semibold whitespace-nowrap tabular-nums">
                     {pending ? (
                       <Skeleton className="h-6 w-14" />
                     ) : idle ? (
-                      <span className="text-sm font-normal text-muted-foreground">
+                      <span className="text-muted-foreground text-sm font-normal">
                         No requests yet
                       </span>
                     ) : (
                       <>
                         {Math.round(data.averageRequestDurationMs)}
                         {' ms'}
-                        <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                        <span className="text-muted-foreground ml-1.5 text-xs font-normal">
                           avg
                         </span>
                       </>
                     )}
                   </div>
-                  <div className="mt-1 text-[0.8125rem] text-muted-foreground tabular-nums">
+                  <div className="text-muted-foreground mt-1 text-[0.8125rem] tabular-nums">
                     {pending ? (
                       <Skeleton className="h-3 w-20" />
                     ) : idle ? (
@@ -223,13 +223,10 @@ export function AnalyticsSection({
                 {pending || !data?.histogram ? (
                   <div
                     aria-hidden="true"
-                    className="h-10 w-10 shrink-0 animate-pulse sm:w-16 rounded-md bg-linear-to-r from-transparent to-muted opacity-40"
+                    className="to-muted size-10 shrink-0 animate-pulse rounded-md bg-linear-to-r from-transparent opacity-40 sm:w-16"
                   />
                 ) : (
-                  <MiniHistogram
-                    className="h-10 w-10 shrink-0 sm:w-16"
-                    histogram={data.histogram}
-                  />
+                  <MiniHistogram className="size-10 shrink-0 sm:w-16" histogram={data.histogram} />
                 )}
               </div>
               <dl
@@ -246,7 +243,7 @@ export function AnalyticsSection({
                     className="flex items-center justify-between gap-2 text-[0.8125rem]"
                     key={cacheKey}
                   >
-                    <dt className="truncate text-muted-foreground">{label}</dt>
+                    <dt className="text-muted-foreground truncate">{label}</dt>
                     <dd
                       className="flex shrink-0 items-center gap-1 font-medium tabular-nums"
                       title={

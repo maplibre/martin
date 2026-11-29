@@ -156,10 +156,13 @@ async fn pool_runs_concurrent_queries() {
     let db = TestDatabase::new();
     let pool = create_file_pool(db.path(), 2);
 
-    let results = join_all((0..5).map(|_| {
-        let pool = pool.clone();
-        async move { pool.generate_tile(row_count).await }
-    }))
+    let results = join_all(
+        std::iter::repeat_with(|| {
+            let pool = pool.clone();
+            async move { pool.generate_tile(row_count).await }
+        })
+        .take(5),
+    )
     .await;
 
     for result in results {

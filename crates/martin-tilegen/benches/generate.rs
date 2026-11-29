@@ -1,4 +1,4 @@
-#![cfg_attr(not(target_os = "linux"), allow(unused))]
+#![cfg_attr(not(target_os = "linux"), allow(unused, reason = "the cycle counter is linux-only"))]
 
 #[cfg(target_os = "linux")]
 #[path = "support/cycles.rs"]
@@ -93,12 +93,12 @@ fn city() -> Vec<(TableDef, Vec<SourceFeature>)> {
     let roads = (0..15_000)
         .map(|i| {
             let mut at = rng.near(CENTER, 0.15);
-            let line = (0..20)
-                .map(|_| {
-                    at = rng.near(at, 0.001);
-                    at
-                })
-                .collect();
+            let line = std::iter::repeat_with(|| {
+                at = rng.near(at, 0.001);
+                at
+            })
+            .take(20)
+            .collect();
             let props = vec![
                 (k0, Prop::Str(names[i as usize % 4].into())),
                 (k1, Prop::Str("residential".into())),

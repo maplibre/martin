@@ -98,14 +98,14 @@ function LabelAdder({ kind, suggestions, isTaken, onAdd }: LabelAdderProps) {
           <option key={String(s)} value={String(s)} />
         ))}
       </datalist>
-      {problem !== undefined ? (
-        <span className="text-[11px] text-muted-foreground">{problem}</span>
-      ) : null}
+      {problem === undefined ? null : (
+        <span className="text-muted-foreground text-[11px]">{problem}</span>
+      )}
       {suggestions.length > 0 && (
         <div className="flex max-h-20 flex-wrap gap-1 overflow-y-auto">
           {suggestions.slice(0, 12).map((s) => (
             <button
-              className="max-w-full truncate rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground hover:text-foreground"
+              className="bg-muted text-muted-foreground hover:text-foreground max-w-full truncate rounded px-1.5 py-0.5 font-mono text-[11px]"
               key={String(s)}
               onClick={() => onAdd(s)}
               title={String(s)}
@@ -139,19 +139,19 @@ function LabelsCell({ labels, used, kind, suggestions, onChange }: LabelsCellPro
       trigger={({ toggle }) => (
         <button
           aria-label={`Edit values: ${all || 'none'}`}
-          className="flex h-7 w-full min-w-0 items-center gap-1 rounded-md px-1 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+          className="hover:bg-muted focus-visible:ring-editor-accent flex h-7 w-full min-w-0 items-center gap-1 rounded-md px-1 text-left focus-visible:ring-1 focus-visible:outline-none"
           onClick={toggle}
           title={all}
           type="button"
         >
           {labels.length === 0 && (
-            <span className="text-[11px] italic text-muted-foreground">no values</span>
+            <span className="text-muted-foreground text-[11px] italic">no values</span>
           )}
           {shown.map((l) => (
             <span
               className={cn(
-                'min-w-0 truncate rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] tabular-nums',
-                (used.get(String(l)) ?? 0) > 1 && 'ring-1 ring-destructive',
+                'bg-muted min-w-0 truncate rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums',
+                (used.get(String(l)) ?? 0) > 1 && 'ring-destructive ring-1',
               )}
               key={String(l)}
             >
@@ -161,11 +161,11 @@ function LabelsCell({ labels, used, kind, suggestions, onChange }: LabelsCellPro
           {hidden > 0 && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                <span className="text-muted-foreground shrink-0 font-mono text-[11px]">
                   +{hidden}
                 </span>
               </TooltipTrigger>
-              <TooltipContent className="max-w-64 break-words font-mono text-[11px]">
+              <TooltipContent className="max-w-64 font-mono text-[11px] wrap-break-word">
                 {all}
               </TooltipContent>
             </Tooltip>
@@ -180,8 +180,8 @@ function LabelsCell({ labels, used, kind, suggestions, onChange }: LabelsCellPro
               {labels.map((l) => (
                 <span
                   className={cn(
-                    'inline-flex max-w-full items-center gap-0.5 rounded bg-muted py-0.5 pr-0.5 pl-1.5 font-mono text-[11px] tabular-nums',
-                    (used.get(String(l)) ?? 0) > 1 && 'ring-1 ring-destructive',
+                    'bg-muted inline-flex max-w-full items-center gap-0.5 rounded py-0.5 pr-0.5 pl-1.5 font-mono text-[11px] tabular-nums',
+                    (used.get(String(l)) ?? 0) > 1 && 'ring-destructive ring-1',
                   )}
                   key={String(l)}
                 >
@@ -190,7 +190,7 @@ function LabelsCell({ labels, used, kind, suggestions, onChange }: LabelsCellPro
                   </span>
                   <button
                     aria-label={`Remove ${l}`}
-                    className="inline-flex size-4 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground"
+                    className="text-muted-foreground hover:text-foreground inline-flex size-4 shrink-0 items-center justify-center rounded"
                     onClick={() => onChange(labels.filter((x) => x !== l))}
                     type="button"
                   >
@@ -291,7 +291,7 @@ export function MatchEditor({ spec, value, attributes, onChange }: MatchEditorPr
         </button>
       </div>
       {info !== undefined && (
-        <div className="text-[11px] text-muted-foreground">
+        <div className="text-muted-foreground text-[11px]">
           {info.values.length} values observed
         </div>
       )}
@@ -299,7 +299,7 @@ export function MatchEditor({ spec, value, attributes, onChange }: MatchEditorPr
       <div className="flex min-w-0 flex-col">
         <div className={cn(ROW, 'mb-1 border-b pb-1')}>
           <span
-            className="truncate px-1 text-[11px] italic text-muted-foreground"
+            className="text-muted-foreground truncate px-1 text-[11px] italic"
             title="Used for every value not listed below"
           >
             Everything else
@@ -314,7 +314,7 @@ export function MatchEditor({ spec, value, attributes, onChange }: MatchEditorPr
         </div>
         {value.cases.map((c, i) => (
           <div
-            className={cn(ROW, 'border-b border-border/50')}
+            className={cn(ROW, 'border-border/50 border-b')}
             // biome-ignore lint/suspicious/noArrayIndexKey: cases have no identity besides position
             key={i}
           >
@@ -333,7 +333,7 @@ export function MatchEditor({ spec, value, attributes, onChange }: MatchEditorPr
             />
             <button
               aria-label="Remove case"
-              className="inline-flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+              className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-editor-accent inline-flex size-5 items-center justify-center rounded focus-visible:ring-1 focus-visible:outline-none"
               onClick={() => onChange({ ...value, cases: value.cases.filter((_, j) => j !== i) })}
               type="button"
             >
@@ -345,7 +345,7 @@ export function MatchEditor({ spec, value, attributes, onChange }: MatchEditorPr
 
       {duplicates.length > 0 && (
         <div
-          className="break-words text-[11px] text-muted-foreground"
+          className="text-muted-foreground text-[11px] wrap-break-word"
           title={duplicates.join(', ')}
         >
           Duplicate labels are rejected by MapLibre: {duplicates.join(', ')}
@@ -354,7 +354,7 @@ export function MatchEditor({ spec, value, attributes, onChange }: MatchEditorPr
 
       <div className="flex flex-wrap gap-1">
         <button
-          className={cn(control, 'inline-flex items-center gap-1 hover:bg-muted')}
+          className={cn(control, 'hover:bg-muted inline-flex items-center gap-1')}
           onClick={addCase}
           type="button"
         >

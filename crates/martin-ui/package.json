@@ -63,7 +63,7 @@
     "dev": "vite --port 3001",
     "format": "biome check --write",
     "gen-types": "openapi-typescript ../martin/openapi.json --output src/lib/types.gen.ts --root-types --root-types-no-schema-prefix --default-non-nullable=false",
-    "lint": "biome lint --write",
+    "lint": "biome lint --write --error-on-warnings",
     "preview": "vite preview",
     "test": "vitest",
     "test:coverage": "vitest --coverage",
@@ -74,5 +74,5 @@
     "type-check": "tsc --noEmit"
   },
   "type": "module",
-  "version": "2.0.0-beta.8"
+  "version": "2.0.0-beta.9"
 }

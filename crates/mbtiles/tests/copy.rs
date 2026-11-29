@@ -1,4 +1,4 @@
-#![allow(clippy::unwrap_used)]
+#![expect(clippy::unwrap_used, reason = "tests fail by panicking")]
 #![expect(clippy::print_stderr, reason = "test diagnostics on failure")]
 use std::assert_matches;
 use std::collections::HashMap;
@@ -188,7 +188,7 @@ macro_rules! assert_dump {
 }
 
 #[derive(Default)]
-#[expect(clippy::type_complexity)]
+#[expect(clippy::type_complexity, reason = "the tuple is only stored and indexed here")]
 struct Databases(
     HashMap<(&'static str, MbtTypeCli), (Vec<SqliteEntry>, Mbtiles, Option<String>, Mutex<SqliteConnection>)>,
 );
@@ -206,16 +206,16 @@ impl Databases {
         self.0.insert((name, typ), (dump, mbtiles, hash, Mutex::new(conn)));
     }
     fn dump(&self, name: &'static str, typ: MbtTypeCli) -> &Vec<SqliteEntry> {
-        &self.0.get(&(name, typ)).unwrap().0
+        &self.0[&(name, typ)].0
     }
     fn mbtiles(&self, name: &'static str, typ: MbtTypeCli) -> &Mbtiles {
-        &self.0.get(&(name, typ)).unwrap().1
+        &self.0[&(name, typ)].1
     }
     fn path(&self, name: &'static str, typ: MbtTypeCli) -> PathBuf {
         path(self.mbtiles(name, typ))
     }
     fn hash(&self, name: &'static str, typ: MbtTypeCli) -> &str {
-        self.0.get(&(name, typ)).unwrap().2.as_deref().unwrap()
+        self.0[&(name, typ)].2.as_deref().unwrap()
     }
 }
 
@@ -331,6 +331,7 @@ fn databases() -> Databases {
                         assert_dump!(&dmp, "{typ}__{pt}");
                         let hash = bd_mbt.open_and_validate(Off, Verify).await.unwrap();
                         match patch_type {
+                            #[expect(clippy::unreachable, reason = "the loop only runs diff patch types")]
                             PatchTypeCli::Whole => {
                                 unreachable!()
                             }
@@ -1168,7 +1169,7 @@ async fn dump(conn: &mut SqliteConnection) -> MbtResult<Vec<SqliteEntry>> {
     Ok(result)
 }
 
-#[expect(dead_code)]
+#[expect(dead_code, reason = "kept for saving a fixture while debugging")]
 async fn save_to_file(source_mbt: &Mbtiles, path_mbt: &str) {
     copy!(
         path(source_mbt),

@@ -229,7 +229,7 @@ impl Subprocess {
     /// `--route-prefix` (as an argument or through a config file) moves the
     /// endpoints around.
     async fn wait_ready(&mut self, client: &Client) -> Result<String, StartError> {
-        let announced = Regex::new(r"Martin server is now active.*server.url=http://([^/]+)/").expect("valid regex");
+        let announced = Regex::new("Martin server is now active.*server.url=http://([^/]+)/").expect("valid regex");
         let deadline = Instant::now() + ready_timeout();
         let addr = loop {
             let announced = self
@@ -534,12 +534,10 @@ async fn terminate(child: &mut Child) {
 /// Send martin `SIGTERM`.
 #[cfg(unix)]
 fn ask_to_stop(child: &Child) -> bool {
-    if let Some(pid) = child.id().and_then(|pid| i32::try_from(pid).ok()) {
-        // SAFETY: sending SIGTERM to the child we spawned; errors (e.g. the
-        // process already exited) are handled by the caller's wait.
-        unsafe {
-            libc::kill(pid, libc::SIGTERM);
-        }
+    use rustix::process::{Pid, Signal, kill_process};
+    if let Some(pid) = child.id().and_then(|pid| Pid::from_raw(pid.try_into().ok()?)) {
+        // Errors (e.g. the process already exited) are handled by the caller's wait.
+        let _ = kill_process(pid, Signal::TERM);
     }
     true
 }
@@ -549,10 +547,13 @@ fn ask_to_stop(child: &Child) -> bool {
 #[cfg(windows)]
 fn ask_to_stop(child: &Child) -> bool {
     use windows_sys::Win32::System::Console::{CTRL_BREAK_EVENT, GenerateConsoleCtrlEvent};
-    child.id().is_some_and(|pid| {
-        // SAFETY: no pointers are passed; martin's pid is its process group id.
-        unsafe { GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, pid) != 0 }
-    })
+    let Some(pid) = child.id() else {
+        return false;
+    };
+    #[expect(unsafe_code, reason = "windows-sys has no safe wrapper")]
+    // SAFETY: no pointers are passed; martin's pid is its process group id.
+    let sent = unsafe { GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, pid) };
+    sent != 0
 }
 
 /// Decode `MapLibre` tile bytes into their layers, wherever the bytes came from.

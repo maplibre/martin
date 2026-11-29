@@ -1,5 +1,5 @@
 //! What `Plan::new` accepts and rejects, which columns it scans, and what each layer makes of a feature.
-#![expect(clippy::unwrap_used)]
+#![expect(clippy::unwrap_used, reason = "tests fail by panicking")]
 
 use std::num::NonZeroU32;
 

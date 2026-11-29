@@ -71,7 +71,7 @@ export function PopoverMenu({
   return createPortal(
     <div
       aria-label={label}
-      className="fixed z-50 w-36 -translate-x-full rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+      className="bg-popover text-popover-foreground fixed z-50 w-36 -translate-x-full rounded-md border p-1 shadow-md"
       onKeyDown={(e) => {
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
           e.preventDefault();
@@ -85,7 +85,7 @@ export function PopoverMenu({
       {items.map((item) => (
         <button
           className={cn(
-            'flex h-7 w-full items-center gap-2 rounded-sm px-2 text-left text-xs hover:bg-muted focus-visible:bg-muted focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40',
+            'hover:bg-muted focus-visible:bg-muted flex h-7 w-full items-center gap-2 rounded-sm px-2 text-left text-xs focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40',
             item.destructive && 'text-destructive',
           )}
           disabled={item.disabled}

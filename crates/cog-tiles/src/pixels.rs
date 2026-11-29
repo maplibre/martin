@@ -40,9 +40,13 @@ impl TilePixels {
             data
         } else {
             let mut buf = vec![0; tile_px * tile_px * bands];
-            for (row, src) in data.chunks_exact(width * bands).enumerate() {
-                let start = row * tile_px * bands;
-                buf[start..start + src.len()].copy_from_slice(src);
+            for (dst, src) in buf
+                .chunks_exact_mut(tile_px * bands)
+                .zip(data.chunks_exact(width * bands))
+            {
+                if let Some(dst) = dst.get_mut(..src.len()) {
+                    dst.copy_from_slice(src);
+                }
             }
             buf
         };
@@ -132,11 +136,11 @@ impl PixelWindow {
         }
         let res = resolution(zoom, tile_size);
         let world = (1_u64 << zoom) * u64::from(tile_size);
-        // Both are clamped to 0..=world, which is at most 2^39 and exact in f64.
         #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,
-            clippy::cast_precision_loss
+            clippy::cast_precision_loss,
+            reason = "clamped to 0..=world, at most 2^39 and exact in f64"
         )]
         let to_pixel = |meters: f64, round: fn(f64) -> f64| {
             let pixel = meters / res;
@@ -251,8 +255,10 @@ impl PixelWindow {
         if left >= right || top >= bottom {
             return;
         }
-        // Every offset below is within one tile or the window, both at most u32::MAX pixels.
-        #[expect(clippy::cast_possible_truncation)]
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "offsets stay within one tile or the window, both at most u32::MAX pixels"
+        )]
         let offset = |v: u64| v as usize;
         let span = offset(right - left) * bands;
         let tile_px = self.tile_size as usize;

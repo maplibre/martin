@@ -63,7 +63,7 @@ async fn an_elevation_source_is_served_as_traced_contours() {
     assert_eq!(response.status(), 200);
     insta::with_settings!({filters => vec![
         (r"(?m)^content-length: \d+$", "content-length: [LENGTH]"),
-        (r"(?m)^etag: .*$", "etag: [ETAG]"),
+        ("(?m)^etag: .*$", "etag: [ETAG]"),
     ]}, {
         insta::assert_snapshot!(response.headers_snapshot(), @"
         content-encoding: gzip

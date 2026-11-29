@@ -24,7 +24,7 @@ export function SegmentedControl<T extends string>({
 }: SegmentedControlProps<T>) {
   return (
     <fieldset
-      className={cn('m-0 inline-flex min-w-0 max-w-full gap-1 rounded-lg bg-muted p-1', className)}
+      className={cn('bg-muted m-0 inline-flex max-w-full min-w-0 gap-1 rounded-lg p-1', className)}
     >
       <legend className="sr-only">{label}</legend>
       {options.map((option) => {
@@ -33,7 +33,7 @@ export function SegmentedControl<T extends string>({
           <button
             aria-pressed={active}
             className={cn(
-              'inline-flex h-10 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors sm:h-8',
+              'inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors sm:h-8',
               active
                 ? 'bg-card text-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground',

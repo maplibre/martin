@@ -37,6 +37,7 @@ export function ColorField({ value, onChange, isDefault, compact }: ColorFieldPr
   const percent = Math.round(value.rgb[3] * 100);
   const palette = useStylePalette();
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   const pickerOpen = anchor !== null;
   const swatchRef = useRef<HTMLButtonElement>(null);
   const nativeRef = useRef<HTMLInputElement>(null);
@@ -62,15 +63,18 @@ export function ColorField({ value, onChange, isDefault, compact }: ColorFieldPr
         className={cn(
           'relative size-6 shrink-0 cursor-pointer overflow-hidden rounded-md',
           CHECKERBOARD,
-          'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent',
+          'focus-visible:ring-editor-accent focus-visible:ring-1 focus-visible:outline-none',
         )}
-        onClick={(e) => setAnchor(pickerOpen ? null : e.currentTarget.getBoundingClientRect())}
+        onClick={(e) => {
+          setTrigger(e.currentTarget);
+          setAnchor(pickerOpen ? null : e.currentTarget.getBoundingClientRect());
+        }}
         ref={swatchRef}
         title="Choose from this style's colors"
         type="button"
       >
         <span className="absolute inset-0" style={{ backgroundColor: toCss(value) }} />
-        <span className="absolute inset-0 rounded-md ring-1 ring-inset ring-border" />
+        <span className="ring-border absolute inset-0 rounded-md ring-1 ring-inset" />
       </button>
       <input
         aria-hidden="true"
@@ -100,7 +104,7 @@ export function ColorField({ value, onChange, isDefault, compact }: ColorFieldPr
                 setAnchor(null);
                 swatchRef.current?.focus();
               }}
-              trigger={swatchRef.current}
+              trigger={trigger}
             />,
             document.body,
           )
@@ -151,7 +155,7 @@ export function ColorField({ value, onChange, isDefault, compact }: ColorFieldPr
             type="number"
             value={alphaDraft ?? percent}
           />
-          <span className="pointer-events-none absolute inset-y-0 right-1.5 flex items-center text-[11px] text-muted-foreground">
+          <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-1.5 flex items-center text-[11px]">
             %
           </span>
         </div>
@@ -171,7 +175,7 @@ export function Swatch({ color, className }: { color: Color; className?: string 
       )}
     >
       <span className="absolute inset-0" style={{ backgroundColor: toCss(color) }} />
-      <span className="absolute inset-0 rounded-md ring-1 ring-inset ring-border" />
+      <span className="ring-border absolute inset-0 rounded-md ring-1 ring-inset" />
     </span>
   );
 }
@@ -235,30 +239,30 @@ function PalettePicker({
   return (
     <div
       aria-label="Colors in this style"
-      className="fixed z-[60] rounded-lg border bg-popover p-2 text-popover-foreground shadow-lg"
+      className="bg-popover text-popover-foreground fixed z-[60] rounded-lg border p-2 shadow-lg"
       ref={panel}
       role="dialog"
       style={{ left, top, width: PICKER_WIDTH }}
     >
       <div className="mb-1.5 flex items-baseline justify-between gap-2 px-0.5">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <span className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
           In this style
         </span>
-        <span className="min-w-0 truncate font-mono text-[11px] text-muted-foreground">
+        <span className="text-muted-foreground min-w-0 truncate font-mono text-[11px]">
           {hovered ? `${hovered.key} · ${hovered.uses}×` : `${colors.length} colors`}
         </span>
       </div>
       {sorted.length === 0 ? (
-        <p className="px-0.5 py-2 text-xs text-muted-foreground">No colors yet.</p>
+        <p className="text-muted-foreground px-0.5 py-2 text-xs">No colors yet.</p>
       ) : (
         <div className="grid max-h-48 grid-cols-10 gap-1 overflow-y-auto p-0.5">
           {sorted.map((p) => (
             <button
               aria-label={`${p.key}, used ${p.uses} times`}
               className={cn(
-                'relative aspect-square w-full overflow-hidden rounded-[5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-editor-accent',
+                'focus-visible:ring-editor-accent relative aspect-square w-full overflow-hidden rounded-[5px] focus-visible:ring-2 focus-visible:outline-none',
                 CHECKERBOARD,
-                p.key === current && 'ring-2 ring-editor-accent ring-offset-1 ring-offset-popover',
+                p.key === current && 'ring-editor-accent ring-offset-popover ring-2 ring-offset-1',
               )}
               key={p.key}
               onBlur={() => setHovered(null)}
@@ -270,17 +274,17 @@ function PalettePicker({
               type="button"
             >
               <span className="absolute inset-0" style={{ backgroundColor: toCss(p.color) }} />
-              <span className="absolute inset-0 rounded-[5px] ring-1 ring-inset ring-border" />
+              <span className="ring-border absolute inset-0 rounded-[5px] ring-1 ring-inset" />
             </button>
           ))}
         </div>
       )}
       <button
-        className="mt-2 flex h-7 w-full items-center gap-1.5 rounded-md border px-2 text-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+        className="hover:bg-muted focus-visible:ring-editor-accent mt-2 flex h-7 w-full items-center gap-1.5 rounded-md border px-2 text-xs focus-visible:ring-1 focus-visible:outline-none"
         onClick={onCustom}
         type="button"
       >
-        <Palette className="size-3.5 text-muted-foreground" />
+        <Palette className="text-muted-foreground size-3.5" />
         Custom color…
       </button>
     </div>

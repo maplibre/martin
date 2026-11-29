@@ -363,8 +363,10 @@ impl ObjectStoreConfig {
 
     /// Builds the store for `url`, sharing HTTP connection pools across sources.
     #[expect(clippy::wildcard_enum_match_arm, reason = "ObjectStoreScheme is non-exhaustive")]
-    // Only PMTiles and COG sources build stores; DuckDB uses just the settings.
-    #[cfg_attr(not(any(feature = "pmtiles", feature = "cog")), allow(dead_code))]
+    #[cfg_attr(
+        not(any(test, feature = "pmtiles", feature = "cog")),
+        expect(dead_code, reason = "only PMTiles, COG and tests build stores")
+    )]
     pub(crate) fn parse_url_opts(
         &self,
         url: &Url,
@@ -665,9 +667,8 @@ mod tests {
             ("secret_access_key", json!("shared-key")),
         ]);
         let mut own = ObjectStoreConfig::default();
-        let mut unrecognized = [("container_credentials_relative_uri", json!("/v2/credentials"))]
-            .into_iter()
-            .collect();
+        let mut unrecognized =
+            std::iter::once(("container_credentials_relative_uri", json!("/v2/credentials"))).collect();
 
         own.finalize_source(&mut unrecognized, "duckdb.sources", &shared).await;
 

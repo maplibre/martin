@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { fetchSpriteImage, fetchSpriteIndex, type SpriteMeta } from './SpriteCache';
 import SpriteCanvas from './SpriteCanvas';
 
-type SpritePreviewProps = {
+interface SpritePreviewProps {
   /**
    * Base URL for the sprite (without .json/.png or @2x).
    * Example: "https://example.com/sprite"
@@ -23,7 +23,7 @@ type SpritePreviewProps = {
    * Optional className for the container.
    */
   className?: string;
-};
+}
 
 type SpriteState =
   | { status: 'loading' }
@@ -73,7 +73,7 @@ export const SpritePreview: React.FC<SpritePreviewProps> = ({
       }
     }
 
-    load();
+    void load();
     return () => {
       cancelled = true;
     };
@@ -88,7 +88,7 @@ export const SpritePreview: React.FC<SpritePreviewProps> = ({
   // --- Main grid of sprites ---
   if (state.status === 'error') {
     return (
-      <div className={cn('p-4 text-center text-sm text-destructive', className)}>
+      <div className={cn('text-destructive p-4 text-center text-sm', className)}>
         <span>Error: {state.error}</span>
       </div>
     );
@@ -121,7 +121,7 @@ export const SpritePreview: React.FC<SpritePreviewProps> = ({
       {/* +N bubble */}
       {previewMode && spriteIds.length > PREVIEW_LIMIT && (
         <div
-          className="flex h-8 items-center justify-center text-sm font-semibold text-paper-foreground/70"
+          className="text-paper-foreground/70 flex h-8 items-center justify-center text-sm font-semibold"
           data-spritecnt={spriteIds.length}
         >
           +{spriteIds.length - PREVIEW_LIMIT + 1}

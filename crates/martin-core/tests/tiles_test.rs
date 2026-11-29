@@ -1,6 +1,6 @@
 #![cfg(feature = "_tiles")]
-#![expect(clippy::panic)]
-#![expect(clippy::unwrap_used)]
+#![expect(clippy::panic, reason = "tests fail by panicking")]
+#![expect(clippy::unwrap_used, reason = "tests fail by panicking")]
 
 use std::convert::Infallible;
 use std::time::Duration;

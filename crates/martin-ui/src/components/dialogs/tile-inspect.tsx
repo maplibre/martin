@@ -23,7 +23,7 @@ interface TileInspectDialogProps {
 
 function TileMapLoading() {
   return (
-    <div className="tile-grid flex h-72 w-full items-center justify-center text-muted-foreground">
+    <div className="tile-grid text-muted-foreground flex h-72 w-full items-center justify-center">
       <LoadingSpinner />
     </div>
   );
@@ -32,7 +32,7 @@ function TileMapLoading() {
 function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-1 gap-0.5 py-2 sm:grid-cols-[8rem_1fr] sm:gap-4">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dt className="text-muted-foreground text-sm">{label}</dt>
       <dd className="min-w-0 text-sm [overflow-wrap:anywhere]">{children}</dd>
     </div>
   );
@@ -47,7 +47,7 @@ export function TileInspectDialog({ name, source, onCloseAction }: TileInspectDi
       <DialogContent className="sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle className="text-lg">
-            <span className="block text-sm font-medium text-muted-foreground sm:inline sm:text-lg sm:font-semibold sm:text-foreground">
+            <span className="text-muted-foreground sm:text-foreground block text-sm font-medium sm:inline sm:text-lg sm:font-semibold">
               Inspect Tile Source:
             </span>{' '}
             <code className="font-mono text-base font-medium [overflow-wrap:anywhere] sm:text-lg">
@@ -60,16 +60,16 @@ export function TileInspectDialog({ name, source, onCloseAction }: TileInspectDi
         </DialogHeader>
         <section
           aria-label="Tile map"
-          className="shrink-0 overflow-hidden rounded-lg border bg-sunken"
+          className="bg-sunken shrink-0 overflow-hidden rounded-lg border"
         >
           <Suspense fallback={<TileMapLoading />}>
             <TileInspectDialogMap name={name} source={source} />
           </Suspense>
         </section>
         <div className="grid min-w-0 gap-4 md:grid-cols-2">
-          <section className="min-w-0 rounded-lg border bg-card p-4">
+          <section className="bg-card min-w-0 rounded-lg border p-4">
             <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold">
-              <Database aria-hidden="true" className="size-4 text-brand" />
+              <Database aria-hidden="true" className="text-brand size-4" />
               Source Information
             </h3>
             <dl className="divide-y">
@@ -94,9 +94,9 @@ export function TileInspectDialog({ name, source, onCloseAction }: TileInspectDi
             </dl>
           </section>
 
-          <section className="min-w-0 rounded-lg border bg-card p-4">
+          <section className="bg-card min-w-0 rounded-lg border p-4">
             <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold">
-              <ExternalLink aria-hidden="true" className="size-4 text-brand" />
+              <ExternalLink aria-hidden="true" className="text-brand size-4" />
               Tile URLs
             </h3>
             <div className="flex flex-col gap-4">

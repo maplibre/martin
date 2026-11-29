@@ -52,6 +52,7 @@ export function ExpressionEditor({ name, spec, value, onChange }: ExpressionEdit
     setText(canonical);
   }
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: resize the textarea whenever the text changes
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -72,8 +73,8 @@ export function ExpressionEditor({ name, spec, value, onChange }: ExpressionEdit
         aria-invalid={!valid}
         aria-label={`${name} expression`}
         className={cn(
-          'block w-full resize-none overflow-y-auto whitespace-pre-wrap break-all rounded-md border bg-background px-2 py-1.5 font-mono text-[11px] leading-4',
-          'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent',
+          'bg-background block w-full resize-none overflow-y-auto rounded-md border px-2 py-1.5 font-mono text-[11px] leading-4 break-all whitespace-pre-wrap',
+          'focus-visible:ring-editor-accent focus-visible:ring-1 focus-visible:outline-none',
           !valid && 'border-destructive',
         )}
         onBlur={commit}
@@ -93,14 +94,14 @@ export function ExpressionEditor({ name, spec, value, onChange }: ExpressionEdit
         value={text}
       />
       {errors.map((message) => (
-        <div className="break-words text-[11px] text-destructive" key={message}>
+        <div className="text-destructive text-[11px] wrap-break-word" key={message}>
           {message}
         </div>
       ))}
-      <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+      <div className="text-muted-foreground flex items-center justify-between text-[11px]">
         <span>Ctrl+Enter or blur applies, Esc reverts</span>
         <button
-          className="rounded-md border px-1.5 py-0.5 hover:bg-muted disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+          className="hover:bg-muted focus-visible:ring-editor-accent rounded-md border px-1.5 py-0.5 focus-visible:ring-1 focus-visible:outline-none disabled:opacity-50"
           disabled={!valid}
           onClick={() => setText(pretty(parsed))}
           type="button"

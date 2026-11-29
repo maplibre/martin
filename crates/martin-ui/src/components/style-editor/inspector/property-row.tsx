@@ -125,7 +125,7 @@ export function PropertyRow({
   const reset = isSet ? (
     <button
       aria-label={`Reset ${name}`}
-      className="flex size-5 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+      className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-editor-accent flex size-5 items-center justify-center rounded-md focus-visible:ring-1 focus-visible:outline-none"
       onClick={() => onSet(ref, undefined)}
       title="Reset to default"
       type="button"
@@ -207,15 +207,15 @@ export function PropertyRow({
             {menu}
             {reset}
           </div>
-          <div className="min-w-0 rounded-md border bg-background/50 p-2">
+          <div className="bg-background/50 min-w-0 rounded-md border p-2">
             {editor}
             {swatches.length > 0 && (
               <div className="mt-2 flex flex-wrap items-center gap-1">
-                <span className="text-[11px] text-muted-foreground">Colors</span>
+                <span className="text-muted-foreground text-[11px]">Colors</span>
                 {swatches.map((s) => (
                   <button
                     aria-label={`Open ${s.key} in palette`}
-                    className="size-4 rounded-sm border focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+                    className="focus-visible:ring-editor-accent size-4 rounded-sm border focus-visible:ring-1 focus-visible:outline-none"
                     key={`${s.path.join('.')}-${s.key}`}
                     onClick={() => onSelectColor(s.key)}
                     style={{ background: s.key }}
@@ -229,7 +229,7 @@ export function PropertyRow({
         </div>
       )}
       {errors.map((e) => (
-        <p className="mt-0.5 break-words text-[11px] text-destructive" key={e}>
+        <p className="text-destructive mt-0.5 text-[11px] wrap-break-word" key={e}>
           {e}
         </p>
       ))}

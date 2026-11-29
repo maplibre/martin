@@ -157,8 +157,8 @@ impl RunReader {
         match run.records {
             RunRecords::File { file, start, records } => {
                 let map = file.map()?;
-                let start = usize::try_from(start).expect("a mapped file fits in memory");
-                let bytes = usize::try_from(run.bytes).expect("a mapped file fits in memory");
+                let start = usize::try_from(start).map_err(io::Error::other)?;
+                let bytes = usize::try_from(run.bytes).map_err(io::Error::other)?;
                 let mut reader = Self::File {
                     map,
                     unread: start..start + bytes,

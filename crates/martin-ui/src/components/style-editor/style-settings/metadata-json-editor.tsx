@@ -65,7 +65,7 @@ export function MetadataJsonEditor({ label, value, onCommit, hint }: MetadataJso
         aria-invalid={!parsed.ok}
         aria-label={label}
         className={cn(
-          'w-full resize-none rounded-md border bg-background p-2 font-mono text-[11px] leading-snug placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent',
+          'bg-background placeholder:text-muted-foreground/60 focus-visible:ring-editor-accent w-full resize-none rounded-md border p-2 font-mono text-[11px] leading-snug focus-visible:ring-1 focus-visible:outline-none',
           !parsed.ok && 'border-destructive',
         )}
         onBlur={commit}
@@ -84,7 +84,7 @@ export function MetadataJsonEditor({ label, value, onCommit, hint }: MetadataJso
       {parsed.ok ? (
         <Hint>{hint}</Hint>
       ) : (
-        <p className="break-words text-[11px] text-destructive" role="alert">
+        <p className="text-destructive text-[11px] wrap-break-word" role="alert">
           {parsed.error}
         </p>
       )}

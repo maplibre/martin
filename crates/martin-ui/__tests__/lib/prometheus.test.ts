@@ -29,7 +29,7 @@ describe('parsePrometheusMetrics', () => {
     expect(sum['/font/{fontstack}/{start}-{end}']).toBe(3.2);
     expect(count['/font/{fontstack}/{start}-{end}']).toBe(8);
 
-    expect(sum['/style/{style_id}']).toBe(7.0);
+    expect(sum['/style/{style_id}']).toBe(7);
     expect(count['/style/{style_id}']).toBe(14);
   });
 
@@ -181,9 +181,9 @@ describe('parsePrometheusMetrics', () => {
       expect(histogram[tileEndpoint]).toHaveLength(11); // All buckets except +Inf
 
       const expectedCounts = [1, 2, 4, 5, 5, 10, 15, 15, 20, 20, 20];
-      expect(histogram[tileEndpoint].map((bucket) => bucket.count)).toEqual(expectedCounts);
+      expect(histogram[tileEndpoint].map((bucket) => bucket.count)).toStrictEqual(expectedCounts);
       const expectedLe = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];
-      expect(histogram[tileEndpoint].map((bucket) => bucket.le)).toEqual(expectedLe);
+      expect(histogram[tileEndpoint].map((bucket) => bucket.le)).toStrictEqual(expectedLe);
     });
 
     it('handles multiple endpoints with histograms', () => {
@@ -264,9 +264,9 @@ describe('parsePrometheusMetrics', () => {
       const expectedCounts = [
         23004, 23045, 23228, 23410, 23637, 23722, 23735, 23746, 23747, 23747, 23747,
       ];
-      expect(histogram[tileEndpoint].map((hist) => hist.count)).toEqual(expectedCounts);
+      expect(histogram[tileEndpoint].map((hist) => hist.count)).toStrictEqual(expectedCounts);
       const expectedLe = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];
-      expect(histogram[tileEndpoint].map((hist) => hist.le)).toEqual(expectedLe);
+      expect(histogram[tileEndpoint].map((hist) => hist.le)).toStrictEqual(expectedLe);
     });
 
     describe('parseCompletePrometheusMetrics', () => {
@@ -278,7 +278,7 @@ describe('parsePrometheusMetrics', () => {
         expect(result.count['/{source_ids}/{z}/{x}/{y}']).toBe(23747);
 
         // Check histogram is parsed
-        expect(result.histograms).toEqual(parsePrometheusHistogram(sampleMetrics));
+        expect(result.histograms).toStrictEqual(parsePrometheusHistogram(sampleMetrics));
       });
     });
 
@@ -308,9 +308,9 @@ describe('parsePrometheusMetrics', () => {
         expect(result.sprites).toHaveLength(3);
 
         // Buckets should be aggregated: 100+50=150, 150+80=230, 180+120=300
-        expect(result.sprites[0]).toEqual({ count: 150, le: 0.005 });
-        expect(result.sprites[1]).toEqual({ count: 230, le: 0.01 });
-        expect(result.sprites[2]).toEqual({ count: 300, le: 0.025 });
+        expect(result.sprites[0]).toStrictEqual({ count: 150, le: 0.005 });
+        expect(result.sprites[1]).toStrictEqual({ count: 230, le: 0.01 });
+        expect(result.sprites[2]).toStrictEqual({ count: 300, le: 0.025 });
 
         // Tiles group should exist but be empty since no histogram data
         expect(result.tiles).toBeDefined();
@@ -340,10 +340,10 @@ describe('parsePrometheusMetrics', () => {
         expect(result.sprites).toHaveLength(4);
 
         // Check simple aggregation - only combines buckets with same le values
-        expect(result.sprites[0]).toEqual({ count: 100, le: 0.005 }); // Only from json
-        expect(result.sprites[1]).toEqual({ count: 50, le: 0.01 }); // Only from png
-        expect(result.sprites[2]).toEqual({ count: 150, le: 0.025 }); // Only from json
-        expect(result.sprites[3]).toEqual({ count: 80, le: 0.05 }); // Only from png
+        expect(result.sprites[0]).toStrictEqual({ count: 100, le: 0.005 }); // Only from json
+        expect(result.sprites[1]).toStrictEqual({ count: 50, le: 0.01 }); // Only from png
+        expect(result.sprites[2]).toStrictEqual({ count: 150, le: 0.025 }); // Only from json
+        expect(result.sprites[3]).toStrictEqual({ count: 80, le: 0.05 }); // Only from png
       });
 
       it('handles single endpoint in group', () => {
@@ -362,8 +362,8 @@ describe('parsePrometheusMetrics', () => {
 
         expect(result.tiles).toBeDefined();
         expect(result.tiles).toHaveLength(2);
-        expect(result.tiles[0]).toEqual({ count: 1000, le: 0.005 });
-        expect(result.tiles[1]).toEqual({ count: 1200, le: 0.01 });
+        expect(result.tiles[0]).toStrictEqual({ count: 1000, le: 0.005 });
+        expect(result.tiles[1]).toStrictEqual({ count: 1200, le: 0.01 });
       });
 
       it('returns empty result when no histogram data available', () => {
@@ -397,8 +397,8 @@ describe('parsePrometheusMetrics', () => {
         const result = aggregateHistogramGroups(histograms, endpointGroups);
 
         expect(result.tiles).toHaveLength(2);
-        expect(result.tiles[0]).toEqual({ count: 1000, le: 0.005 });
-        expect(result.tiles[1]).toEqual({ count: 1200, le: 0.01 });
+        expect(result.tiles[0]).toStrictEqual({ count: 1000, le: 0.005 });
+        expect(result.tiles[1]).toStrictEqual({ count: 1200, le: 0.01 });
       });
 
       it('handles partial histogram data (some endpoints missing)', () => {
@@ -415,7 +415,7 @@ describe('parsePrometheusMetrics', () => {
 
         expect(result.sprites).toBeDefined();
         expect(result.sprites).toHaveLength(1);
-        expect(result.sprites[0]).toEqual({ count: 100, le: 0.01 });
+        expect(result.sprites[0]).toStrictEqual({ count: 100, le: 0.01 });
       });
     });
   });
@@ -462,24 +462,24 @@ describe('parsePrometheusMetrics', () => {
       expect(spritesHist).toHaveLength(3);
 
       // le=0.005: 100 + 50 = 150
-      expect(spritesHist[0]).toEqual({ count: 150, le: 0.005 });
+      expect(spritesHist[0]).toStrictEqual({ count: 150, le: 0.005 });
       // le=0.01: 150 + 80 = 230
-      expect(spritesHist[1]).toEqual({ count: 230, le: 0.01 });
+      expect(spritesHist[1]).toStrictEqual({ count: 230, le: 0.01 });
       // le=0.025: 180 + 120 = 300
-      expect(spritesHist[2]).toEqual({ count: 300, le: 0.025 });
+      expect(spritesHist[2]).toStrictEqual({ count: 300, le: 0.025 });
 
       // Test MiniHistogram visualization with aggregated data
       // This tests that bucket differences are calculated correctly:
       // Bucket diffs: 150-0=150, 230-150=80, 300-230=70
       // Max diff: 150, so heights: 150/150=100%, 80/150=53%, 70/150=47%
-      const bucketDifferences = [];
+      const bucketDifferences: number[] = [];
       for (let i = 0; i < spritesHist.length; i++) {
         const bucket = spritesHist[i];
         const prevCount = i > 0 ? spritesHist[i - 1].count : 0;
         bucketDifferences.push(bucket.count - prevCount);
       }
 
-      expect(bucketDifferences).toEqual([150, 80, 70]);
+      expect(bucketDifferences).toStrictEqual([150, 80, 70]);
       const maxDiff = Math.max(...bucketDifferences);
       expect(maxDiff).toBe(150);
 
@@ -504,8 +504,8 @@ describe('parseCacheMetrics', () => {
 
     const result = parseCacheMetrics(text);
 
-    expect(result.font).toEqual({ byZoom: [], hits: 5, misses: 5 });
-    expect(result.sprite).toEqual({ byZoom: [], hits: 9, misses: 1 });
+    expect(result.font).toStrictEqual({ byZoom: [], hits: 5, misses: 5 });
+    expect(result.sprite).toStrictEqual({ byZoom: [], hits: 9, misses: 1 });
     expect(hitRate(result.font)).toBe(0.5);
     expect(hitRate(result.sprite)).toBe(0.9);
   });
@@ -524,7 +524,7 @@ describe('parseCacheMetrics', () => {
 
     const result = parseCacheMetrics(text);
 
-    expect(result.tile).toEqual({
+    expect(result.tile).toStrictEqual({
       byZoom: [
         { hits: 50, misses: 0, zoom: 0 },
         { hits: 30, misses: 20, zoom: 5 },
@@ -534,7 +534,7 @@ describe('parseCacheMetrics', () => {
     });
     expect(hitRate(result.tile)).toBe(0.8);
     expect(hitRate(result.tile.byZoom[1])).toBe(0.6);
-    expect(result.pmtiles_directory).toEqual({
+    expect(result.pmtiles_directory).toStrictEqual({
       byZoom: [{ hits: 10, misses: 0, zoom: 0 }],
       hits: 10,
       misses: 0,
@@ -548,7 +548,7 @@ describe('parseCacheMetrics', () => {
     ].join('\n');
 
     const sprite = parseCacheMetrics(text).sprite;
-    expect(sprite).toEqual({ byZoom: [], hits: 0, misses: 0 });
+    expect(sprite).toStrictEqual({ byZoom: [], hits: 0, misses: 0 });
     expect(hitRate(sprite)).toBeNull();
   });
 
@@ -560,15 +560,15 @@ describe('parseCacheMetrics', () => {
     ].join('\n');
 
     const zooms = parseCacheMetrics(text).tile.byZoom.map((b) => b.zoom);
-    expect(zooms).toEqual([0, 2, 14]);
+    expect(zooms).toStrictEqual([0, 2, 14]);
   });
 
   it('omits caches that do not appear in the input', () => {
     const text = 'martin_tile_cache_requests_total{cache="tile",result="hit",zoom="3"} 1';
     const result = parseCacheMetrics(text);
-    expect(Object.keys(result)).toEqual(['tile']);
+    expect(Object.keys(result)).toStrictEqual(['tile']);
     expect(result.tile.hits).toBe(1);
-    expect(result.tile.byZoom).toEqual([{ hits: 1, misses: 0, zoom: 3 }]);
+    expect(result.tile.byZoom).toStrictEqual([{ hits: 1, misses: 0, zoom: 3 }]);
   });
 
   it('ignores unrelated metrics, malformed lines, and unknown result labels', () => {
@@ -587,7 +587,7 @@ describe('parseCacheMetrics', () => {
   });
 
   it('handles empty input', () => {
-    expect(parseCacheMetrics('')).toEqual({});
+    expect(parseCacheMetrics('')).toStrictEqual({});
   });
 
   it('sums duplicated label combinations (e.g. across workers)', () => {
@@ -596,6 +596,6 @@ describe('parseCacheMetrics', () => {
       'martin_cache_requests_total{cache="font",result="hit"} 6',
       'martin_cache_requests_total{cache="font",result="miss"} 10',
     ].join('\n');
-    expect(parseCacheMetrics(text).font).toEqual({ byZoom: [], hits: 10, misses: 10 });
+    expect(parseCacheMetrics(text).font).toStrictEqual({ byZoom: [], hits: 10, misses: 10 });
   });
 });

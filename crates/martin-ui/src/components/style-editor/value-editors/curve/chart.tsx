@@ -110,7 +110,7 @@ export function CurveChart({
     const prev = stops[i - 1]?.input;
     const next = stops[i + 1]?.input;
     const lo = prev !== undefined && isPosition(prev) ? prev + unitX : d.x0;
-    const hi = next !== undefined ? next - unitX : d.x1;
+    const hi = next === undefined ? d.x1 : next - unitX;
     if (isPosition(stops[i].input)) stops[i].input = Math.min(hi, Math.max(lo, snap(x, unitX)));
     stops[i].output = clampSpec(snap(y, unitY), spec);
     onChange({ ...value, stops }, drag.key);
@@ -133,7 +133,7 @@ export function CurveChart({
     <div className="flex flex-col gap-1">
       {/* biome-ignore lint/a11y/noSvgWithoutTitle: decorative chart; stops are edited in the table below */}
       <svg
-        className="block w-full touch-none select-none rounded-md border bg-background"
+        className="bg-background block w-full touch-none rounded-md border select-none"
         height={H}
         onPointerLeave={() => setHover(null)}
         onPointerMove={(e) => !drag && setHover(Math.min(d.x1, Math.max(d.x0, toData(e).x)))}
@@ -182,7 +182,7 @@ export function CurveChart({
             )}
           </g>
         ))}
-        <path className="fill-none stroke-foreground" d={path} strokeWidth={1.5} />
+        <path className="stroke-foreground fill-none" d={path} strokeWidth={1.5} />
         {crosshairs.map((c) => {
           const x = px(c.x);
           const y = py(c.y);
@@ -225,7 +225,7 @@ export function CurveChart({
         })}
         {value.stops.map((s, i) => (
           <circle
-            className={`cursor-grab stroke-editor-accent active:cursor-grabbing ${selected === i ? 'fill-editor-accent' : 'fill-background'}`}
+            className={`stroke-editor-accent cursor-grab active:cursor-grabbing ${selected === i ? 'fill-editor-accent' : 'fill-background'}`}
             cx={px(stopX(i))}
             cy={py(s.output as number)}
             // biome-ignore lint/suspicious/noArrayIndexKey: the key must survive the input changing mid-drag

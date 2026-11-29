@@ -1,6 +1,9 @@
 //! Benchmarks hillshading
 
-#![allow(clippy::cast_possible_truncation)]
+#![expect(
+    clippy::cast_possible_truncation,
+    reason = "synthetic pixels keep the low byte of a hash"
+)]
 
 use std::hint::black_box;
 

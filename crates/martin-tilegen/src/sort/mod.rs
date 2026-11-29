@@ -1,9 +1,13 @@
 //! The records between the phases: per-worker buffers spill sorted runs of `(SortKey, record)` pairs to
 //! temp files or memory, and a loser-tree merge streams all runs back in key order, grouped by tile.
 
+#[forbid(unsafe_code)]
 mod group;
+#[forbid(unsafe_code)]
 mod key;
+#[forbid(unsafe_code)]
 mod merge;
+#[forbid(unsafe_code)]
 pub(crate) mod record;
 mod run;
 
@@ -161,7 +165,12 @@ fn merge_group(config: &SortConfig, group: Vec<Run>, progress: &Progress) -> Til
 /// A new temp file starting with run `index`, spread over the configured directories.
 fn temp_file(config: &SortConfig, index: u32) -> TileGenResult<Arc<SpillFile>> {
     let dirs = &config.temp_dirs;
-    let file = tempfile::tempfile_in(&dirs[index as usize % dirs.len()])?;
+    let dir = dirs
+        .get((index as usize).checked_rem(dirs.len()).unwrap_or_default())
+        .ok_or(TileGenError::InvalidSortConfig(
+            "at least one temp directory is required",
+        ))?;
+    let file = tempfile::tempfile_in(dir)?;
     Ok(Arc::new(SpillFile::new(file)))
 }
 
@@ -294,7 +303,7 @@ pub(crate) mod tests {
 
     pub(crate) fn random_keys(n: usize, spread: u64) -> impl Iterator<Item = SortKey> {
         let mut state = 0x9e37_79b9_7f4a_7c15_u64;
-        (0..n).map(move |_| {
+        std::iter::repeat_with(move || {
             state = state
                 .wrapping_mul(6_364_136_223_846_793_005)
                 .wrapping_add(1_442_695_040_888_963_407);
@@ -302,6 +311,7 @@ pub(crate) mod tests {
             let layer = LayerId::new(u8::try_from(state >> 62).unwrap());
             SortKey::new(tile, layer, Seq::new(0, state & 0xff).unwrap())
         })
+        .take(n)
     }
 
     fn sorter(dir: &tempfile::TempDir, buffer_bytes: usize, max_fan_in: usize) -> Sorter {

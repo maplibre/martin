@@ -153,7 +153,7 @@ export function uniqueSourceId(style: StyleSpecification, base: string): string 
 export function parseVectorLayers(tileJson: unknown): SourceLayerInfo[] {
   const layers = (tileJson as { vector_layers?: unknown } | null)?.vector_layers;
   if (!Array.isArray(layers)) return [];
-  return layers.flatMap((l: { id?: unknown; fields?: unknown }): SourceLayerInfo[] =>
+  return layers.flatMap((l: { id?: unknown; fields?: unknown } | null): SourceLayerInfo[] =>
     typeof l?.id === 'string'
       ? [{ fields: (l.fields as Record<string, string> | undefined) ?? {}, id: l.id }]
       : [],

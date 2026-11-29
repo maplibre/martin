@@ -66,31 +66,23 @@ describe('useAsyncOperation', () => {
       useAsyncOperation<unknown>(mockAsyncFunction, { maxRetries: 3, onError }),
     );
 
-    let executePromise: Promise<unknown> | undefined;
+    let executePromise: Promise<unknown> = Promise.resolve();
     act(() => {
       executePromise = result.current.execute();
     });
 
-    // Properly handle the rejected promise to avoid unhandled rejection
-    if (executePromise) {
-      executePromise.catch(() => {
-        // Expected error, do nothing
-      });
-    }
+    executePromise.catch(() => undefined);
 
     await act(async () => {
       // Advance timers to simulate backoff delays
       await vi.advanceTimersByTimeAsync(601);
       await vi.advanceTimersByTimeAsync(1201);
-      // Wait for the promise to reject
-      if (executePromise) {
-        await expect(executePromise).rejects.toThrow('Failed');
-      }
+      await expect(executePromise).rejects.toThrow('Failed');
     });
 
     expect(result.current.isLoading).toBe(false);
     expect(result.current.data).toBeUndefined();
-    expect(result.current.error).toEqual(error);
+    expect(result.current.error).toStrictEqual(error);
     expect(mockAsyncFunction).toHaveBeenCalledTimes(3);
     expect(onError).toHaveBeenCalledTimes(3);
   });
@@ -108,7 +100,7 @@ describe('useAsyncOperation', () => {
       await vi.advanceTimersByTimeAsync(5000);
     });
 
-    expect(result.current.error).toEqual(new Error('down'));
+    expect(result.current.error).toStrictEqual(new Error('down'));
     expect(result.current.isLoading).toBe(false);
   });
 
@@ -160,7 +152,7 @@ describe('useAsyncOperation', () => {
     await act(async () => {
       try {
         await errorResult.current.execute();
-      } catch (_e) {
+      } catch {
         // Expected to throw
       }
     });

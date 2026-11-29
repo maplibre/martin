@@ -20,7 +20,7 @@ as XYZ tiles, or as a single static image at a chosen camera.
     We only ship it where we control the runtime environment.
     You get it by either:
 
-    - using the **`-full` Docker image** variant, tagged `:latest-full`, or the matching `-full` Linux-gnu release tarball, or
+    - using the **`-full` Docker image** variant, tagged `:latest-full`, or the matching `-full` release archive for Linux-gnu, macOS or Windows, or
     - building from source with the `rendering` feature enabled on Linux, macOS or Windows: `cargo install martin --features rendering`.
 
     The default Docker image, the default release binaries, and `cargo install martin` do **not** include rendering.
@@ -220,7 +220,7 @@ If that is read-only too, it logs a warning and Mesa compiles shaders again for 
 For a read-only container, mount a small `tmpfs` at `/tmp` (the cache stays under a few MB), or set `MESA_SHADER_CACHE_DIR` to a writable volume to keep the cache across restarts:
 
 ```bash
-docker run --read-only --tmpfs /tmp ... ghcr.io/maplibre/martin:2.0.0-beta.8-full
+docker run --read-only --tmpfs /tmp ... ghcr.io/maplibre/martin:2.0.0-beta.9-full
 ```
 
 Martin leaves `MESA_SHADER_CACHE_DIR` and `MESA_SHADER_CACHE_DISABLE` alone when they are set.

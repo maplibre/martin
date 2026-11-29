@@ -76,7 +76,7 @@ async fn a_normal_source_is_served_as_a_baked_hillshade() {
     assert_eq!(response.image_size(), (512, 512));
     insta::with_settings!({filters => vec![
         (r"(?m)^content-length: \d+$", "content-length: [LENGTH]"),
-        (r"(?m)^etag: .*$", "etag: [ETAG]"),
+        ("(?m)^etag: .*$", "etag: [ETAG]"),
     ]}, {
         insta::assert_snapshot!(response.headers_snapshot(), @"
         content-length: [LENGTH]

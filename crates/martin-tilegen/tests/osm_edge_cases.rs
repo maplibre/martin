@@ -1,4 +1,4 @@
-#![expect(clippy::unwrap_used, clippy::panic)]
+#![expect(clippy::unwrap_used, clippy::panic, reason = "tests fail by panicking")]
 #![expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
@@ -46,7 +46,7 @@ impl Pb {
     }
 
     fn bytes(&mut self, field: u32, b: &[u8]) -> &mut Self {
-        self.varint(u64::from(field << 3 | 2)).varint(b.len() as u64);
+        self.varint(u64::from((field << 3) | 2)).varint(b.len() as u64);
         self.0.extend_from_slice(b);
         self
     }
@@ -210,7 +210,7 @@ enum Store {
 }
 
 fn read(store: Store, optional_features: &[&str], opl: &str) -> Result<String, String> {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir().map_err(|error| error.to_string())?;
     let path = dir.path().join("test.osm.pbf");
     write_pbf(&path, optional_features, opl);
     let node_store = match store {
@@ -240,7 +240,7 @@ fn read(store: Store, optional_features: &[&str], opl: &str) -> Result<String, S
                 }
                 Ok(())
             })
-            .unwrap();
+            .map_err(|error| error.to_string())?;
     }
     Ok(out)
 }

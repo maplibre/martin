@@ -113,9 +113,15 @@ impl PostgresPool {
     ) -> PostgresResult<(String, Manager, PgTlsConnector)> {
         let (pg_cfg, ssl_mode) = parse_conn_str(connection_string)?;
 
-        let id = pg_cfg
-            .get_dbname()
-            .map_or_else(|| format!("{:?}", pg_cfg.get_hosts()[0]), str::to_owned);
+        let id = pg_cfg.get_dbname().map_or_else(
+            || {
+                pg_cfg
+                    .get_hosts()
+                    .first()
+                    .map_or_else(String::new, |host| format!("{host:?}"))
+            },
+            str::to_owned,
+        );
 
         let mgr_config = ManagerConfig {
             recycling_method: RecyclingMethod::Fast,
@@ -618,7 +624,7 @@ mod tests {
 
     #[tokio::test]
     async fn verify_ca_skips_hostname_check_but_verify_full_enforces_it() {
-        default_provider().install_default().ok();
+        let _ = default_provider().install_default();
 
         let certs = generate_tls_certs_with_mismatched_hostname();
         let node = start_postgres_with_tls(&certs).await;

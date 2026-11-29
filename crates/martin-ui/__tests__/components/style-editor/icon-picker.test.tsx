@@ -6,15 +6,17 @@ import { IconPicker } from '@/components/style-editor/value-editors/pickers/icon
 function stubSprite() {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (url: string) => {
-      if (url.endsWith('@2x.json')) return new Response('', { status: 404 });
-      return new Response(
-        JSON.stringify({
-          airport_11: { height: 17, pixelRatio: 1, width: 17, x: 0, y: 0 },
-          bank_11: { height: 17, pixelRatio: 1, sdf: true, width: 17, x: 34, y: 0 },
-          bus_11: { height: 17, pixelRatio: 1, width: 17, x: 17, y: 0 },
-        }),
-        { status: 200 },
+    vi.fn((url: string) => {
+      if (url.endsWith('@2x.json')) return Promise.resolve(new Response('', { status: 404 }));
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            airport_11: { height: 17, pixelRatio: 1, width: 17, x: 0, y: 0 },
+            bank_11: { height: 17, pixelRatio: 1, sdf: true, width: 17, x: 34, y: 0 },
+            bus_11: { height: 17, pixelRatio: 1, width: 17, x: 17, y: 0 },
+          }),
+          { status: 200 },
+        ),
       );
     }),
   );
@@ -46,7 +48,7 @@ describe('IconPicker', () => {
     expect(screen.getByText('1 icon')).toBeTruthy();
     fireEvent.click(screen.getByTitle('airport_11 · 17×17 px'));
 
-    expect(onChange.mock.calls).toEqual([['airport_11']]);
+    expect(onChange.mock.calls).toStrictEqual([['airport_11']]);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -60,7 +62,7 @@ describe('IconPicker', () => {
     fireEvent.change(screen.getByLabelText('Search icons'), { target: { value: '{class}_11' } });
     fireEvent.keyDown(screen.getByLabelText('Search icons'), { key: 'Enter' });
 
-    expect(onChange.mock.calls).toEqual([['{class}_11']]);
+    expect(onChange.mock.calls).toStrictEqual([['{class}_11']]);
   });
 
   it('picks the highlighted icon with the arrow keys and Enter', async () => {
@@ -74,7 +76,7 @@ describe('IconPicker', () => {
     fireEvent.keyDown(search, { key: 'ArrowRight' });
     fireEvent.keyDown(search, { key: 'Enter' });
 
-    expect(onChange.mock.calls).toEqual([['bank_11']]);
+    expect(onChange.mock.calls).toStrictEqual([['bank_11']]);
   });
 
   it('reports a sprite that fails to load', async () => {

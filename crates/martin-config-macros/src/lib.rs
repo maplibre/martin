@@ -1,9 +1,11 @@
 //! Derive macros for Martin's configuration types.
 
+#![forbid(unsafe_code)]
+
 use proc_macro::TokenStream;
 use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
-use syn::{Data, DeriveInput, Fields, GenericParam, Generics, Type, parse_macro_input};
+use syn::{Data, DeriveInput, Fields, GenericParam, Generics, Type, TypeParamBound, parse_macro_input};
 
 /// Derives an empty `ConfigurationLivecycleHooks` impl, so the type opts into the trait's default hooks
 #[proc_macro_derive(ConfigurationLivecycleHooks)]
@@ -42,7 +44,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
 
     let body = match &input.data {
         Data::Struct(data) => struct_body(&data.fields)?,
-        Data::Enum(data) => enum_body(data),
+        Data::Enum(data) => enum_body(data)?,
         Data::Union(_) => {
             return Err(syn::Error::new_spanned(
                 &input.ident,
@@ -60,7 +62,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
             use crate::config::file::{CollectUnrecognizedKeys, UnrecognizedKeys};
 
             #[automatically_derived]
-            #[allow(unused_variables)]
+            #[allow(unused_variables, reason = "types without fields never read path or out")]
             impl #impl_generics CollectUnrecognizedKeys for #ident #ty_generics #where_clause {
                 fn collect_unrecognized(&self, path: &str, out: &mut UnrecognizedKeys) {
                     #body
@@ -112,7 +114,7 @@ fn expand_deserialize_fields(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 "DeserializeFields requires every field to be an `Option`",
             ));
         }
-        let member = field.ident.as_ref().expect("named field has an ident");
+        let member = named_ident(field)?;
         let name = serde_field_name(field, member);
         let cfgs = field.attrs.iter().filter(|attr| attr.path().is_ident("cfg"));
         arms.push(quote! {
@@ -181,7 +183,12 @@ fn is_option(ty: &Type) -> bool {
 fn add_trait_bounds(mut generics: Generics) -> Generics {
     for param in &mut generics.params {
         if let GenericParam::Type(type_param) = param {
-            type_param.bounds.push(syn::parse_quote!(CollectUnrecognizedKeys));
+            let has_bound = type_param.bounds.iter().any(|bound| {
+                matches!(bound, TypeParamBound::Trait(trait_bound) if trait_bound.path.is_ident("CollectUnrecognizedKeys"))
+            });
+            if !has_bound {
+                type_param.bounds.push(syn::parse_quote!(CollectUnrecognizedKeys));
+            }
         }
     }
     generics
@@ -204,7 +211,7 @@ fn struct_body(fields: &Fields) -> syn::Result<TokenStream2> {
         if serde_flag_is_set(&field.attrs, "skip") {
             continue;
         }
-        let member = field.ident.as_ref().expect("named field has an ident");
+        let member = named_ident(field)?;
         if serde_flag_is_set(&field.attrs, "flatten") {
             stmts.push(quote! {
                 CollectUnrecognizedKeys::collect_unrecognized(&self.#member, path, out);
@@ -223,7 +230,7 @@ fn struct_body(fields: &Fields) -> syn::Result<TokenStream2> {
     Ok(quote! { #(#stmts)* })
 }
 
-fn enum_body(data: &syn::DataEnum) -> TokenStream2 {
+fn enum_body(data: &syn::DataEnum) -> syn::Result<TokenStream2> {
     let mut arms = Vec::new();
     for variant in &data.variants {
         let variant_ident = &variant.ident;
@@ -243,13 +250,8 @@ fn enum_body(data: &syn::DataEnum) -> TokenStream2 {
                 });
             }
             Fields::Named(fields) => {
-                let members: Vec<_> = fields
-                    .named
-                    .iter()
-                    .map(|f| f.ident.as_ref().expect("named field has an ident"))
-                    .collect();
-                let recurse = fields.named.iter().map(|f| {
-                    let member = f.ident.as_ref().expect("named field has an ident");
+                let members = fields.named.iter().map(named_ident).collect::<syn::Result<Vec<_>>>()?;
+                let recurse = members.iter().map(|member| {
                     let name = member.to_string();
                     quote! {
                         CollectUnrecognizedKeys::collect_unrecognized(
@@ -265,7 +267,15 @@ fn enum_body(data: &syn::DataEnum) -> TokenStream2 {
             }
         }
     }
-    quote! { match self { #(#arms)* } }
+    Ok(quote! { match self { #(#arms)* } })
+}
+
+/// Returns the ident of a named field.
+fn named_ident(field: &syn::Field) -> syn::Result<&syn::Ident> {
+    field
+        .ident
+        .as_ref()
+        .ok_or_else(|| syn::Error::new_spanned(field, "expected a named field"))
 }
 
 /// Returns `true` if any `#[serde(...)]` attribute contains the bare flag `name`.

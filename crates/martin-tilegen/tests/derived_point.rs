@@ -355,7 +355,10 @@ fn a_centroid_if_convex_counts_a_dent_below_a_thousandth_of_a_turn_as_convex() {
 }
 
 #[test]
-#[expect(clippy::too_many_lines)]
+#[expect(
+    clippy::too_many_lines,
+    reason = "one test builds all four polygon shapes and checks each"
+)]
 fn a_centroid_if_convex_of_a_concave_holed_or_multi_polygon_is_a_point_on_its_surface() {
     let square = |w: f64, s: f64, e: f64, n: f64| {
         LineString::from(vec![
@@ -737,7 +740,10 @@ fn a_centroid_of_a_line_weighs_each_segment_by_its_length() {
 }
 
 #[test]
-#[expect(clippy::too_many_lines)]
+#[expect(
+    clippy::too_many_lines,
+    reason = "one test mixes every geometry type in a single batch"
+)]
 fn a_derived_point_layer_takes_only_the_features_of_its_geometry_type() {
     let mut batches = vec![FeatureBatch {
         table: 0,

@@ -29,10 +29,8 @@ const NOTE_INDENT: &str = "    ";
 const WITH: &str = " with ";
 /// What the pretty format puts between the message of an event and its fields.
 const FIELD_SEPARATOR: &str = ", ";
-#[cfg(not(test))]
-const VERSION: &str = env!("CARGO_PKG_VERSION");
-#[cfg(test)]
-const VERSION: &str = "0.0.0";
+/// The version in the header, pinned in tests so snapshots survive releases.
+const VERSION: &str = if cfg!(test) { "0.0.0" } else { env!("CARGO_PKG_VERSION") };
 
 /// Draws `view` onto the whole frame.
 pub fn frame(frame: &mut Frame, view: &Snapshot, log_view: LogView) {
@@ -149,8 +147,11 @@ fn log_pane(view: &Snapshot, area: Rect, log_view: LogView) -> Paragraph<'_> {
     let scroll = log_view.scroll.min(view.log.len().saturating_sub(shown));
     let end = view.log.len() - scroll;
     let start = end.saturating_sub(shown);
-    let lines: Vec<Line<'_>> = view.log[start..end]
-        .iter()
+    let lines: Vec<Line<'_>> = view
+        .log
+        .get(start..end)
+        .into_iter()
+        .flatten()
         .map(|line| log_line(line, view.log_format))
         .collect();
     let mut block = Block::bordered().title(<&str>::from(log_view.size));

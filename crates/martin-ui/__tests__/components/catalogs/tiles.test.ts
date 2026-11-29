@@ -14,7 +14,7 @@ describe('acquireThumbSlot', () => {
     const cancelledSlot = acquireThumbSlot(cancelled.signal);
     const nextSlot = acquireThumbSlot(new AbortController().signal);
     let nextGranted = false;
-    nextSlot.then(() => {
+    void nextSlot.then(() => {
       nextGranted = true;
     });
 

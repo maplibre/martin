@@ -259,7 +259,7 @@ describe('moveLayer', () => {
       version: 8,
     };
     moveLayer(style, 'c', 0);
-    expect(style.layers.map((l) => l.id)).toEqual(['c', 'a', 'b']);
+    expect(style.layers.map((l) => l.id)).toStrictEqual(['c', 'a', 'b']);
   });
 
   it('moves a layer to the end', () => {
@@ -273,7 +273,7 @@ describe('moveLayer', () => {
       version: 8,
     };
     moveLayer(style, 'a', 2);
-    expect(style.layers.map((l) => l.id)).toEqual(['b', 'c', 'a']);
+    expect(style.layers.map((l) => l.id)).toStrictEqual(['b', 'c', 'a']);
   });
 
   it('clamps an index past the end', () => {
@@ -286,7 +286,7 @@ describe('moveLayer', () => {
       version: 8,
     };
     moveLayer(style, 'a', 99);
-    expect(style.layers.map((l) => l.id)).toEqual(['b', 'a']);
+    expect(style.layers.map((l) => l.id)).toStrictEqual(['b', 'a']);
   });
 
   it('clamps a negative index', () => {
@@ -299,7 +299,7 @@ describe('moveLayer', () => {
       version: 8,
     };
     moveLayer(style, 'b', -5);
-    expect(style.layers.map((l) => l.id)).toEqual(['b', 'a']);
+    expect(style.layers.map((l) => l.id)).toStrictEqual(['b', 'a']);
   });
 
   it('ignores an unknown layer', () => {
@@ -312,7 +312,7 @@ describe('moveLayer', () => {
       version: 8,
     };
     moveLayer(style, 'zzz', 0);
-    expect(style.layers.map((l) => l.id)).toEqual(['a', 'b']);
+    expect(style.layers.map((l) => l.id)).toStrictEqual(['a', 'b']);
   });
 });
 
@@ -386,7 +386,7 @@ describe('duplicateLayer', () => {
       version: 8,
     };
     const ids = [duplicateLayer(style, 'a'), duplicateLayer(style, 'a')];
-    expect({ ids, order: style.layers.map((l) => l.id) }).toEqual({
+    expect({ ids, order: style.layers.map((l) => l.id) }).toStrictEqual({
       ids: ['a-copy', 'a-copy-2'],
       order: ['a', 'a-copy-2', 'a-copy'],
     });
@@ -413,7 +413,7 @@ describe('deleteLayer', () => {
       version: 8,
     };
     deleteLayer(style, 'a');
-    expect(style.layers).toEqual([{ id: 'b', type: 'background' }]);
+    expect(style.layers).toStrictEqual([{ id: 'b', type: 'background' }]);
   });
 });
 
@@ -425,7 +425,7 @@ describe('renameLayer', () => {
       version: 8,
     };
     const ok = renameLayer(style, 'a', 'z');
-    expect({ ids: style.layers.map((l) => l.id), ok }).toEqual({ ids: ['z'], ok: true });
+    expect({ ids: style.layers.map((l) => l.id), ok }).toStrictEqual({ ids: ['z'], ok: true });
   });
 
   it('refuses an id that is taken', () => {
@@ -438,7 +438,10 @@ describe('renameLayer', () => {
       version: 8,
     };
     const ok = renameLayer(style, 'a', 'b');
-    expect({ ids: style.layers.map((l) => l.id), ok }).toEqual({ ids: ['a', 'b'], ok: false });
+    expect({ ids: style.layers.map((l) => l.id), ok }).toStrictEqual({
+      ids: ['a', 'b'],
+      ok: false,
+    });
   });
 
   it('refuses an empty id', () => {
@@ -448,7 +451,7 @@ describe('renameLayer', () => {
       version: 8,
     };
     const ok = renameLayer(style, 'a', '');
-    expect({ ids: style.layers.map((l) => l.id), ok }).toEqual({ ids: ['a'], ok: false });
+    expect({ ids: style.layers.map((l) => l.id), ok }).toStrictEqual({ ids: ['a'], ok: false });
   });
 
   it('refuses an unknown layer', () => {

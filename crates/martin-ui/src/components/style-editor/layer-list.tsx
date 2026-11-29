@@ -147,7 +147,7 @@ function Swatches({ colors }: { colors: string[] }) {
     >
       {colors.map((css, i) => (
         <span
-          className="-ml-1 size-2.5 overflow-hidden rounded-full border border-foreground/25 bg-[length:4px_4px] bg-[conic-gradient(var(--muted)_25%,var(--background)_0_50%,var(--muted)_0_75%,var(--background)_0)] first:ml-0"
+          className="border-foreground/25 -ml-1 size-2.5 overflow-hidden rounded-full border bg-[length:4px_4px] bg-[conic-gradient(var(--muted)_25%,var(--background)_0_50%,var(--muted)_0_75%,var(--background)_0)] first:ml-0"
           key={css}
           style={{ zIndex: colors.length - i }}
         >
@@ -222,11 +222,11 @@ function Row({
       }}
       role="option"
     >
-      {selected ? <span className="absolute inset-y-0 left-0 w-0.5 bg-editor-accent" /> : null}
+      {selected ? <span className="bg-editor-accent absolute inset-y-0 left-0 w-0.5" /> : null}
       {drop ? (
         <span
           className={cn(
-            'pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-editor-accent',
+            'bg-editor-accent pointer-events-none absolute inset-x-0 z-10 h-0.5',
             drop === 'above' ? 'top-0' : 'bottom-0',
           )}
         />
@@ -235,7 +235,7 @@ function Row({
         <Swatches colors={colors} />
       </span>
       {indented ? <span aria-hidden="true" className="w-2 shrink-0" /> : null}
-      <Icon className="size-3.5 shrink-0 text-muted-foreground" />
+      <Icon className="text-muted-foreground size-3.5 shrink-0" />
       <span
         className={cn('min-w-0 flex-1 truncate font-mono', hidden && 'opacity-60')}
         title={layer.id}
@@ -243,21 +243,21 @@ function Row({
         {layer.id}
       </span>
       {highlight ? (
-        <span className="size-1.5 shrink-0 rounded-full bg-editor-accent" title={highlight} />
+        <span className="bg-editor-accent size-1.5 shrink-0 rounded-full" title={highlight} />
       ) : null}
       {hidden ? (
         <EyeOff
           aria-label="Hidden"
           className={cn(
-            'size-3.5 shrink-0 text-muted-foreground',
-            menuOpen ? 'hidden' : 'group-hover:hidden group-focus-within:hidden',
+            'text-muted-foreground size-3.5 shrink-0',
+            menuOpen ? 'hidden' : 'group-focus-within:hidden group-hover:hidden',
           )}
         />
       ) : null}
       <span
         className={cn(
           'shrink-0 items-center',
-          menuOpen ? 'flex' : 'hidden group-hover:flex group-focus-within:flex',
+          menuOpen ? 'flex' : 'hidden group-focus-within:flex group-hover:flex',
         )}
       >
         <button
@@ -286,7 +286,7 @@ function Row({
         </button>
       </span>
       <span
-        className="w-12 shrink-0 whitespace-nowrap text-right text-[10px] tabular-nums text-muted-foreground/70"
+        className="text-muted-foreground/70 w-12 shrink-0 text-right text-[10px] whitespace-nowrap tabular-nums"
         title={range ? `Drawn at zoom ${range.slice(1)}` : undefined}
       >
         {range}
@@ -318,7 +318,7 @@ function RunHeader({
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: mouse-only drop target
     <div
-      className="group relative flex h-7 items-center gap-1 pr-1.5 pl-2.5 text-xs hover:bg-muted"
+      className="group hover:bg-muted relative flex h-7 items-center gap-1 pr-1.5 pl-2.5 text-xs"
       onDragOver={(e) => {
         e.preventDefault();
         onDragOver(first, 'above');
@@ -329,25 +329,25 @@ function RunHeader({
       }}
     >
       {drop ? (
-        <span className="pointer-events-none absolute inset-x-0 top-0 z-10 h-0.5 bg-editor-accent" />
+        <span className="bg-editor-accent pointer-events-none absolute inset-x-0 top-0 z-10 h-0.5" />
       ) : null}
       <button
         aria-expanded={open}
-        className="flex min-w-0 flex-1 items-center gap-1.5 rounded text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+        className="focus-visible:ring-editor-accent flex min-w-0 flex-1 items-center gap-1.5 rounded text-left focus-visible:ring-1 focus-visible:outline-none"
         onClick={onToggle}
         type="button"
       >
         <span className="flex w-6 shrink-0 items-center">
           {open ? (
-            <ChevronDown className="size-3.5 text-muted-foreground" />
+            <ChevronDown className="text-muted-foreground size-3.5" />
           ) : (
-            <ChevronRight className="size-3.5 text-muted-foreground" />
+            <ChevronRight className="text-muted-foreground size-3.5" />
           )}
         </span>
         <span className="min-w-0 truncate font-medium" title={name}>
           {name}
         </span>
-        <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+        <span className="text-muted-foreground shrink-0 text-[11px] tabular-nums">
           {run.layers.length}
         </span>
       </button>
@@ -390,7 +390,10 @@ export function LayerList({
   const [width, setWidth] = useState(loadWidth);
   const [resizing, setResizing] = useState(false);
   const widthRef = useRef(width);
-  widthRef.current = width;
+
+  useEffect(() => {
+    widthRef.current = width;
+  }, [width]);
 
   const swatches = new Map<string, string[]>();
   const seen = new Set<string>();
@@ -423,6 +426,7 @@ export function LayerList({
     );
     if (run) {
       const key = run.key;
+      // biome-ignore lint/nursery/useReactCompiler: expanding the selected layer's run follows both selection and layer changes
       setCollapsed((prev) => {
         if (!prev.has(key)) return prev;
         const next = new Set(prev);
@@ -525,7 +529,7 @@ export function LayerList({
   );
 
   return (
-    <aside className="relative flex shrink-0 flex-col border-r bg-card" style={{ width }}>
+    <aside className="bg-card relative flex shrink-0 flex-col border-r" style={{ width }}>
       {/* biome-ignore lint/a11y/useSemanticElements: a div separator is the pointer-only resize handle */}
       <div
         aria-label="Resize layer list"
@@ -544,18 +548,18 @@ export function LayerList({
       >
         <span
           className={cn(
-            'h-full w-px transition-colors group-hover/handle:bg-editor-accent',
+            'group-hover/handle:bg-editor-accent h-full w-px transition-colors',
             resizing && 'bg-editor-accent',
           )}
         />
       </div>
       <div className="flex flex-col gap-2 border-b p-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <h2 className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
             Layers
           </h2>
           <div className="flex items-center gap-1.5">
-            <span className="text-[11px] tabular-nums text-muted-foreground">
+            <span className="text-muted-foreground text-[11px] tabular-nums">
               {filtering ? `${shown.length} / ${style.layers.length}` : style.layers.length}
             </span>
             <button
@@ -570,10 +574,10 @@ export function LayerList({
           </div>
         </div>
         <div className="relative">
-          <Search className="pointer-events-none absolute top-2 left-2 size-3.5 text-muted-foreground" />
+          <Search className="text-muted-foreground pointer-events-none absolute top-2 left-2 size-3.5" />
           <input
             aria-label="Search layers"
-            className="h-7 w-full rounded-md border bg-background pr-2 pl-7 text-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+            className="bg-background placeholder:text-muted-foreground focus-visible:ring-editor-accent h-7 w-full rounded-md border pr-2 pl-7 text-xs focus-visible:ring-1 focus-visible:outline-none"
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search id, source layer, type"
             type="search"
@@ -583,7 +587,7 @@ export function LayerList({
       </div>
       <div
         aria-label="Layers"
-        className="min-h-0 flex-1 scroll-py-1 overflow-y-auto pb-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-editor-accent"
+        className="focus-visible:ring-editor-accent min-h-0 flex-1 scroll-py-1 overflow-y-auto pb-1 focus-visible:ring-1 focus-visible:outline-none focus-visible:ring-inset"
         onDragEnd={finishDrag}
         onKeyDown={onKeyDown}
         ref={listRef}
@@ -591,7 +595,7 @@ export function LayerList({
         tabIndex={0}
       >
         {runs.length === 0 ? (
-          <p className="px-3 py-6 text-center text-xs text-muted-foreground">
+          <p className="text-muted-foreground px-3 py-6 text-center text-xs">
             No layers match "{query}"
           </p>
         ) : null}

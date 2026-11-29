@@ -561,7 +561,7 @@ mod tests {
         }
     }
 
-    #[expect(clippy::too_many_lines)]
+    #[expect(clippy::too_many_lines, reason = "one test checks every metadata step in sequence")]
     #[tokio::test]
     async fn metadata_flat_with_hash() {
         let script = include_str!("../../../tests/fixtures/mbtiles/zoomed_world_cities.sql");

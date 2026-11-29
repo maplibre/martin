@@ -16,7 +16,7 @@ const TabsList = ({
 }) => (
   <TabsPrimitive.List
     className={cn(
-      'inline-flex h-11 items-center justify-center gap-1 rounded-lg bg-muted p-1 text-muted-foreground sm:h-10',
+      'bg-muted text-muted-foreground inline-flex h-11 items-center justify-center gap-1 rounded-lg p-1 sm:h-10',
       className,
     )}
     ref={ref}
@@ -34,7 +34,7 @@ const TabsTrigger = ({
 }) => (
   <TabsPrimitive.Trigger
     className={cn(
-      'inline-flex h-full min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-md px-3 text-sm font-medium sm:px-5 transition-colors cursor-pointer hover:text-foreground disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm',
+      'hover:text-foreground data-[state=active]:bg-card data-[state=active]:text-foreground inline-flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50 data-[state=active]:shadow-sm sm:px-5',
       className,
     )}
     ref={ref}

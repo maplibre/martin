@@ -394,22 +394,22 @@ pub fn buildings() -> Vec<FixturePolygon> {
         state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
         f64::from((state >> 33) as u32 % n)
     };
-    (0..2000)
-        .map(|_| {
-            let (cx, cy) = (next(4 * 4096), next(4 * 4096));
-            let (hw, hh) = (5.0 + next(40), 5.0 + next(40));
-            let angle = (next(601) - 300.0) / 1000.0;
-            let (sin, cos) = angle.sin_cos();
-            let corner = |dx: f64, dy: f64| Coord {
-                x: (cx + dx * cos - dy * sin).round() as i32,
-                y: (cy + dx * sin + dy * cos).round() as i32,
-            };
-            FixturePolygon {
-                exterior: vec![corner(-hw, -hh), corner(hw, -hh), corner(hw, hh), corner(-hw, hh)],
-                holes: vec![],
-            }
-        })
-        .collect()
+    std::iter::repeat_with(|| {
+        let (cx, cy) = (next(4 * 4096), next(4 * 4096));
+        let (hw, hh) = (5.0 + next(40), 5.0 + next(40));
+        let angle = (next(601) - 300.0) / 1000.0;
+        let (sin, cos) = angle.sin_cos();
+        let corner = |dx: f64, dy: f64| Coord {
+            x: (cx + dx * cos - dy * sin).round() as i32,
+            y: (cy + dx * sin + dy * cos).round() as i32,
+        };
+        FixturePolygon {
+            exterior: vec![corner(-hw, -hh), corner(hw, -hh), corner(hw, hh), corner(-hw, hh)],
+            holes: vec![],
+        }
+    })
+    .take(2000)
+    .collect()
 }
 
 /// Building footprints as OSM has them: 2000 closed rings (the first vertex repeated) of 4 to 8
@@ -424,37 +424,37 @@ pub fn footprints() -> Vec<FixturePolygon> {
         state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
         f64::from((state >> 33) as u32 % n)
     };
-    (0..2000)
-        .map(|_| {
-            let pick = next(100);
-            let n = match pick as u32 {
-                0..62 => 4,
-                62..71 => 5,
-                71..85 => 6,
-                85..91 => 7,
-                _ => 8,
-            };
-            let (cx, cy) = (next(4 * 4096), next(4 * 4096));
-            let r = 5.0 + next(40);
-            let turn = next(6283) / 1000.0;
-            let mut exterior: Vec<Coord<i32>> = (0..n)
-                .map(|i| {
-                    let a = turn + f64::from(i) * TAU / f64::from(n);
-                    let rr = r * (0.6 + next(41) / 100.0);
-                    Coord {
-                        x: (cx + rr * a.cos()).round() as i32,
-                        y: (cy + rr * a.sin()).round() as i32,
-                    }
-                })
-                .collect();
-            exterior.dedup();
-            exterior.push(exterior[0]);
-            FixturePolygon {
-                exterior,
-                holes: vec![],
-            }
-        })
-        .collect()
+    std::iter::repeat_with(|| {
+        let pick = next(100);
+        let n = match pick as u32 {
+            0..62 => 4,
+            62..71 => 5,
+            71..85 => 6,
+            85..91 => 7,
+            _ => 8,
+        };
+        let (cx, cy) = (next(4 * 4096), next(4 * 4096));
+        let r = 5.0 + next(40);
+        let turn = next(6283) / 1000.0;
+        let mut exterior: Vec<Coord<i32>> = (0..n)
+            .map(|i| {
+                let a = turn + f64::from(i) * TAU / f64::from(n);
+                let rr = r * (0.6 + next(41) / 100.0);
+                Coord {
+                    x: (cx + rr * a.cos()).round() as i32,
+                    y: (cy + rr * a.sin()).round() as i32,
+                }
+            })
+            .collect();
+        exterior.dedup();
+        exterior.push(exterior[0]);
+        FixturePolygon {
+            exterior,
+            holes: vec![],
+        }
+    })
+    .take(2000)
+    .collect()
 }
 
 /// A z14-like block of points on `4 × 4` tiles of extent 4096, from a fixed linear congruential
@@ -468,22 +468,22 @@ pub fn scattered_points(n: usize, edge_heavy: bool) -> Vec<Coord<i32>> {
         state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
         ((state >> 33) as u32 % n) as i32
     };
-    (0..n)
-        .map(|_| {
-            if edge_heavy {
-                let band = |v: &mut dyn FnMut(u32) -> i32| v(4) * 4096 + [v(64), 4095 - v(64)][v(2) as usize];
-                Coord {
-                    x: band(&mut next),
-                    y: band(&mut next),
-                }
-            } else {
-                Coord {
-                    x: next(4 * 4096),
-                    y: next(4 * 4096),
-                }
+    std::iter::repeat_with(|| {
+        if edge_heavy {
+            let band = |v: &mut dyn FnMut(u32) -> i32| v(4) * 4096 + [v(64), 4095 - v(64)][v(2) as usize];
+            Coord {
+                x: band(&mut next),
+                y: band(&mut next),
             }
-        })
-        .collect()
+        } else {
+            Coord {
+                x: next(4 * 4096),
+                y: next(4 * 4096),
+            }
+        }
+    })
+    .take(n)
+    .collect()
 }
 
 /// Tile side of the [`long_diagonal`] / [`diagonal_triangle`] scenes (a typical MVT extent).
@@ -493,9 +493,9 @@ pub const DIAGONAL_EXTENT: i32 = 4096;
 /// `tiles = 16384` a z14 world-spanning edge. Slightly off 45° and off the tile corners, so it
 /// crosses tile edges at varied positions and passes near (but not through) the corners.
 #[must_use]
-pub fn long_diagonal(tiles: i32) -> Vec<Coord<i32>> {
+pub fn long_diagonal(tiles: i32) -> [Coord<i32>; 2] {
     let span = tiles * DIAGONAL_EXTENT;
-    vec![
+    [
         Coord { x: 100, y: 300 },
         Coord {
             x: span - 200,
@@ -508,9 +508,7 @@ pub fn long_diagonal(tiles: i32) -> Vec<Coord<i32>> {
 /// its other two edges run along a tile row and column, and the half below the diagonal is filled.
 #[must_use]
 pub fn diagonal_triangle(tiles: i32) -> FixturePolygon {
-    let [a, c] = long_diagonal(tiles)[..] else {
-        unreachable!("a long diagonal has two vertices")
-    };
+    let [a, c] = long_diagonal(tiles);
     FixturePolygon {
         exterior: vec![a, Coord { x: c.x, y: a.y }, c],
         holes: Vec::new(),

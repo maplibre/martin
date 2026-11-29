@@ -37,21 +37,27 @@ pub enum SourceError {
 
 /// Coordinate system of a batch's geometry; projection to Web Mercator happens on render workers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[expect(missing_docs)]
 pub enum Crs {
+    /// Longitude and latitude in degrees, EPSG:4326.
     Wgs84,
+    /// Web Mercator meters, EPSG:3857.
     WebMercator,
 }
 
 /// The geometry of one feature.
 #[derive(Clone, Debug, PartialEq)]
-#[expect(missing_docs)]
 pub enum Geometry {
+    /// A single point.
     Point(Coord<f64>),
+    /// A single line string.
     Line(LineString<f64>),
+    /// A single polygon.
     Polygon(Polygon<f64>),
+    /// A multipoint.
     Points(Vec<Coord<f64>>),
+    /// A multilinestring.
     Lines(Vec<LineString<f64>>),
+    /// A multipolygon.
     Polygons(Vec<Polygon<f64>>),
     /// The ring of an area the source also reads as a polygon with the same id: layers of lines draw it, and layers
     /// of any geometry draw the polygon instead, as Planetiler reads a closed OSM way as both.
@@ -179,11 +185,12 @@ impl TryFrom<GeoGeometry<f64>> for Geometry {
 
 /// One feature as a source reads it.
 #[derive(Clone, Debug, PartialEq)]
-#[expect(missing_docs)]
 pub struct SourceFeature {
     /// The source id, which orders features by `id_order`; tiles drop a negative one, as `ST_AsMVT` does.
     pub id: Option<i64>,
+    /// The geometry, in its batch's coordinate system.
     pub geometry: Geometry,
+    /// The property values, each by its interned key.
     pub props: Vec<(KeyId, Prop<SourceStr>)>,
     /// The relations of its table's relation sets that it is a member of, by set, then relation id, then role.
     pub relations: Vec<Membership>,
@@ -204,13 +211,16 @@ pub struct Membership {
 
 /// Consecutive features of one partition and table: feature `i` is row `first_row + i`.
 #[derive(Clone, Debug)]
-#[expect(missing_docs)]
 pub struct FeatureBatch {
     /// Position of the table in the generator's plan.
     pub table: u16,
+    /// The partition the features were read from.
     pub partition: u32,
+    /// Row number of the first feature within its partition.
     pub first_row: u64,
+    /// Coordinate system of every geometry in the batch.
     pub crs: Crs,
+    /// The features, in row order.
     pub features: Vec<SourceFeature>,
 }
 
@@ -246,9 +256,11 @@ pub trait FeatureSource: Sync {
     /// # Errors
     /// If opening the readers fails.
     fn open_readers(&self, count: usize) -> SourceResult<Vec<Box<dyn FeatureReader + '_>>> {
-        Ok((0..count)
-            .map(|_| Box::new(Stateless(self)) as Box<dyn FeatureReader + '_>)
-            .collect())
+        Ok(
+            std::iter::repeat_with(|| Box::new(Stateless(self)) as Box<dyn FeatureReader + '_>)
+                .take(count)
+                .collect(),
+        )
     }
 
     /// Called once every partition is read, before any tile is written: fails if the reads may have left

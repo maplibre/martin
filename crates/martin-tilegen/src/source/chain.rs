@@ -80,10 +80,10 @@ impl Part {
     ) -> SourceResult<()> {
         let keys = keys
             .get(self.first_table..self.first_table + self.tables)
-            .expect("the keys are those of the chain's plan");
+            .ok_or_else(|| SourceError::Other("the chain has fewer key sets than tables".into()))?;
         let mut renumbered = |mut batch: FeatureBatch| {
             batch.table = u16::try_from(self.first_table + usize::from(batch.table))
-                .expect("the plan has fewer than 2^16 tables");
+                .map_err(|error| SourceError::Other(Box::new(error)))?;
             batch.partition = partition;
             emit(batch)
         };
@@ -134,14 +134,14 @@ impl FeatureSource for SourceChain {
         }
         let most = pools.iter().map(|pool| pool.opened).max().unwrap_or(0).max(1);
         let pools: Arc<[ReaderPool<'_>]> = pools.into();
-        Ok((0..most)
-            .map(|_| {
-                Box::new(ChainReader {
-                    chain: self,
-                    pools: Arc::clone(&pools),
-                }) as Box<dyn FeatureReader + '_>
-            })
-            .collect())
+        Ok(std::iter::repeat_with(|| {
+            Box::new(ChainReader {
+                chain: self,
+                pools: Arc::clone(&pools),
+            }) as Box<dyn FeatureReader + '_>
+        })
+        .take(most)
+        .collect())
     }
 
     /// Finishes every source, in order, failing on the first that fails.

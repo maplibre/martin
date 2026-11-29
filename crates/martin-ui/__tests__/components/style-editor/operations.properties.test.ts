@@ -84,7 +84,7 @@ describe('style operation properties', () => {
               );
             }
           }
-          expect(validateStyleMin(style)).toEqual([]);
+          expect(validateStyleMin(style)).toStrictEqual([]);
         },
       ),
     );
@@ -106,7 +106,7 @@ describe('style operation properties', () => {
 
         setVisibility(style, [before[index].id], false);
 
-        expect(style.layers.filter((_, i) => i !== index)).toEqual(
+        expect(style.layers.filter((_, i) => i !== index)).toStrictEqual(
           before.filter((_, i) => i !== index),
         );
       }),
@@ -133,7 +133,7 @@ describe('style operation properties', () => {
 
           setZoomRange(style, before[index].id, min, max);
 
-          expect(style.layers.filter((_, i) => i !== index)).toEqual(
+          expect(style.layers.filter((_, i) => i !== index)).toStrictEqual(
             before.filter((_, i) => i !== index),
           );
         },
@@ -160,7 +160,7 @@ describe('style operation properties', () => {
 
           renameLayer(style, before[index].id, name);
 
-          expect(style.layers.filter((_, i) => i !== index)).toEqual(
+          expect(style.layers.filter((_, i) => i !== index)).toStrictEqual(
             before.filter((_, i) => i !== index),
           );
         },
@@ -184,8 +184,12 @@ describe('style operation properties', () => {
 
         moveLayer(style, before[index].id, to);
 
-        expect(style.layers.map((l) => l.id).sort()).toEqual(['areas', 'background', 'lines']);
-        expect(style.layers.find((l) => l.id === before[index].id)).toEqual(before[index]);
+        expect(style.layers.map((l) => l.id).sort((a, b) => a.localeCompare(b))).toStrictEqual([
+          'areas',
+          'background',
+          'lines',
+        ]);
+        expect(style.layers.find((l) => l.id === before[index].id)).toStrictEqual(before[index]);
       }),
     );
   });

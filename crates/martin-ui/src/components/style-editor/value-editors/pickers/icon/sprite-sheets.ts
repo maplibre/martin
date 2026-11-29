@@ -157,13 +157,16 @@ export function useSpriteIcons(sprite: StyleSpecification['sprite']): SpriteIcon
   useEffect(() => {
     let live = true;
     const list = JSON.parse(key) as { id: string; url: string }[];
+    const applySize = (url: string, size: Size) => {
+      if (live) setSizes((prev) => ({ ...prev, [url]: size }));
+    };
     Promise.all(list.map((s) => loadSheet(s.id, s.url))).then(
       (sheets) => {
         if (!live) return;
         setLoaded({ key, sheets });
         for (const sheet of sheets) {
           measure(sheet.imageUrl).then(
-            (size) => live && setSizes((prev) => ({ ...prev, [sheet.imageUrl]: size })),
+            (size) => applySize(sheet.imageUrl, size),
             () => undefined,
           );
         }

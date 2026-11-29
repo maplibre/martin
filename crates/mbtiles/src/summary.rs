@@ -1,7 +1,8 @@
 #![expect(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
-    clippy::cast_sign_loss
+    clippy::cast_sign_loss,
+    reason = "SQLite counts and sizes are small non-negative integers"
 )]
 
 use std::fmt::{Display, Formatter};
@@ -14,7 +15,7 @@ use size_format::SizeFormatterSI;
 use sqlx::{SqliteExecutor, query};
 use tilejson::Bounds;
 
-use crate::{MbtResult, MbtType, Mbtiles, invert_y_value};
+use crate::{MbtError, MbtResult, MbtType, Mbtiles, invert_y_value};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct ZoomInfo {
@@ -127,14 +128,14 @@ impl Mbtiles {
             .fetch_one(&mut *conn)
             .await?
             .page_size
-            .expect("page_size is not null") as u64;
+            .ok_or(MbtError::UnexpectedNull { column: "page_size" })? as u64;
 
         let sql = query!("PRAGMA page_count;");
         let page_count = sql
             .fetch_one(&mut *conn)
             .await?
             .page_count
-            .expect("page_count is not null") as u64;
+            .ok_or(MbtError::UnexpectedNull { column: "page_count" })? as u64;
 
         let zoom_info = query!(
             "
@@ -153,12 +154,18 @@ impl Mbtiles {
         .fetch_all(&mut *conn)
         .await?;
 
-        let zoom_info: Vec<ZoomInfo> = zoom_info
+        let zoom_info = zoom_info
             .into_iter()
             .map(|r| {
-                let zoom = u8::try_from(r.zoom.expect("zoom_level should not be NULL"))
-                    .expect("zoom_level should fit in a u8");
-                ZoomInfo {
+                let zoom_level = r.zoom.ok_or(MbtError::UnexpectedNull { column: "zoom_level" })?;
+                let zoom = u8::try_from(zoom_level)
+                    .ok()
+                    .ok_or_else(|| MbtError::InvalidZoomValue("zoom_level", zoom_level.to_string()))?;
+                let min_tile_x = r.min_tile_x.ok_or(MbtError::UnexpectedNull { column: "min_tile_x" })?;
+                let min_tile_y = r.min_tile_y.ok_or(MbtError::UnexpectedNull { column: "min_tile_y" })?;
+                let max_tile_x = r.max_tile_x.ok_or(MbtError::UnexpectedNull { column: "max_tile_x" })?;
+                let max_tile_y = r.max_tile_y.ok_or(MbtError::UnexpectedNull { column: "max_tile_y" })?;
+                Ok(ZoomInfo {
                     zoom,
                     tile_count: r.count as u64,
                     min_tile_size: r.smallest.unwrap_or(0) as u64,
@@ -166,15 +173,15 @@ impl Mbtiles {
                     avg_tile_size: r.average.unwrap_or(0.0),
                     bbox: xyz_to_bbox(
                         zoom,
-                        r.min_tile_x.expect("min_tile_x should not be None") as u32,
-                        invert_y_value(zoom, r.max_tile_y.expect("max_tile_y should not be None") as u32),
-                        r.max_tile_x.expect("max_tile_x should not be None") as u32,
-                        invert_y_value(zoom, r.min_tile_y.expect("min_tile_y should not be None") as u32),
+                        min_tile_x as u32,
+                        invert_y_value(zoom, max_tile_y as u32),
+                        max_tile_x as u32,
+                        invert_y_value(zoom, min_tile_y as u32),
                     )
                     .into(),
-                }
+                })
             })
-            .collect();
+            .collect::<MbtResult<Vec<ZoomInfo>>>()?;
 
         let tile_count = zoom_info.iter().map(|l| l.tile_count).sum();
         let avg_sum = zoom_info

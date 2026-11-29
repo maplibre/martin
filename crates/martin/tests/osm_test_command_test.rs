@@ -1,5 +1,5 @@
 #![cfg(feature = "osm")]
-#![expect(clippy::unwrap_used)]
+#![expect(clippy::unwrap_used, reason = "tests fail by panicking")]
 
 use std::io::Write as _;
 

@@ -40,7 +40,7 @@ function Panel({
   const searchable = allowCustom === true || options.length > SEARCH_THRESHOLD;
   const needle = query.trim().toLowerCase();
   const shown = options.filter((o) => o.value.toLowerCase().includes(needle));
-  const custom = allowCustom && needle !== '' && !options.some((o) => o.value === query.trim());
+  const custom = allowCustom && needle !== '' && options.every((o) => o.value !== query.trim());
   const choices = custom ? [{ badge: 'custom', value: query.trim() }, ...shown] : shown;
   const [cursor, setCursor] = useState(() =>
     Math.max(
@@ -86,13 +86,13 @@ function Panel({
         tabIndex={searchable ? -1 : 0}
       >
         {choices.length === 0 ? (
-          <div className="px-2 py-1.5 text-[11px] text-muted-foreground">No matches</div>
+          <div className="text-muted-foreground px-2 py-1.5 text-[11px]">No matches</div>
         ) : null}
         {choices.map((o, i) => (
           <button
             aria-selected={o.value === value}
             className={cn(
-              'flex w-full min-w-0 cursor-pointer items-center text-left gap-1.5 rounded-sm px-2 py-1 text-xs',
+              'flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-sm px-2 py-1 text-left text-xs',
               i === active && 'bg-muted',
             )}
             key={o.value}
@@ -107,7 +107,7 @@ function Panel({
             type="button"
           >
             <Check
-              className={cn('size-3 shrink-0 text-editor-accent', o.value !== value && 'invisible')}
+              className={cn('text-editor-accent size-3 shrink-0', o.value !== value && 'invisible')}
             />
             <span className="min-w-0 flex-1 truncate font-mono">{o.value}</span>
             {o.badge ? <Badge text={o.badge} /> : null}
@@ -120,7 +120,7 @@ function Panel({
 
 function Badge({ text }: { text: string }) {
   return (
-    <span className="shrink-0 rounded bg-muted px-1 text-[10px] leading-4 text-muted-foreground">
+    <span className="bg-muted text-muted-foreground shrink-0 rounded px-1 text-[10px] leading-4">
       {text}
     </span>
   );
@@ -145,7 +145,7 @@ export function Dropdown({
           aria-expanded={open}
           aria-haspopup="listbox"
           aria-label={label}
-          className="flex h-7 w-full min-w-0 items-center gap-1.5 rounded-md border bg-background px-2 text-left text-xs hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+          className="bg-background hover:bg-muted/50 focus-visible:ring-editor-accent flex h-7 w-full min-w-0 items-center gap-1.5 rounded-md border px-2 text-left text-xs focus-visible:ring-1 focus-visible:outline-none"
           onClick={toggle}
           title={value}
           type="button"
@@ -153,13 +153,13 @@ export function Dropdown({
           <span
             className={cn(
               'min-w-0 flex-1 truncate font-mono',
-              value === undefined && 'font-sans text-muted-foreground',
+              value === undefined && 'text-muted-foreground font-sans',
             )}
           >
             {value ?? placeholder}
           </span>
           {badge ? <Badge text={badge} /> : null}
-          <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
+          <ChevronDown className="text-muted-foreground size-3 shrink-0" />
         </button>
       )}
     >

@@ -30,7 +30,7 @@ use xxhash_rust::xxh3::Xxh3DefaultBuilder;
 
 use crate::osm::condition::{Row, matches, may_be_in_block, may_have_type};
 use crate::osm::members::{FoundRelations, MemberKind, Members, SetFilters};
-use crate::plan::{ColumnDef, Condition, GeometryType, Plan, RowFilter, ValueKind};
+use crate::plan::{ColumnDef, Condition, GeometryType, Plan, PlanError, RowFilter, ValueKind};
 use crate::props::{KeyId, KeyInterner, Prop, SourceStr};
 use crate::source::{
     Crs, FeatureBatch, FeatureReader, FeatureSource, Geometry, SourceError, SourceFeature, SourceResult,
@@ -308,7 +308,7 @@ impl OsmSource {
         let mut partitions = Vec::new();
         for ((index, table), types) in osm.into_iter().enumerate().zip(types) {
             let scan = Scan::open(&plan, index, table, &types)?;
-            let index = u16::try_from(index).expect("the plan has fewer than 2^16 tables");
+            let index = u16::try_from(index).ok().ok_or(PlanError::TooManyTables(index))?;
             let ranges = scan.file.split(partition_bytes).map_err(read_error(&scan.path))?;
             partitions.extend(ranges.into_iter().map(|range| (index, Partition::Blocks(range))));
             for start in (0..scan.relations.len()).step_by(RELATIONS_PER_PARTITION) {
@@ -735,9 +735,11 @@ impl FeatureSource for OsmSource {
     }
 
     fn open_readers(&self, count: usize) -> SourceResult<Vec<Box<dyn FeatureReader + '_>>> {
-        Ok((0..count.max(1))
-            .map(|_| Box::new(OsmReader::new(self)) as Box<dyn FeatureReader + '_>)
-            .collect())
+        Ok(
+            std::iter::repeat_with(|| Box::new(OsmReader::new(self)) as Box<dyn FeatureReader + '_>)
+                .take(count.max(1))
+                .collect(),
+        )
     }
 
     /// Fails if a read found blocks whose string table goes on after their first group, which may have made the
@@ -812,7 +814,11 @@ impl FeatureReader for OsmReader<'_> {
             .get(partition as usize)
             .ok_or(SourceError::UnknownPartition(partition))?;
         let (index, part) = (*index, part.clone());
-        let scan = &self.source.scans[usize::from(index)];
+        let scan = self
+            .source
+            .scans
+            .get(usize::from(index))
+            .ok_or(SourceError::UnknownPartition(partition))?;
         let mut out = Batches {
             table: index,
             partition,
@@ -825,9 +831,11 @@ impl FeatureReader for OsmReader<'_> {
         let range = match part {
             Partition::Blocks(range) => range,
             Partition::Relations(relations) => {
-                let lookup = self.locators[usize::from(index)]
-                    .as_mut()
-                    .expect("a scan with relations has a node store");
+                let lookup = self
+                    .locators
+                    .get_mut(usize::from(index))
+                    .and_then(Option::as_mut)
+                    .ok_or_else(|| SourceError::Other("a scan with relations has no node store".into()))?;
                 read_relations_of(scan, &scan.relations[relations], lookup, &mut out)?;
                 return out.flush();
             }
@@ -840,7 +848,7 @@ impl FeatureReader for OsmReader<'_> {
             let block = block.map_err(read_error(&scan.path))?;
             let keys = column_keys(&block, &scan.columns);
             read_nodes(scan, &block, &keys, &mut out)?;
-            if let Some(lookup) = &mut self.locators[usize::from(index)] {
+            if let Some(Some(lookup)) = self.locators.get_mut(usize::from(index)) {
                 missing += read_ways(scan, &block, &keys, lookup, &mut out)?;
             }
         }
@@ -1154,11 +1162,10 @@ fn read_relations_of(
         {
             continue;
         }
-        let mut polygons = area.0;
-        let geometry = if polygons.len() == 1 {
-            Geometry::Polygon(polygons.pop().expect("one polygon"))
-        } else {
-            Geometry::Polygons(polygons)
+        let polygons = area.0;
+        let geometry = match <[_; 1]>::try_from(polygons) {
+            Ok([polygon]) => Geometry::Polygon(polygon),
+            Err(polygons) => Geometry::Polygons(polygons),
         };
         let props = out.props(Kind::Relation, relation.id, &scan.columns, |pos| {
             relation.values[pos].as_deref()

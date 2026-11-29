@@ -25,6 +25,27 @@
       "linter": {
         "domains": {
           "playwright": "all"
+        },
+        "rules": {
+          "complexity": {
+            "noPlaywrightUselessAwait": "error"
+          },
+          "nursery": {
+            "noPlaywrightNthMethods": "error"
+          },
+          "style": {
+            "noPlaywrightElementHandle": "error",
+            "noPlaywrightEval": "error",
+            "noPlaywrightWaitForSelector": "error",
+            "useConsistentTestIt": "off"
+          },
+          "suspicious": {
+            "noPlaywrightForceOption": "error",
+            "noPlaywrightNetworkidle": "error",
+            "noPlaywrightPagePause": "error",
+            "noPlaywrightWaitForNavigation": "error",
+            "noPlaywrightWaitForTimeout": "error"
+          }
         }
       }
     }

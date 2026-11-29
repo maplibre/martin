@@ -79,7 +79,8 @@ impl Table {
         writer.len += 1;
         let id = SourceId(NonZeroU32::new(writer.len).expect("the id counter starts at one"));
         let (segment, offset) = slot(id);
-        let slots = self.segments[segment].get_or_init(|| (0..1_usize << segment).map(|_| OnceLock::new()).collect());
+        let slots = self.segments[segment]
+            .get_or_init(|| std::iter::repeat_with(OnceLock::new).take(1_usize << segment).collect());
         assert!(slots[offset].set(entry(id)).is_ok(), "each id is pushed once");
         id
     }
@@ -190,13 +191,13 @@ impl SourceId {
 
 impl Display for SourceId {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        let mut members = self.members().iter();
-        if let Some(first) = members.next() {
-            f.write_str(first.name().expect("set members are names"))?;
+        let mut names = self.members().iter().filter_map(|member| member.name());
+        if let Some(first) = names.next() {
+            f.write_str(first)?;
         }
-        for member in members {
+        for name in names {
             f.write_str(",")?;
-            f.write_str(member.name().expect("set members are names"))?;
+            f.write_str(name)?;
         }
         Ok(())
     }

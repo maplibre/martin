@@ -46,10 +46,10 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
 
 function DefaultErrorFallback({ error, retry }: { error?: Error; retry: () => void }) {
   return (
-    <Card className="w-full max-w-md mx-auto mt-8">
+    <Card className="mx-auto mt-8 w-full max-w-md">
       <CardHeader>
         <div className="flex items-center space-x-2">
-          <AlertTriangle className="h-5 w-5 text-destructive" />
+          <AlertTriangle className="text-destructive size-5" />
           <CardTitle className="text-destructive">Something went wrong</CardTitle>
         </div>
         <CardDescription>
@@ -58,12 +58,12 @@ function DefaultErrorFallback({ error, retry }: { error?: Error; retry: () => vo
       </CardHeader>
       <CardContent className="space-y-4">
         {error ? (
-          <div className="p-3 bg-destructive rounded-md">
-            <p className="text-sm text-destructive-foreground font-mono">{error.message}</p>
+          <div className="bg-destructive rounded-md p-3">
+            <p className="text-destructive-foreground font-mono text-sm">{error.message}</p>
           </div>
         ) : null}
         <Button className="w-full" onClick={retry}>
-          <RefreshCw className="h-4 w-4 mr-2" />
+          <RefreshCw className="mr-2 size-4" />
           Try Again
         </Button>
       </CardContent>

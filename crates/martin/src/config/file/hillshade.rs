@@ -527,7 +527,7 @@ mod tests {
             azimuht_foo: 90
         "});
         let HillshadeProcessConfig::Explicit(settings) = cfg else {
-            unreachable!("a map parses as explicit settings");
+            panic!("a map parses as explicit settings");
         };
         let keys = settings.get_unrecognized_keys().into_iter().collect::<Vec<_>>();
         assert_eq!(keys.as_slice(), ["azimuht_foo"]);

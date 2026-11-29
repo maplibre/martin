@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::config::file::srv::{DEFAULT_KEEP_ALIVE, DEFAULT_LISTEN_ADDRESSES, DEFAULT_SHUTDOWN_TIMEOUT, SrvConfig};
 
-#[allow(
+#[expect(
     clippy::doc_markdown,
     reason = "for command line arguments, formatting `TileJSON` is awkward"
 )]

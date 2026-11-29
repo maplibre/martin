@@ -155,7 +155,7 @@ function ValueField({
       <div className="flex min-w-0 flex-wrap items-center gap-1">
         {condition.values.map((v) => (
           <span
-            className="flex max-w-full items-center gap-0.5 rounded-md border bg-muted py-0.5 pr-0.5 pl-1.5 font-mono text-[11px]"
+            className="bg-muted flex max-w-full items-center gap-0.5 rounded-md border py-0.5 pr-0.5 pl-1.5 font-mono text-[11px]"
             key={text(v)}
           >
             <span className="min-w-0 truncate" title={text(v)}>
@@ -163,7 +163,7 @@ function ValueField({
             </span>
             <button
               aria-label={`Remove ${text(v)}`}
-              className="flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+              className="text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-editor-accent flex size-4 shrink-0 items-center justify-center rounded-sm focus-visible:ring-1 focus-visible:outline-none"
               onClick={() =>
                 onChange({ ...condition, values: condition.values.filter((x) => x !== v) })
               }
@@ -239,7 +239,7 @@ function ConditionRow({
   const info = attributes.find((a) => a.name === condition.attribute);
   const operators = OPERATORS.filter((o) => operatorAllowed(condition.attribute, o));
   return (
-    <li className="space-y-1.5 rounded-md border bg-background/50 p-2">
+    <li className="bg-background/50 space-y-1.5 rounded-md border p-2">
       <div className="grid grid-cols-[minmax(0,1fr)_auto_20px] items-center gap-1.5">
         <AttributeField
           attribute={condition.attribute}
@@ -268,7 +268,7 @@ function ConditionRow({
         </select>
         <button
           aria-label="Remove condition"
-          className="flex size-5 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+          className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-editor-accent flex size-5 items-center justify-center rounded-md focus-visible:ring-1 focus-visible:outline-none"
           onClick={onRemove}
           title="Remove condition"
           type="button"
@@ -318,24 +318,24 @@ export function FilterSection({ filter, attributes, onFilter }: FilterSectionPro
         : conditions.map(describeCondition).join(' · ');
 
   return (
-    <section className="space-y-2 px-3 py-3">
+    <section className="space-y-2 p-3">
       <div className="flex items-center justify-between gap-2">
         <button
           aria-expanded={open}
-          className="flex min-w-0 flex-1 items-start gap-1.5 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+          className="focus-visible:ring-editor-accent flex min-w-0 flex-1 items-start gap-1.5 text-left focus-visible:ring-1 focus-visible:outline-none"
           onClick={() => setOpen((o) => !o)}
           type="button"
         >
           <ChevronRight
             className={cn(
-              'size-3.5 shrink-0 text-muted-foreground transition-transform',
+              'text-muted-foreground size-3.5 shrink-0 transition-transform',
               open && 'rotate-90',
             )}
           />
           <h3 className={SECTION_HEADING}>Filter</h3>
           {open ? null : (
             <span
-              className="line-clamp-2 min-w-0 break-words font-mono text-[11px] text-muted-foreground"
+              className="text-muted-foreground line-clamp-2 min-w-0 font-mono text-[11px] wrap-break-word"
               title={summary}
             >
               {summary}
@@ -345,7 +345,7 @@ export function FilterSection({ filter, attributes, onFilter }: FilterSectionPro
         {open ? (
           <label
             className={cn(
-              'flex items-center gap-1.5 text-[11px] text-muted-foreground',
+              'text-muted-foreground flex items-center gap-1.5 text-[11px]',
               model.mode === 'expression' && 'opacity-70',
             )}
             title={
@@ -357,7 +357,7 @@ export function FilterSection({ filter, attributes, onFilter }: FilterSectionPro
             Edit as expression
             <input
               checked={expressionMode}
-              className="size-3.5 accent-editor-accent"
+              className="accent-editor-accent size-3.5"
               disabled={model.mode === 'expression'}
               onChange={(e) => setRaw(e.target.checked)}
               type="checkbox"
@@ -365,67 +365,71 @@ export function FilterSection({ filter, attributes, onFilter }: FilterSectionPro
           </label>
         ) : null}
       </div>
-      {!open ? null : expressionMode ? (
-        <>
-          <ExpressionEditor
-            name="filter"
-            onChange={(next) => onFilter(next)}
-            spec={FILTER_SPEC}
-            value={filter ?? ['all']}
-          />
-          {filter !== undefined && (
-            <button
-              className="rounded-md border px-1.5 py-0.5 text-[11px] hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
-              onClick={() => {
-                onFilter(undefined);
-                setRaw(false);
-              }}
-              type="button"
-            >
-              Remove filter
-            </button>
-          )}
-        </>
-      ) : (
-        <>
-          {conditions.length > 0 && (
-            <ul className="space-y-1.5">
-              {conditions.map((c, i) => (
-                <ConditionRow
-                  attributes={attributes}
-                  condition={c}
-                  // biome-ignore lint/suspicious/noArrayIndexKey: rows have no identity besides position
-                  key={i}
-                  onChange={(next) => commit(conditions.map((x, j) => (j === i ? next : x)))}
-                  onRemove={() => commit(conditions.filter((_, j) => j !== i))}
-                />
-              ))}
-            </ul>
-          )}
-          <div className="flex items-center justify-between gap-2">
-            <button
-              className="flex h-7 items-center gap-1 rounded-md border px-2 text-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
-              onClick={() => commit([...conditions, { attribute: '', operator: 'is', value: '' }])}
-              type="button"
-            >
-              <Plus className="size-3.5" />
-              Add condition
-            </button>
-            <p className="min-w-0 truncate text-[11px] text-muted-foreground">
-              {conditions.length === 0
-                ? 'No filter: every feature is drawn'
-                : conditions.length === 1
-                  ? 'Draws features matching this condition'
-                  : 'Draws features matching all conditions'}
-            </p>
-          </div>
-          {errors.map((e) => (
-            <p className="break-words text-[11px] text-destructive" key={e}>
-              {e}
-            </p>
-          ))}
-        </>
-      )}
+      {open ? (
+        expressionMode ? (
+          <>
+            <ExpressionEditor
+              name="filter"
+              onChange={(next) => onFilter(next)}
+              spec={FILTER_SPEC}
+              value={filter ?? ['all']}
+            />
+            {filter !== undefined && (
+              <button
+                className="hover:bg-muted focus-visible:ring-editor-accent rounded-md border px-1.5 py-0.5 text-[11px] focus-visible:ring-1 focus-visible:outline-none"
+                onClick={() => {
+                  onFilter(undefined);
+                  setRaw(false);
+                }}
+                type="button"
+              >
+                Remove filter
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            {conditions.length > 0 && (
+              <ul className="space-y-1.5">
+                {conditions.map((c, i) => (
+                  <ConditionRow
+                    attributes={attributes}
+                    condition={c}
+                    // biome-ignore lint/suspicious/noArrayIndexKey: rows have no identity besides position
+                    key={i}
+                    onChange={(next) => commit(conditions.map((x, j) => (j === i ? next : x)))}
+                    onRemove={() => commit(conditions.filter((_, j) => j !== i))}
+                  />
+                ))}
+              </ul>
+            )}
+            <div className="flex items-center justify-between gap-2">
+              <button
+                className="hover:bg-muted focus-visible:ring-editor-accent flex h-7 items-center gap-1 rounded-md border px-2 text-xs focus-visible:ring-1 focus-visible:outline-none"
+                onClick={() =>
+                  commit([...conditions, { attribute: '', operator: 'is', value: '' }])
+                }
+                type="button"
+              >
+                <Plus className="size-3.5" />
+                Add condition
+              </button>
+              <p className="text-muted-foreground min-w-0 truncate text-[11px]">
+                {conditions.length === 0
+                  ? 'No filter: every feature is drawn'
+                  : conditions.length === 1
+                    ? 'Draws features matching this condition'
+                    : 'Draws features matching all conditions'}
+              </p>
+            </div>
+            {errors.map((e) => (
+              <p className="text-destructive text-[11px] wrap-break-word" key={e}>
+                {e}
+              </p>
+            ))}
+          </>
+        )
+      ) : null}
     </section>
   );
 }

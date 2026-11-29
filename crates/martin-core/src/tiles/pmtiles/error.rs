@@ -11,11 +11,11 @@ pub enum PmtilesError {
     PmtError(#[from] PmtError),
 
     /// `PMTiles` error with additional context.
-    #[error(r"PMTiles error {0} processing {1}")]
+    #[error("PMTiles error {0} processing {1}")]
     PmtErrorWithCtx(#[source] PmtError, String),
 
     /// Invalid or unparsable metadata in the `PMTiles` source.
-    #[error(r"Unable to parse metadata in file {1}: {0}")]
+    #[error("Unable to parse metadata in file {1}: {0}")]
     InvalidMetadata(String, object_store::path::Path),
 
     /// Unknown tile type encountered while processing `PMTiles` file.

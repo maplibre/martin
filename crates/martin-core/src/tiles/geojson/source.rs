@@ -117,7 +117,7 @@ impl GeoJsonSource {
     }
 }
 
-#[expect(clippy::missing_fields_in_debug)]
+#[expect(clippy::missing_fields_in_debug, reason = "only the id identifies a source in logs")]
 impl Debug for GeoJsonSource {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("GeoJsonSource").field("id", &self.id).finish()
@@ -174,7 +174,7 @@ impl GeoJsonSource {
         let clipped_fs = indices
             .into_par_iter()
             .filter_map(|i| {
-                let f = &self.features[i as usize];
+                let f = self.features.get(i as usize)?;
                 let geom = rect.clip_transform_validate_geometry(f.geom.clone())?;
                 Some(PreparedFeature::<i32> {
                     geom: to_tile_geometry(&geom),

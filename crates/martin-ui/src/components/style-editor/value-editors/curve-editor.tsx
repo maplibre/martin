@@ -68,7 +68,9 @@ export function CurveEditor({ spec, value, attributes, zoom, onChange }: CurveEd
       const second = stops[1]?.input;
       const gap = value.mode === 'zoom' ? 2 : (x1 - x0) * 0.1;
       const input =
-        second === undefined ? x0 : Math.max(value.mode === 'zoom' ? 0 : -Infinity, second - gap);
+        second === undefined
+          ? x0
+          : Math.max(value.mode === 'zoom' ? 0 : Number.NEGATIVE_INFINITY, second - gap);
       stops = [{ ...stops[0], input }, ...stops.slice(1)];
     }
     onChange({ ...value, interpolation, stops });
@@ -143,7 +145,7 @@ export function CurveEditor({ spec, value, attributes, zoom, onChange }: CurveEd
       </div>
       {value.mode === 'ramp' && range && (
         <div
-          className="truncate font-mono text-[11px] tabular-nums text-muted-foreground"
+          className="text-muted-foreground truncate font-mono text-[11px] tabular-nums"
           title="Observed range"
         >
           observed {range[0]} to {range[1]}
@@ -170,7 +172,7 @@ export function CurveEditor({ spec, value, attributes, zoom, onChange }: CurveEd
         />
       )}
       {summary && (
-        <p className="text-[11px] leading-snug text-muted-foreground" title={summary}>
+        <p className="text-muted-foreground text-[11px] leading-snug" title={summary}>
           {summary}
         </p>
       )}

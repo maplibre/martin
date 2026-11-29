@@ -35,12 +35,12 @@ macro_rules! measure {
                         f.write_str($expecting)
                     }
 
-                    #[expect(clippy::cast_precision_loss)]
+                    #[expect(clippy::cast_precision_loss, reason = "measures stay far below 2^53")]
                     fn visit_u64<E: de::Error>(self, v: u64) -> Result<$name, E> {
                         self.visit_f64(v as f64)
                     }
 
-                    #[expect(clippy::cast_precision_loss)]
+                    #[expect(clippy::cast_precision_loss, reason = "measures stay far below 2^53")]
                     fn visit_i64<E: de::Error>(self, v: i64) -> Result<$name, E> {
                         self.visit_f64(v as f64)
                     }

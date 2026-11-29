@@ -19,9 +19,9 @@ export interface SettingsSectionProps {
 /** A titled section of the Style tab. */
 export function SettingsSection({ title, actions, children }: SettingsSectionProps) {
   return (
-    <section aria-label={title} className="space-y-3 px-3 py-3">
+    <section aria-label={title} className="space-y-3 p-3">
       <div className="flex min-h-6 items-center justify-between gap-2">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <h3 className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
           {title}
         </h3>
         {actions}
@@ -46,7 +46,7 @@ export function SettingsGroup({ title, actions, children }: SettingsGroupProps) 
   return (
     <div className="space-y-2">
       <div className="flex min-h-7 items-center justify-between gap-2">
-        <h4 className="min-w-0 truncate text-xs font-medium text-foreground">{title}</h4>
+        <h4 className="text-foreground min-w-0 truncate text-xs font-medium">{title}</h4>
         {actions}
       </div>
       {children}
@@ -72,7 +72,7 @@ export interface FieldRowProps {
 export function FieldRow({ label, hint, action, alignTop, children }: FieldRowProps) {
   const text = (
     <span
-      className={cn('min-w-0 truncate text-xs text-foreground', alignTop && 'pt-4')}
+      className={cn('text-foreground min-w-0 truncate text-xs', alignTop && 'pt-4')}
       title={label}
     >
       {label}
@@ -103,7 +103,7 @@ export function FieldRow({ label, hint, action, alignTop, children }: FieldRowPr
 
 /** A muted one-sentence explanation, placed under the thing it explains. */
 export function Hint({ children }: { children: ReactNode }) {
-  return <p className="text-[11px] text-muted-foreground">{children}</p>;
+  return <p className="text-muted-foreground text-[11px]">{children}</p>;
 }
 
 /** Status shown by a {@link StatusLine} dot. */
@@ -141,7 +141,7 @@ export function WarningBox({ children }: { children: ReactNode }) {
   return (
     <div className="flex gap-1.5">
       <TriangleAlert className="mt-px size-3 shrink-0 text-amber-500" />
-      <div className="min-w-0 flex-1 space-y-1.5 break-words text-[11px] text-muted-foreground">
+      <div className="text-muted-foreground min-w-0 flex-1 space-y-1.5 text-[11px] wrap-break-word">
         {children}
       </div>
     </div>
@@ -152,7 +152,7 @@ export function WarningBox({ children }: { children: ReactNode }) {
 export function Chip({ children }: { children: string }) {
   return (
     <span
-      className="max-w-full truncate rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground"
+      className="bg-muted text-foreground max-w-full truncate rounded px-1.5 py-0.5 font-mono text-[11px]"
       title={children}
     >
       {children}
@@ -174,7 +174,7 @@ export function ChipList({ items }: { items: string[] }) {
 /** A small neutral badge, such as a source type. */
 export function Badge({ children }: { children: string }) {
   return (
-    <span className="shrink-0 rounded bg-muted px-1 text-[10px] leading-4 text-muted-foreground">
+    <span className="bg-muted text-muted-foreground shrink-0 rounded px-1 text-[10px] leading-4">
       {children}
     </span>
   );
@@ -185,7 +185,7 @@ export function SecondaryButton({ className, ...props }: ButtonHTMLAttributes<HT
   return (
     <button
       className={cn(
-        'inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-md border bg-background px-2 text-xs hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50',
+        'bg-background hover:bg-muted inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-md border px-2 text-xs disabled:cursor-not-allowed disabled:opacity-50',
         FOCUS,
         className,
       )}
@@ -200,7 +200,7 @@ export function PrimaryButton({ className, ...props }: ButtonHTMLAttributes<HTML
   return (
     <button
       className={cn(
-        'inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-md bg-editor-accent px-2.5 text-xs text-white hover:bg-editor-accent/90 disabled:cursor-not-allowed disabled:opacity-50',
+        'bg-editor-accent hover:bg-editor-accent/90 inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs text-white disabled:cursor-not-allowed disabled:opacity-50',
         FOCUS,
         className,
       )}
@@ -224,7 +224,7 @@ export function IconButton({ label, className, children, ...props }: IconButtonP
         <button
           aria-label={label}
           className={cn(
-            'flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground',
+            'text-muted-foreground hover:bg-muted hover:text-foreground flex size-6 shrink-0 items-center justify-center rounded-md',
             FOCUS,
             className,
           )}
@@ -296,7 +296,7 @@ export function NumberInput({
         className={cn(
           INPUT,
           FOCUS,
-          'tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
+          '[appearance:textfield] tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
           suffix && 'pr-5',
         )}
         max={max}
@@ -310,7 +310,12 @@ export function NumberInput({
           }
           const n = Number.parseFloat(e.target.value);
           if (Number.isFinite(n)) {
-            onChange(Math.min(max ?? Number.POSITIVE_INFINITY, Math.max(min ?? -Infinity, n)));
+            onChange(
+              Math.min(
+                max ?? Number.POSITIVE_INFINITY,
+                Math.max(min ?? Number.NEGATIVE_INFINITY, n),
+              ),
+            );
           }
         }}
         placeholder={placeholder === undefined ? undefined : String(placeholder)}
@@ -319,7 +324,7 @@ export function NumberInput({
         value={draft ?? value ?? ''}
       />
       {suffix ? (
-        <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-[11px] text-muted-foreground">
+        <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-2 flex items-center text-[11px]">
           {suffix}
         </span>
       ) : null}

@@ -29,7 +29,7 @@ describe('mltAcceptTransformRequest', () => {
   it('adds the Accept header for a tile of an mlt-encoded source', () => {
     const transform = mltAcceptTransformRequest(() => fakeMap({ mlt_source: mltSource }));
 
-    expect(transform('http://localhost:3000/mlt_source/0/0/0', TILE)).toEqual({
+    expect(transform('http://localhost:3000/mlt_source/0/0/0', TILE)).toStrictEqual({
       headers: { Accept: 'application/vnd.maplibre-tile' },
       url: 'http://localhost:3000/mlt_source/0/0/0',
     });
@@ -54,7 +54,7 @@ describe('mltAcceptTransformRequest', () => {
     );
 
     expect(transform('http://localhost:3000/mvt_source/0/0/0', TILE)).toBeUndefined();
-    expect(transform('http://localhost:3000/mlt_source/0/0/0', TILE)).toEqual({
+    expect(transform('http://localhost:3000/mlt_source/0/0/0', TILE)).toStrictEqual({
       headers: { Accept: 'application/vnd.maplibre-tile' },
       url: 'http://localhost:3000/mlt_source/0/0/0',
     });

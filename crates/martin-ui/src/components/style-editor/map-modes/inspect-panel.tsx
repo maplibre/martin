@@ -47,17 +47,17 @@ export function InspectPanel({
   return (
     <section
       aria-label="Inspected features"
-      className="pointer-events-auto flex max-h-full w-[340px] flex-col overflow-hidden rounded-lg border bg-card/95 text-xs shadow-lg backdrop-blur"
+      className="bg-card/95 pointer-events-auto flex max-h-full w-[340px] flex-col overflow-hidden rounded-lg border text-xs shadow-lg backdrop-blur"
     >
       <header className="flex items-center gap-2 border-b px-2.5 py-1.5">
-        <h3 className="flex-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+        <h3 className="text-muted-foreground flex-1 text-[11px] font-semibold tracking-wide uppercase">
           {features.length === 0
             ? 'Nothing here'
             : `${features.length} feature${features.length === 1 ? '' : 's'} · tile z${Math.floor(zoom)}`}
         </h3>
         <button
           aria-label="Close inspector"
-          className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-6 items-center justify-center rounded"
           onClick={onClose}
           type="button"
         >
@@ -66,7 +66,7 @@ export function InspectPanel({
       </header>
       <div className="min-h-0 overflow-y-auto">
         {features.length === 0 ? (
-          <p className="p-3 text-muted-foreground">
+          <p className="text-muted-foreground p-3">
             No source feature under the cursor. Click on a line, area or point.
           </p>
         ) : null}
@@ -135,7 +135,7 @@ function FeatureCard({
       <button
         aria-expanded={expanded}
         className={cn(
-          'flex w-full items-center gap-2 px-2.5 py-2 text-left hover:bg-muted',
+          'hover:bg-muted flex w-full items-center gap-2 px-2.5 py-2 text-left',
           expanded && 'bg-muted/60',
         )}
         onClick={onExpand}
@@ -144,7 +144,7 @@ function FeatureCard({
         <ChevronRight
           aria-hidden="true"
           className={cn(
-            'size-3.5 shrink-0 text-muted-foreground transition-transform',
+            'text-muted-foreground size-3.5 shrink-0 transition-transform',
             expanded && 'rotate-90',
           )}
         />
@@ -154,21 +154,21 @@ function FeatureCard({
             <span className="text-muted-foreground"> #{feature.id}</span>
           )}
         </span>
-        <span className="shrink-0 text-[10px] text-muted-foreground">{feature.kind}</span>
+        <span className="text-muted-foreground shrink-0 text-[10px]">{feature.kind}</span>
         <span
           className={cn(
             'shrink-0 rounded px-1 text-[10px] tabular-nums',
-            drawn.length ? 'bg-muted text-foreground' : 'text-muted-foreground',
+            drawn.length > 0 ? 'bg-muted text-foreground' : 'text-muted-foreground',
           )}
           title="Style layers that draw this feature"
         >
-          {drawn.length ? `${drawn.length} drawn` : 'not drawn'}
+          {drawn.length > 0 ? `${drawn.length} drawn` : 'not drawn'}
         </span>
       </button>
       {expanded ? (
         <div className="space-y-3 px-2.5 pt-1 pb-3">
           <section>
-            <h4 className="mb-1 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+            <h4 className="text-muted-foreground mb-1 text-[10px] font-semibold tracking-wide uppercase">
               Properties <span className="font-normal normal-case">({props.length})</span>
             </h4>
             <table className="w-full table-fixed font-mono text-[11px]">
@@ -180,7 +180,7 @@ function FeatureCard({
                   >
                     <th
                       className={cn(
-                        'w-[42%] truncate py-0.5 pr-2 pl-1 text-left font-normal text-muted-foreground',
+                        'text-muted-foreground w-[42%] truncate py-0.5 pr-2 pl-1 text-left font-normal',
                         watched.has(k) && 'text-editor-accent',
                       )}
                       scope="row"
@@ -188,7 +188,7 @@ function FeatureCard({
                     >
                       {k}
                     </th>
-                    <td className="py-0.5 pr-1 break-words">
+                    <td className="py-0.5 pr-1 wrap-break-word">
                       <Value value={v} />
                     </td>
                   </tr>
@@ -196,11 +196,11 @@ function FeatureCard({
               </tbody>
             </table>
           </section>
-          {matches.length ? (
+          {matches.length > 0 ? (
             <section>
               <button
                 aria-expanded={layersOpen}
-                className="flex w-full items-center gap-1 text-left text-[10px] font-semibold tracking-wide text-muted-foreground uppercase hover:text-foreground"
+                className="text-muted-foreground hover:text-foreground flex w-full items-center gap-1 text-left text-[10px] font-semibold tracking-wide uppercase"
                 onClick={() => onLayersOpen(!layersOpen)}
                 type="button"
               >
@@ -233,7 +233,7 @@ function FeatureCard({
                   </ul>
                   {more > 0 ? (
                     <button
-                      className="mt-1 ml-1 text-[11px] text-muted-foreground hover:text-foreground"
+                      className="text-muted-foreground hover:text-foreground mt-1 ml-1 text-[11px]"
                       onClick={() => setShowAll(true)}
                       type="button"
                     >
@@ -244,7 +244,7 @@ function FeatureCard({
               ) : null}
             </section>
           ) : (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-muted-foreground text-[11px]">
               No style layer reads {feature.sourceLayer ?? feature.source}.
             </p>
           )}
@@ -292,14 +292,14 @@ function MatchRow({
       <div
         className={cn(
           'flex items-center gap-1.5 rounded px-1 py-0.5',
-          selected && 'ring-1 ring-editor-accent',
+          selected && 'ring-editor-accent ring-1',
         )}
       >
         <span
           aria-hidden="true"
           className={cn(
             'size-1.5 shrink-0 rounded-full',
-            drawn ? 'bg-foreground' : 'border border-muted-foreground',
+            drawn ? 'bg-foreground' : 'border-muted-foreground border',
           )}
         />
         <button
@@ -313,8 +313,8 @@ function MatchRow({
         <button
           aria-expanded={clauses !== undefined}
           className={cn(
-            'flex max-w-[60%] items-center gap-0.5 rounded px-1 text-[10px] hover:bg-muted',
-            'min-w-0 text-muted-foreground',
+            'hover:bg-muted flex max-w-[60%] items-center gap-0.5 rounded px-1 text-[10px]',
+            'text-muted-foreground min-w-0',
           )}
           onClick={onOpen}
           title={match.verdict.status === 'unknown' ? match.verdict.reason : 'Show the filter'}
@@ -332,7 +332,7 @@ function MatchRow({
 function ClauseList({ clauses, feature }: { clauses: ClauseResult[]; feature: InspectedFeature }) {
   if (clauses.length === 0) {
     return (
-      <p className="mt-0.5 mb-1.5 ml-4 text-[11px] text-muted-foreground">
+      <p className="text-muted-foreground mt-0.5 mb-1.5 ml-4 text-[11px]">
         No filter: draws every feature.
       </p>
     );
@@ -345,25 +345,25 @@ function ClauseList({ clauses, feature }: { clauses: ClauseResult[]; feature: In
           {c.pass === null ? (
             <CircleHelp
               aria-label="Not evaluated"
-              className="mt-0.5 size-3 shrink-0 text-muted-foreground"
+              className="text-muted-foreground mt-0.5 size-3 shrink-0"
             />
           ) : c.pass ? (
-            <Check aria-label="Passes" className="mt-0.5 size-3 shrink-0 text-foreground" />
+            <Check aria-label="Passes" className="text-foreground mt-0.5 size-3 shrink-0" />
           ) : (
-            <X aria-label="Fails" className="mt-0.5 size-3 shrink-0 text-editor-accent" />
+            <X aria-label="Fails" className="text-editor-accent mt-0.5 size-3 shrink-0" />
           )}
           <div className="min-w-0">
             <code
               className={cn(
-                'block font-mono text-[10.5px] break-words',
+                'block font-mono text-[10.5px] wrap-break-word',
                 c.pass === false && 'text-editor-accent',
               )}
               title={JSON.stringify(c.clause)}
             >
               {c.label}
             </code>
-            {c.pass === false && c.keys.length ? (
-              <span className="font-mono text-[10px] text-muted-foreground">
+            {c.pass === false && c.keys.length > 0 ? (
+              <span className="text-muted-foreground font-mono text-[10px]">
                 {c.keys.map((k) => (
                   <span className="mr-2" key={k}>
                     {k} = <Value value={feature.properties[k]} />
@@ -372,7 +372,7 @@ function ClauseList({ clauses, feature }: { clauses: ClauseResult[]; feature: In
               </span>
             ) : null}
             {c.typeMismatch ? (
-              <span className="block text-[10px] text-editor-accent">
+              <span className="text-editor-accent block text-[10px]">
                 {c.typeMismatch.key} is a {c.typeMismatch.actual}, the filter compares with a{' '}
                 {c.typeMismatch.expected}
               </span>

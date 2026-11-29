@@ -139,7 +139,7 @@ async fn a_raster_source_serves_its_tilejson() {
 
     let response = martin.get("/stamen_toner__raster_CC-BY-ODbL_z3").await;
     assert_eq!(response.status(), 200);
-    insta::with_settings!({filters => vec![(r"(?m)^etag: .*$", "etag: [ETAG]")]}, {
+    insta::with_settings!({filters => vec![("(?m)^etag: .*$", "etag: [ETAG]")]}, {
         insta::assert_snapshot!(response.headers_snapshot(), @"
         content-encoding: br
         content-type: application/json

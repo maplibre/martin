@@ -1,5 +1,8 @@
 import { Fragment, type ReactNode } from 'react';
 
+const MD_LINK = /^(?:\.\/)?([\w-]+)\.md(?=#|$)/;
+const BLANK_LINE = /\n\s*\n/;
+
 const SPEC_SITE = 'https://maplibre.org/maplibre-style-spec/';
 
 type Inline =
@@ -17,7 +20,7 @@ const LIST_ITEM = /^\s*[-*]\s+/;
 
 function resolveUrl(href: string): string | undefined {
   try {
-    const url = new URL(href.replace(/^(?:\.\/)?([\w-]+)\.md(?=#|$)/, '$1/'), SPEC_SITE);
+    const url = new URL(href.replace(MD_LINK, '$1/'), SPEC_SITE);
     return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : undefined;
   } catch {
     return undefined;
@@ -44,7 +47,7 @@ function parseInline(source: string): Inline[] {
 
 function parseBlocks(markdown: string): Block[] {
   const blocks: Block[] = [];
-  for (const chunk of markdown.trim().split(/\n\s*\n/)) {
+  for (const chunk of markdown.trim().split(BLANK_LINE)) {
     const lines = chunk.split('\n').filter((l) => l.trim() !== '');
     if (lines.length > 0 && lines.every((l) => LIST_ITEM.test(l))) {
       const items = lines.map((l) => parseInline(l.replace(LIST_ITEM, '').trim()));
@@ -95,7 +98,7 @@ function renderNode(n: Inline): ReactNode {
     case 'text':
       return n.text;
     case 'code':
-      return <code className="rounded-sm bg-muted px-0.5 font-mono text-[0.95em]">{n.text}</code>;
+      return <code className="bg-muted rounded-sm px-0.5 font-mono text-[0.95em]">{n.text}</code>;
     case 'strong':
       return <strong>{renderInline(n.children)}</strong>;
     case 'em':
@@ -103,7 +106,7 @@ function renderNode(n: Inline): ReactNode {
     case 'link':
       return n.href ? (
         <a
-          className="underline decoration-muted-foreground/50 underline-offset-2 hover:decoration-current"
+          className="decoration-muted-foreground/50 underline underline-offset-2 hover:decoration-current"
           href={n.href}
           rel="noreferrer"
           target="_blank"

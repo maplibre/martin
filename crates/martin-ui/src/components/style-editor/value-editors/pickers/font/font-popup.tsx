@@ -55,7 +55,7 @@ function FamilyRow({
 }) {
   const primary = family.variants[0];
   return (
-    <li className="rounded-md px-1.5 py-1 hover:bg-muted/60">
+    <li className="hover:bg-muted/60 rounded-md px-1.5 py-1">
       <button
         className="flex w-full min-w-0 flex-col items-start gap-0.5 text-left"
         onClick={() => onPick(primary.name)}
@@ -100,10 +100,10 @@ function Group({
   inStack: string[];
   onPick: (name: string) => void;
 }) {
-  if (!families.length) return null;
+  if (families.length === 0) return null;
   return (
     <section aria-label={title}>
-      <h3 className="px-1.5 pt-2 pb-1 text-[11px] font-medium text-muted-foreground uppercase">
+      <h3 className="text-muted-foreground px-1.5 pt-2 pb-1 text-[11px] font-medium uppercase">
         {title}
       </h3>
       <ul>
@@ -140,6 +140,7 @@ export function FontPopup({
   const listable = pointsAtMartin(glyphs);
 
   useLayoutEffect(() => {
+    // biome-ignore lint/nursery/useReactCompiler: placement is measured from the anchor's DOM rect after layout
     setPlacement(place(anchor));
   }, [anchor]);
 
@@ -171,7 +172,7 @@ export function FontPopup({
         return r.json() as Promise<Catalog>;
       })
       .then((c) => {
-        if (!cancelled) setServer(Object.keys(c.fonts ?? {}).sort());
+        if (!cancelled) setServer(Object.keys(c.fonts ?? {}).sort((a, b) => a.localeCompare(b)));
       })
       .catch(() => {
         if (!cancelled) setServer([]);
@@ -192,7 +193,7 @@ export function FontPopup({
   return createPortal(
     <div
       aria-label="Choose font"
-      className="fixed z-50 flex flex-col overflow-hidden rounded-lg border bg-popover text-xs text-popover-foreground shadow-lg"
+      className="bg-popover text-popover-foreground fixed z-50 flex flex-col overflow-hidden rounded-lg border text-xs shadow-lg"
       ref={popupRef}
       role="dialog"
       style={{
@@ -204,14 +205,14 @@ export function FontPopup({
         width: Math.min(WIDTH, window.innerWidth - 2 * MARGIN),
       }}
     >
-      <p className="border-b px-2.5 py-1.5 text-[11px] text-muted-foreground">
+      <p className="text-muted-foreground border-b px-2.5 py-1.5 text-[11px]">
         Fonts are tried in order; later ones fill in missing characters.
       </p>
       <div className="flex items-center gap-1.5 border-b px-2.5 py-1.5">
-        <Search className="size-3.5 shrink-0 text-muted-foreground" />
+        <Search className="text-muted-foreground size-3.5 shrink-0" />
         <input
           aria-label="Search fonts"
-          className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground"
+          className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-xs outline-none"
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search fonts"
           ref={inputRef}
@@ -236,22 +237,22 @@ export function FontPopup({
               title="Available on this Martin server"
             />
             {server === null && (
-              <p className="px-1.5 py-2 text-[11px] text-muted-foreground">
+              <p className="text-muted-foreground px-1.5 py-2 text-[11px]">
                 Loading server fonts...
               </p>
             )}
           </>
         ) : (
-          <p className="px-1.5 py-2 text-[11px] text-muted-foreground">
+          <p className="text-muted-foreground px-1.5 py-2 text-[11px]">
             This glyph server cannot list its fonts. Type a font name to use it.
           </p>
         )}
         {used.length === 0 && available.length === 0 && server !== null && typed === '' && (
-          <p className="px-1.5 py-2 text-[11px] text-muted-foreground">No fonts to show.</p>
+          <p className="text-muted-foreground px-1.5 py-2 text-[11px]">No fonts to show.</p>
         )}
         {typed && !known.has(typed) && (
           <button
-            className="mt-1 flex w-full min-w-0 items-center rounded-md px-1.5 py-1.5 text-left hover:bg-muted/60"
+            className="hover:bg-muted/60 mt-1 flex w-full min-w-0 items-center rounded-md p-1.5 text-left"
             onClick={() => onPick(typed)}
             title={typed}
             type="button"

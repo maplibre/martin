@@ -11,10 +11,13 @@ describe('value model properties', () => {
     fc.assert(
       fc.property(
         fc.oneof(
-          fc.record({
-            mode: fc.constant('constant' as const),
-            value: fc.double({ max: 64, min: 0, noNaN: true }),
-          }),
+          fc.record(
+            {
+              mode: fc.constant('constant' as const),
+              value: fc.double({ max: 64, min: 0, noNaN: true }),
+            },
+            { noNullPrototype: true },
+          ),
           fc
             .record({
               attribute: fc.stringMatching(/^[a-z_][a-z0-9_]{0,8}$/),
@@ -23,10 +26,13 @@ describe('value model properties', () => {
                 .map((inputs) => inputs.sort((a, b) => a - b)),
               interpolation: fc.oneof(
                 fc.constant({ kind: 'linear' as const }),
-                fc.record({
-                  base: fc.double({ max: 2, min: 1, noNaN: true }),
-                  kind: fc.constant('exponential' as const),
-                }),
+                fc.record(
+                  {
+                    base: fc.double({ max: 2, min: 1, noNaN: true }),
+                    kind: fc.constant('exponential' as const),
+                  },
+                  { noNullPrototype: true },
+                ),
               ),
               mode: fc.constantFrom('zoom' as const, 'ramp' as const),
               outputs: fc.array(fc.double({ max: 64, min: 0, noNaN: true }), {
@@ -82,7 +88,7 @@ describe('value model properties', () => {
             })),
         ),
         (value) => {
-          expect(parseValue(serializeValue(value), lineWidth)).toEqual(value);
+          expect(parseValue(serializeValue(value), lineWidth)).toStrictEqual(value);
         },
       ),
     );
@@ -92,10 +98,13 @@ describe('value model properties', () => {
     fc.assert(
       fc.property(
         fc.oneof(
-          fc.record({
-            mode: fc.constant('constant' as const),
-            value: fc.double({ max: 64, min: 0, noNaN: true }),
-          }),
+          fc.record(
+            {
+              mode: fc.constant('constant' as const),
+              value: fc.double({ max: 64, min: 0, noNaN: true }),
+            },
+            { noNullPrototype: true },
+          ),
           fc
             .record({
               attribute: fc.stringMatching(/^[a-z_][a-z0-9_]{0,8}$/),
@@ -104,10 +113,13 @@ describe('value model properties', () => {
                 .map((inputs) => inputs.sort((a, b) => a - b)),
               interpolation: fc.oneof(
                 fc.constant({ kind: 'linear' as const }),
-                fc.record({
-                  base: fc.double({ max: 2, min: 1, noNaN: true }),
-                  kind: fc.constant('exponential' as const),
-                }),
+                fc.record(
+                  {
+                    base: fc.double({ max: 2, min: 1, noNaN: true }),
+                    kind: fc.constant('exponential' as const),
+                  },
+                  { noNullPrototype: true },
+                ),
               ),
               mode: fc.constantFrom('zoom' as const, 'ramp' as const),
               outputs: fc.array(fc.double({ max: 64, min: 0, noNaN: true }), {
@@ -177,7 +189,7 @@ describe('value model properties', () => {
               sources: { features: { tiles: ['http://localhost/{z}/{x}/{y}'], type: 'vector' } },
               version: 8,
             }),
-          ).toEqual([]);
+          ).toStrictEqual([]);
         },
       ),
     );

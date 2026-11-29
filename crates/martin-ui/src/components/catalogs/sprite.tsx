@@ -35,8 +35,8 @@ export function SpriteCatalog({
   isRetrying = false,
   selectedSprite = null,
   downloadSprite = null,
-  onPreviewSprite = () => {},
-  onDownloadSprite = () => {},
+  onPreviewSprite = () => undefined,
+  onDownloadSprite = () => undefined,
 }: SpriteCatalogProps) {
   if (isLoading) {
     return (
@@ -80,7 +80,7 @@ export function SpriteCatalog({
           {filteredSpriteCollections.map(([name, sprite]) => (
             <Card
               aria-label={name}
-              className="flex min-w-0 flex-col transition-shadow hover:shadow-card-hover"
+              className="hover:shadow-card-hover flex min-w-0 flex-col transition-shadow"
               key={name}
               role="article"
             >
@@ -94,7 +94,7 @@ export function SpriteCatalog({
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex grow flex-col justify-between gap-4">
-                <div className="checker rounded-lg border p-3 text-paper-foreground">
+                <div className="checker text-paper-foreground rounded-lg border p-3">
                   <SpritePreview
                     className="flex min-h-14 w-full flex-wrap items-center justify-center gap-2"
                     previewMode

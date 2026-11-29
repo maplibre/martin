@@ -16,7 +16,7 @@ describe('SpecDoc', () => {
     expect(
       screen.getByRole('img', { name: 'line-opacity vs. line-layer-opacity' }).getAttribute('src'),
     ).toBe('https://maplibre.org/maplibre-style-spec/assets/line-layer-opacity.svg');
-    expect([...container.querySelectorAll('code')].map((c) => c.textContent)).toEqual([
+    expect([...container.querySelectorAll('code')].map((c) => c.textContent)).toStrictEqual([
       'line-opacity',
       'line-layer-opacity',
     ]);
@@ -52,11 +52,11 @@ describe('SpecDoc', () => {
       />,
     );
 
-    expect([...container.querySelectorAll('p')].map((p) => p.textContent)).toEqual([
+    expect([...container.querySelectorAll('p')].map((p) => p.textContent)).toStrictEqual([
       'The URL must include:',
       'The URL must be absolute.',
     ]);
-    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toStrictEqual([
       '{fontstack} - the font stack.',
       '{range} - 256 code points.',
     ]);

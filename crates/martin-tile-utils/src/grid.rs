@@ -355,7 +355,11 @@ impl TileGrid {
     /// # Panics
     /// Panics if `zoom` is greater than [`MAX_ZOOM`].
     #[must_use]
-    #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "clamped to the grid's columns and rows"
+    )]
     pub fn tile_range(&self, bounds: [f64; 4], zoom: u8) -> TileRect {
         let side = self.tile_side(zoom);
         let [columns, rows] = self.matrix_at_zoom0;

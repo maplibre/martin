@@ -16,7 +16,7 @@ use tracing::debug;
 
 use crate::bindiff::PatchType;
 use crate::errors::{MbtError, MbtResult};
-use crate::{CopyDuplicateMode, MbtType, NormalizedSchema, invert_y_value};
+use crate::{CopyDuplicateMode, MbtType, NormalizedSchema, action_with_rusqlite, invert_y_value};
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, Serialize, Deserialize, strum::Display)]
 #[strum(serialize_all = "kebab-case")]
@@ -626,16 +626,20 @@ impl Mbtiles {
             MbtType::Flat | MbtType::Cache => false,
             MbtType::FlatWithHash | MbtType::Normalized { .. } => true,
         };
-        let mut hashes = Vec::with_capacity(if needs_hash { batch.len() } else { 0 });
+        let hashes: Vec<_> = if needs_hash {
+            batch
+                .iter()
+                .map(|(_, _, _, tile_data)| algorithm.hash(tile_data.as_ref()))
+                .collect()
+        } else {
+            Vec::new()
+        };
         for sql2 in sql2 {
             let sql2 = tx.prepare(to_sql_str(sql2)).await?;
-            for (i, (_, _, _, tile_data)) in batch.iter().enumerate() {
-                if hashes.len() == i {
-                    hashes.push(algorithm.hash(tile_data.as_ref()));
-                }
+            for ((_, _, _, tile_data), hash) in batch.iter().zip(&hashes) {
                 sql2.query()
                     .bind(tile_data.as_ref())
-                    .bind(&hashes[i])
+                    .bind(hash)
                     .execute(&mut *tx)
                     .await?;
             }
@@ -648,11 +652,8 @@ impl Mbtiles {
                 .bind(x)
                 .bind(invert_y_value(*z, *y))
                 .bind(tile_data.as_ref());
-            if needs_hash {
-                if hashes.len() == i {
-                    hashes.push(algorithm.hash(tile_data.as_ref()));
-                }
-                query = query.bind(&hashes[i]);
+            if let Some(hash) = hashes.get(i) {
+                query = query.bind(hash);
             }
             query.execute(&mut *tx).await?;
         }
@@ -761,18 +762,17 @@ impl Mbtiles {
 }
 
 pub async fn attach_sqlite_fn(conn: &mut SqliteConnection) -> MbtResult<()> {
-    let mut handle_lock = conn.lock_handle().await?;
-    let handle = handle_lock.as_raw_handle().as_ptr();
-    // Safety: we know that the handle is a SQLite connection is locked and is not used anywhere else.
     // The registered functions will be dropped when SQLX drops DB connection.
-    let rc = unsafe { sqlite_hashes::rusqlite::Connection::from_handle(handle) }?;
-    register_md5_functions(&rc)?;
-    register_fnv_functions(&rc)?;
-    register_xxhash_functions(&rc)?;
-    register_fnv1a_decimal(&rc)?;
-    register_bsdiffraw_functions(&rc)?;
-    register_gzip_functions(&rc)?;
-    Ok(())
+    action_with_rusqlite(conn, |rc| {
+        register_md5_functions(rc)?;
+        register_fnv_functions(rc)?;
+        register_xxhash_functions(rc)?;
+        register_fnv1a_decimal(rc)?;
+        register_bsdiffraw_functions(rc)?;
+        register_gzip_functions(rc)?;
+        Ok(())
+    })
+    .await
 }
 
 pub fn parse_tile_index(z: Option<i64>, x: Option<i64>, y: Option<i64>) -> Option<TileCoord> {

@@ -7,7 +7,7 @@ import { Maximize2 } from 'lucide-react';
 import type { Map as MapLibre, VectorSourceSpecification } from 'maplibre-gl';
 import { Popup } from 'maplibre-gl';
 import { useTheme } from 'next-themes';
-import { type ErrorInfo, useEffect, useId, useRef, useState } from 'react';
+import { type ErrorInfo, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useAsyncOperation } from '@/hooks/use-async-operation';
 import { useToast } from '@/hooks/use-toast';
@@ -27,10 +27,10 @@ interface TileInspectDialogMapProps {
 }
 
 interface TileJson {
-  bounds: [number, number, number, number];
+  bounds?: [number, number, number, number];
   maxzoom?: number;
   minzoom?: number;
-  center?: [number, number, number];
+  center?: [number, number, number?];
 }
 
 const UNDERLAY_SOURCE_ID = 'martin-underlay';
@@ -110,7 +110,6 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
   const [mapReady, setMapReady] = useState(false);
   const [noFeatures, setNoFeatures] = useState(false);
   const selectedUnderlayRef = useRef(selectedUnderlay);
-  selectedUnderlayRef.current = selectedUnderlay;
 
   const tileJsonOperation = useAsyncOperation<TileJson>(() => fetchTileJson(name), {
     onError: (error: Error) => console.error('TileJson Fetch Failed:', error),
@@ -121,14 +120,17 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
     source.content_type,
   );
 
+  const fetchTileJsonOnMount = useEffectEvent(() => tileJsonOperation.execute());
+
   useEffect(() => {
-    tileJsonOperation.execute();
+    fetchTileJsonOnMount().catch(() => undefined);
   }, []);
 
   // Re-apply when the user clicks a different underlay button. The
   // styledata listener wired in onLoad covers the maplibre-gl-inspect
   // setStyle case; this effect covers user-driven changes only.
   useEffect(() => {
+    selectedUnderlayRef.current = selectedUnderlay;
     const map = mapRef.current?.getMap();
     if (map?.isStyleLoaded()) {
       applyUnderlay(map, selectedUnderlay);
@@ -142,7 +144,8 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
   useEffect(() => {
     const map = mapRef.current?.getMap();
     if (map?.isStyleLoaded() && tileJsonOperation.data) {
-      configureMap();
+      // biome-ignore lint/nursery/useReactCompiler: false positive, configureMap only mutates the MapLibre instance
+      configureMapOnTileJson();
     }
   }, [tileJsonOperation.data]);
 
@@ -208,6 +211,8 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
       }
     }
   };
+
+  const configureMapOnTileJson = useEffectEvent(configureMap);
 
   const zoomToBounds = () => {
     const bounds = tileJsonOperation.data?.bounds;
@@ -316,9 +321,9 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
       }}
     >
       <div className="flex flex-col">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-card p-2">
+        <div className="bg-card flex flex-wrap items-center justify-between gap-2 border-b p-2">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="shrink-0 pl-1 text-xs font-medium text-muted-foreground">Basemap</span>
+            <span className="text-muted-foreground shrink-0 pl-1 text-xs font-medium">Basemap</span>
             <UnderlayPicker onChange={setSelectedUnderlay} value={selectedUnderlay} />
           </div>
           <Button
@@ -331,7 +336,7 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
             Zoom to data
           </Button>
         </div>
-        <div className="relative h-[40dvh] min-h-56 bg-sunken sm:h-[clamp(280px,38dvh,460px)]">
+        <div className="bg-sunken relative h-[40dvh] min-h-56 sm:h-[clamp(280px,38dvh,460px)]">
           {isImageSource ? (
             <MapLibreMap
               hash="map"
@@ -352,15 +357,17 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
               ref={mapRef}
               reuseMaps={false}
               style={{ height: '100%', width: '100%' }}
-              transformRequest={mltAcceptTransformRequest(() => mapRef.current?.getMap())}
-            ></MapLibreMap>
+              transformRequest={(url, type) =>
+                mltAcceptTransformRequest(() => mapRef.current?.getMap())(url, type)
+              }
+            />
           )}
           {mapReady && noFeatures && !tileJsonOperation.error ? (
             <div
               className="pointer-events-none absolute inset-x-0 top-3 flex justify-center px-3"
               role="status"
             >
-              <p className="rounded-full border bg-card/95 px-3 py-1.5 text-center text-sm text-muted-foreground shadow-card">
+              <p className="bg-card/95 text-muted-foreground shadow-card rounded-full border px-3 py-1.5 text-center text-sm">
                 No features in this view. Zoom or pan to find data.
               </p>
             </div>
@@ -373,13 +380,13 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
             >
               {tileJsonOperation.error ? (
                 <>
-                  <p className="text-sm font-medium text-foreground">Couldn't load this source</p>
-                  <p className="text-xs text-muted-foreground">{tileJsonOperation.error.message}</p>
+                  <p className="text-foreground text-sm font-medium">Couldn't load this source</p>
+                  <p className="text-muted-foreground text-xs">{tileJsonOperation.error.message}</p>
                 </>
               ) : (
                 <>
                   <LoadingSpinner />
-                  <p className="text-sm text-muted-foreground">Loading tiles…</p>
+                  <p className="text-muted-foreground text-sm">Loading tiles…</p>
                 </>
               )}
             </div>

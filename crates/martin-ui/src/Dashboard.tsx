@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useEffectEvent, useState } from 'react';
 import type { CatalogCounts } from '@/components/analytics-section';
 import { AnalyticsSection } from '@/components/analytics-section';
 import { DashboardContent } from '@/components/dashboard-content';
@@ -38,16 +38,16 @@ function DashboardLoading() {
   return (
     <div className="animate-pulse space-y-6">
       {/* Tab navigation skeleton */}
-      <div className="grid w-full grid-cols-4 h-10 bg-muted rounded-sm"></div>
+      <div className="bg-muted grid h-10 w-full grid-cols-4 rounded-sm" />
 
       {/* Content skeleton */}
       <div className="space-y-4">
-        <div className="h-8 bg-muted rounded-sm w-1/3"></div>
-        <div className="h-4 bg-muted rounded-sm w-2/3"></div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <div className="h-64 bg-muted rounded-sm"></div>
-          <div className="h-64 bg-muted rounded-sm"></div>
-          <div className="h-64 bg-muted rounded-sm"></div>
+        <div className="bg-muted h-8 w-1/3 rounded-sm" />
+        <div className="bg-muted h-4 w-2/3 rounded-sm" />
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="bg-muted h-64 rounded-sm" />
+          <div className="bg-muted h-64 rounded-sm" />
+          <div className="bg-muted h-64 rounded-sm" />
         </div>
       </div>
     </div>
@@ -79,26 +79,26 @@ export default function MartinTileserverDashboard() {
   });
 
   // Load analytics data and set up auto-refresh
+  const refresh = useEffectEvent(() => {
+    analyticsOperation.execute().catch(() => undefined);
+    // Retried with every refresh, so one failed request does not leave the summary loading forever
+    void fetchCounts().then(
+      (next) => {
+        setCounts(next);
+        setCountsFailed(false);
+      },
+      (error) => {
+        console.error('Catalog count failed:', error);
+        setCountsFailed(true);
+      },
+    );
+  });
+
   useEffect(() => {
-    // Initial load
-    const refresh = () => {
-      analyticsOperation.execute();
-      // Retried with every refresh, so one failed request does not leave the summary loading forever
-      fetchCounts().then(
-        (next) => {
-          setCounts(next);
-          setCountsFailed(false);
-        },
-        (error) => {
-          console.error('Catalog count failed:', error);
-          setCountsFailed(true);
-        },
-      );
-    };
     refresh();
 
     // 15-second refresh interval
-    const interval = setInterval(refresh, 15 * 1000);
+    const interval = setInterval(() => refresh(), 15 * 1000);
 
     return () => clearInterval(interval);
   }, []);

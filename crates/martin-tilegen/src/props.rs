@@ -51,12 +51,16 @@ impl KeyId {
 
 /// One property value of a feature.
 #[derive(Clone, Debug, PartialEq)]
-#[expect(missing_docs)]
 pub enum Prop<S = String> {
+    /// A boolean.
     Bool(bool),
+    /// A signed 64-bit integer.
     I64(i64),
+    /// A 32-bit float.
     F32(f32),
+    /// A 64-bit float.
     F64(f64),
+    /// A string.
     Str(S),
     /// A `jsonb` document kept whole, as its JSON text.
     ///
@@ -428,7 +432,7 @@ mod tests {
         let prop = Prop::Nested("{\"a\":[]}".to_owned());
         assert_eq!(prop.as_ref(), PropValueRef::Str("{\"a\":[]}"));
         assert_eq!(prop.as_cow(), Prop::Nested(Cow::Borrowed("{\"a\":[]}")));
-        assert_ne!(prop.clone(), Prop::Str("{\"a\":[]}".to_owned()));
+        assert_ne!(prop, Prop::Str("{\"a\":[]}".to_owned()));
     }
 
     #[cfg(feature = "unstable-mlt-v2")]
@@ -469,9 +473,11 @@ mod tests {
         let interner = KeyInterner::new::<&str>([]);
 
         let ids: Vec<Vec<KeyId>> = std::thread::scope(|scope| {
-            let handles: Vec<_> = (0..4)
-                .map(|_| scope.spawn(|| (0..100).map(|i| interner.intern(&format!("k{i}"))).collect()))
-                .collect();
+            let handles: Vec<_> = std::iter::repeat_with(|| {
+                scope.spawn(|| (0..100).map(|i| interner.intern(&format!("k{i}"))).collect())
+            })
+            .take(4)
+            .collect();
             handles.into_iter().map(|h| h.join().unwrap()).collect()
         });
 

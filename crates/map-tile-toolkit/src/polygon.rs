@@ -1458,7 +1458,7 @@ fn load_ring<V: Vertex>(
     }
     // One pass: the bounding box, and whether the ring is distinct as given.
     let (mut lo, mut hi, mut prev, mut distinct) = (first, first, first, true);
-    for v in &ring[1..n] {
+    for v in ring.iter().take(n).skip(1) {
         let p = v.position();
         (lo.x, lo.y, hi.x, hi.y) = (lo.x.min(p.x), lo.y.min(p.y), hi.x.max(p.x), hi.y.max(p.y));
         distinct &= p != prev;

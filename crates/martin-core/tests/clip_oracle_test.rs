@@ -3,7 +3,7 @@
 //! edge they may disagree by a unit: every tile the oracle finds with the buffer shrunk by one must be
 //! rendered, and every rendered tile must be found by the oracle with the buffer grown by one.
 #![cfg(feature = "processing")]
-#![expect(clippy::unwrap_used)]
+#![expect(clippy::unwrap_used, reason = "tests fail by panicking")]
 
 use std::collections::BTreeSet;
 use std::num::NonZeroU32;
@@ -112,7 +112,9 @@ fn random_coords(seed: u64, n: usize) -> Vec<Coord<f64>> {
             .wrapping_add(1_442_695_040_888_963_407);
         0.05 + 0.9 * f64::from(u32::try_from(state >> 40).unwrap()) / f64::from(1u32 << 24)
     };
-    (0..n).map(|_| Coord { x: next(), y: next() }).collect()
+    std::iter::repeat_with(|| Coord { x: next(), y: next() })
+        .take(n)
+        .collect()
 }
 
 #[test]

@@ -58,9 +58,17 @@ mod tests {
     /// Terrarium encoding of `meters`, as an RGBA texel.
     fn terrarium(meters: f32) -> [u8; 4] {
         let raw = meters + 32768.0;
-        #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "test elevations encode into the 0..=255 byte range"
+        )]
         let r = (raw / 256.0).floor() as u8;
-        #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "test elevations encode into the 0..=255 byte range"
+        )]
         let g = (raw - f32::from(r) * 256.0).floor() as u8;
         [r, g, 0, 255]
     }

@@ -24,7 +24,7 @@ export default defineConfig({
           if (id.includes('maplibre')) {
             return 'maplibre';
           }
-          return undefined;
+          return;
         },
       },
     },

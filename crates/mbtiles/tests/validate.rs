@@ -1,5 +1,8 @@
-#![expect(clippy::unreadable_literal)]
-#![allow(clippy::unwrap_used)]
+#![expect(
+    clippy::unreadable_literal,
+    reason = "bbox corners are full-precision floats from real tiles"
+)]
+#![expect(clippy::unwrap_used, reason = "tests fail by panicking")]
 
 use std::assert_matches;
 

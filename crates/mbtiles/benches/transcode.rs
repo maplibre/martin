@@ -144,7 +144,7 @@ fn bench_transcode(c: &mut Criterion) {
         );
     });
 
-    let src = norm_src.clone();
+    let src = norm_src;
     group.bench_function("normalized_to_flat_with_hash", |b| {
         b.to_async(&rt).iter_batched(
             new_dst,
@@ -162,7 +162,7 @@ fn bench_transcode(c: &mut Criterion) {
         );
     });
 
-    let src = flat_src.clone();
+    let src = flat_src;
     group.bench_function("flat_to_flat_gzip_roundtrip", |b| {
         b.to_async(&rt).iter_batched(
             new_dst,

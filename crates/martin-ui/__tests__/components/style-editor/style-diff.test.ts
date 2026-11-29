@@ -35,7 +35,7 @@ describe('diffStyles', () => {
       ],
     };
 
-    expect(diffStyles(base, next).layers).toEqual([
+    expect(diffStyles(base, next).layers).toStrictEqual([
       {
         id: 'road',
         kind: 'changed',
@@ -77,7 +77,7 @@ describe('diffStyles', () => {
       version: 8,
     };
 
-    expect(diffStyles(base, next)).toEqual({
+    expect(diffStyles(base, next)).toStrictEqual({
       changed: new Set(['water', 'roads']),
       layers: [
         { id: 'water', kind: 'changed', properties: ['fill-color'] },
@@ -99,7 +99,7 @@ describe('diffStyles', () => {
     };
     const next: StyleSpecification = { ...base, layers: [...base.layers].reverse() };
 
-    expect(diffStyles(base, next)).toEqual({
+    expect(diffStyles(base, next)).toStrictEqual({
       changed: new Set(),
       layers: [],
       removed: [],

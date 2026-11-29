@@ -91,7 +91,7 @@ pub struct DedupIndex {
     tiles: ProfiledMutex<HashMap<u64, Vec<u8>>>,
 }
 
-#[allow(clippy::derivable_impls, reason = "the instrumented mutex has no Default")]
+#[expect(clippy::derivable_impls, reason = "the instrumented mutex has no Default")]
 impl Default for DedupIndex {
     fn default() -> Self {
         Self {
@@ -1077,7 +1077,7 @@ mod document_tests {
                         Value::Document(json) => Prop::<&str>::Nested(json),
                         Value::Plain(PropValueRef::Str(text)) => Prop::Str(*text),
                         Value::Plain(PropValueRef::I64(number)) => Prop::I64(*number),
-                        Value::Plain(_) => unreachable!("the tests use strings and integers"),
+                        Value::Plain(_) => panic!("the tests use strings and integers"),
                     };
                     props.push_prop(key, &prop);
                     kinds.add_prop(0, key, &prop);

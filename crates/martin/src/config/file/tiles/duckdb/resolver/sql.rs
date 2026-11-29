@@ -83,7 +83,7 @@ pub fn build_mvt_sql(
     let mut properties = String::new();
     for (column, mvt_type) in &introspection.property_columns {
         let escaped = escape_identifier(column);
-        write!(properties, ", {escaped}::{mvt_type} AS {escaped}").expect("writing to a String should not fail");
+        let _ = write!(properties, ", {escaped}::{mvt_type} AS {escaped}");
     }
 
     let (id_name, id_field) = if let Some(id_column) = &layer.id_column {
@@ -96,7 +96,7 @@ pub fn build_mvt_sql(
     };
 
     format!(
-        r"
+        "
 SELECT ST_AsMVT(tile, {layer_name}, {extent}, 'geom'{id_name})
 FROM (
   SELECT

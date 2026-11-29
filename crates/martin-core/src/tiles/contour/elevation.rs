@@ -212,9 +212,17 @@ mod tests {
                 return image::Rgba([0, 0, 0, 0]);
             };
             let raw = meters + 32768.0;
-            #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            #[expect(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "test elevations encode into the 0..=255 byte range"
+            )]
             let r = (raw / 256.0).floor() as u8;
-            #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            #[expect(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "test elevations encode into the 0..=255 byte range"
+            )]
             let g = (raw - f32::from(r) * 256.0) as u8;
             image::Rgba([r, g, 0, 255])
         });
@@ -316,7 +324,7 @@ mod tests {
 
     #[test]
     fn a_native_window_reads_the_centre_rows_as_encoded() {
-        #[expect(clippy::cast_precision_loss)]
+        #[expect(clippy::cast_precision_loss, reason = "test rows are below 8")]
         let field = row_ramp_field(8, |row| Some(100.0 * row as f32));
         let grid = HeightGrid::from_field(&field, 0, AncestorWindow::NATIVE);
         assert_eq!(
@@ -327,7 +335,7 @@ mod tests {
 
     #[test]
     fn a_child_window_interpolates_between_its_parents_pixels() {
-        #[expect(clippy::cast_precision_loss)]
+        #[expect(clippy::cast_precision_loss, reason = "test rows are below 8")]
         let field = row_ramp_field(8, |row| Some(100.0 * row as f32));
         let (_, south_child) = AncestorWindow::above(TileCoord::new_unchecked(1, 0, 1), 1);
         let grid = HeightGrid::from_field(&field, 0, south_child);
@@ -339,7 +347,7 @@ mod tests {
 
     #[test]
     fn a_nodata_row_does_not_drag_the_interpolation_towards_the_floor() {
-        #[expect(clippy::cast_precision_loss)]
+        #[expect(clippy::cast_precision_loss, reason = "test rows are below 8")]
         let field = row_ramp_field(8, |row| (row != 4).then_some(100.0 * row as f32));
         let (_, north_child) = AncestorWindow::above(TileCoord::new_unchecked(1, 0, 0), 1);
         let grid = HeightGrid::from_field(&field, 0, north_child);

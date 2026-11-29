@@ -86,14 +86,14 @@ function PositionField({
         label="Position"
       >
         {computed ? (
-          <code className="block truncate rounded-md border bg-muted/40 px-2 py-1.5 font-mono text-[11px]">
+          <code className="bg-muted/40 block truncate rounded-md border px-2 py-1.5 font-mono text-[11px]">
             {JSON.stringify(value)}
           </code>
         ) : (
           <div className="grid min-w-0 grid-cols-3 gap-1">
             {POSITION.map((p, i) => (
               <div className="flex min-w-0 flex-col gap-0.5" key={p.label}>
-                <span className="truncate text-[11px] text-muted-foreground" title={p.hint}>
+                <span className="text-muted-foreground truncate text-[11px]" title={p.hint}>
                   {p.label}
                 </span>
                 <NumberInput
@@ -132,12 +132,12 @@ function Projection({ style, apply }: StyleSectionProps) {
       isSet={isSet}
       onAdd={() => write('mercator')}
       onRemove={() => apply('Remove projection', (d) => setRoot(d, 'projection', undefined))}
-      state={!isSet ? 'Not set' : typeof type === 'string' ? capitalize(type) : 'Expression'}
+      state={isSet ? (typeof type === 'string' ? capitalize(type) : 'Expression') : 'Not set'}
       title="Projection"
     >
       <FieldRow hint="The projection type." label="Type">
         {readOnly ? (
-          <code className="block truncate rounded-md border bg-muted/40 px-2 py-1.5 font-mono text-[11px]">
+          <code className="bg-muted/40 block truncate rounded-md border px-2 py-1.5 font-mono text-[11px]">
             {JSON.stringify(type)}
           </code>
         ) : (
@@ -151,7 +151,7 @@ function Projection({ style, apply }: StyleSectionProps) {
                 <button
                   aria-pressed={on}
                   className={cn(
-                    'flex-1 rounded-sm text-xs capitalize focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent',
+                    'focus-visible:ring-editor-accent flex-1 rounded-sm text-xs capitalize focus-visible:ring-1 focus-visible:outline-none',
                     on ? 'bg-editor-accent text-white' : 'text-muted-foreground hover:bg-muted',
                     !isSet && on && 'opacity-60',
                   )}
@@ -297,7 +297,7 @@ function Terrain({ style, apply }: StyleSectionProps) {
           <FieldRow hint="The raster-dem source that provides elevation." label="Source">
             <select
               aria-label="Terrain source"
-              className="h-8 w-full min-w-0 rounded-md border bg-background px-2 font-mono text-[11px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+              className="bg-background focus-visible:ring-editor-accent h-8 w-full min-w-0 rounded-md border px-2 font-mono text-[11px] focus-visible:ring-1 focus-visible:outline-none"
               onChange={(e) =>
                 apply('Set terrain source', (d) =>
                   setRoot(d, 'terrain', { ...d.terrain, source: e.target.value }),

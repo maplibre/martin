@@ -43,7 +43,7 @@ impl CopyDuplicateMode {
 }
 
 #[derive(Clone, Default, PartialEq, Debug)]
-#[allow(clippy::struct_excessive_bools)]
+#[expect(clippy::struct_excessive_bools, reason = "each bool is an independent CLI flag")]
 pub struct MbtilesCopier {
     /// `MBTiles` file to read from
     pub src_file: PathBuf,
@@ -899,7 +899,7 @@ fn get_select_from_apply_patch(
 ) -> String {
     fn query_for_dst(frm_db: &'static str, frm_type: MbtType, to_type: MbtType, algorithm: HashAlgorithm) -> String {
         match to_type {
-            Flat => format!("{frm_db}.tiles"),
+            Flat | Cache => format!("{frm_db}.tiles"),
             FlatWithHash | Normalized { .. } => match frm_type {
                 // A Cache or dedup-id source/patch file is read via its `tiles` view, like Flat
                 Flat
@@ -921,8 +921,6 @@ fn get_select_from_apply_patch(
                     schema,
                 } => format!("({})", schema.select_tiles_sql(frm_db, "tile_hash", "JOIN")),
             },
-            // Rejected in run_with_patch/run_with_diff before any SQL is built
-            Cache => unreachable!("a cache file cannot be a patch destination"),
         }
     }
 

@@ -89,8 +89,8 @@ pub fn signed_area_2x<V: Vertex>(ring: &[V]) -> i128 {
     // `v0 -> v1` both contribute zero: iterating `windows(2)` gives the full doubled area whether or not
     // the ring repeats its first vertex, and smaller magnitudes keep the terms well inside `i128`.
     let mut area2: i128 = 0;
-    for w in ring.windows(2) {
-        let (p, q) = (w[0].position(), w[1].position());
+    for [p, q] in ring.array_windows() {
+        let (p, q) = (p.position(), q.position());
         let px = i128::from(p.x) - i128::from(v0.x);
         let py = i128::from(p.y) - i128::from(v0.y);
         let qx = i128::from(q.x) - i128::from(v0.x);

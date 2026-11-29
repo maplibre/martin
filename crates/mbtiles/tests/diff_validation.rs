@@ -1,5 +1,5 @@
 //! `agg_tiles_hash` checks done by `diff`, `copy --apply-patch` and `apply-patch` (#1244)
-#![allow(clippy::unwrap_used)]
+#![expect(clippy::unwrap_used, reason = "tests fail by panicking")]
 
 use std::path::PathBuf;
 

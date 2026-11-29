@@ -41,7 +41,7 @@ describe('useURLParams', () => {
       }),
     );
 
-    expect(result.current.params).toEqual({
+    expect(result.current.params).toStrictEqual({
       downloadSprite: undefined,
       inspectTile: undefined,
       previewSprite: undefined,
@@ -64,7 +64,7 @@ describe('useURLParams', () => {
       result.current.updateParam('tab', 'styles');
     });
 
-    expect(result.current.params).toEqual({
+    expect(result.current.params).toStrictEqual({
       inspectTile: undefined,
       style: undefined,
       tab: 'styles',
@@ -87,7 +87,7 @@ describe('useURLParams', () => {
       });
     });
 
-    expect(result.current.params).toEqual({
+    expect(result.current.params).toStrictEqual({
       search: '',
       style: 'example',
       tab: 'styles',
@@ -109,7 +109,7 @@ describe('useURLParams', () => {
       result.current.updateParam('inspectTile', undefined);
     });
 
-    expect(result.current.params).toEqual({
+    expect(result.current.params).toStrictEqual({
       inspectTile: undefined,
       previewSprite: 'some-sprite',
       style: 'example',
@@ -121,7 +121,7 @@ describe('useURLParams', () => {
       result.current.updateParam('previewSprite', undefined);
     });
 
-    expect(result.current.params).toEqual({
+    expect(result.current.params).toStrictEqual({
       inspectTile: undefined,
       previewSprite: undefined,
       style: 'example',

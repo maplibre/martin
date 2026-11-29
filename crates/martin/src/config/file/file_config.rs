@@ -703,7 +703,10 @@ impl Planned {
 
 /// Resolves the id of one configured source (a URL or a file) and records it, without opening it.
 #[cfg(feature = "_tiles")]
-#[expect(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "borrows the caller's id resolver and discovery maps separately"
+)]
 fn plan_one_source(
     parse_urls: bool,
     idr: &IdResolver,
@@ -779,7 +782,10 @@ pub(crate) fn declared_tile_grid(
 /// Resolves the ids under one configured path (a URL, a file, or a directory) and records them,
 /// without opening any source.
 #[cfg(feature = "_tiles")]
-#[expect(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "borrows the caller's id resolver and discovery maps separately"
+)]
 fn plan_one_path(
     parse_urls: bool,
     idr: &IdResolver,

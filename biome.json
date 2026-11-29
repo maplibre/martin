@@ -25,16 +25,78 @@
     "enabled": true,
     "includes": ["**"],
     "rules": {
+      "complexity": {
+        "noExcessiveNestedTestSuites": "error",
+        "noForEach": "error",
+        "noUselessCatchBinding": "error",
+        "noUselessUndefined": "error"
+      },
       "correctness": {
-        "useExhaustiveDependencies": "off"
+        "useExhaustiveDependencies": "error"
+      },
+      "nursery": {
+        "noExpectToHaveBeenCalledOnce": "error",
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error",
+        "noNegatedArrayPredicate": "error",
+        "noNestedTemplateLiterals": "error",
+        "noPromiseExecutorReturn": "error",
+        "noReturnInTest": "error",
+        "noTailwindLegacyUtilities": "error",
+        "noTestGlobals": "error",
+        "noZeroFractions": "error",
+        "useCalledWith": "error",
+        "useEarlyContinue": "error",
+        "useExpectEqualityMatcher": "error",
+        "useExpectToContain": "error",
+        "useExpectToHaveBeenCalled": "error",
+        "useExpectToHaveBeenCalledTimes": "error",
+        "useExpectToHaveLength": "error",
+        "useExpectToStrictEqual": "error",
+        "useReactCompiler": "error",
+        "useSpyOn": "error",
+        "useTailwindShorthandClasses": "error",
+        "useTailwindSortedClasses": "error",
+        "useValidTestTitle": "error"
       },
       "performance": {
-        "noJsxPropsBind": "off"
+        "noJsxPropsBind": "off",
+        "useTopLevelRegex": "error"
       },
-      "preset": "recommended"
+      "preset": "recommended",
+      "style": {
+        "noNegationElse": "error",
+        "useAtIndex": "error",
+        "useCollapsedIf": "error",
+        "useConsistentTestIt": "error",
+        "useConsistentTypeDefinitions": "error",
+        "useExplicitLengthCheck": "error",
+        "useNumberNamespace": "error",
+        "useSelfClosingElements": "error",
+        "useSingleVarDeclarator": "error",
+        "useTestHooksInOrder": "error",
+        "useTestHooksOnTop": "error"
+      },
+      "suspicious": {
+        "noConditionalExpect": "error",
+        "noEmptyBlockStatements": "error",
+        "noEvolvingTypes": "error",
+        "noLoopFunc": "error",
+        "noShadow": "error",
+        "noSkippedTests": "error",
+        "useArraySortCompare": "error",
+        "useAwait": "error",
+        "useExpect": "error"
+      }
     }
   },
   "markdown": { "formatter": { "enabled": false } },
+  "overrides": [
+    {
+      "includes": ["**/__tests__/**", "**/e2e/**", "**/*.test.ts", "**/*.test.tsx"],
+      "linter": { "rules": { "performance": { "useTopLevelRegex": "off" } } }
+    }
+  ],
   "vcs": { "clientKind": "git", "enabled": true, "useIgnoreFile": true },
   "yaml": { "formatter": { "enabled": false } }
 }

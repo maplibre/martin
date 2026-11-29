@@ -501,7 +501,16 @@ impl Config {
     /// Uses full-override semantics: per-source > source-type > global > default.
     #[cfg(feature = "_tiles")]
     fn resolved_process_map(&self) -> StartupResult<HashMap<String, ResolvedProcess>> {
-        #[allow(unused_mut)]
+        #[cfg_attr(
+            not(any(
+                feature = "pmtiles",
+                feature = "mbtiles",
+                feature = "passthrough",
+                feature = "cog",
+                feature = "processing"
+            )),
+            expect(unused_mut, reason = "only tile source features insert into the map")
+        )]
         let mut map = HashMap::new();
 
         #[cfg(any(
@@ -759,7 +768,7 @@ impl Config {
         let _ = catalog;
         #[cfg(not(any(feature = "postgres", feature = "_file_kinds")))]
         let config = self;
-        let yaml = serde_saphyr::to_string(&config).expect("Unable to serialize config");
+        let yaml = serde_saphyr::to_string(&config).map_err(ConfigFileError::ConfigSerializeError)?;
         if file_name.as_os_str() == OsStr::new("-") {
             info!("Current system configuration:");
             println!("\n\n{yaml}\n");

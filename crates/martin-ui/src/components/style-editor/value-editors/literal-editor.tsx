@@ -203,7 +203,7 @@ function NumberInput({
         value={draft ?? value}
       />
       {suffix ? (
-        <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-[11px] text-muted-foreground">
+        <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-2 flex items-center text-[11px]">
           {suffix}
         </span>
       ) : null}
@@ -224,7 +224,7 @@ function NumberControl({
       {bounded ? (
         <input
           aria-label="Slider"
-          className="h-1 min-w-8 flex-1 cursor-pointer accent-editor-accent"
+          className="accent-editor-accent h-1 min-w-8 flex-1 cursor-pointer"
           max={spec.maximum}
           min={spec.minimum}
           onChange={(e) => onChange(Number.parseFloat(e.target.value), 'number-slider')}
@@ -272,7 +272,7 @@ function NumberArrayControl({
           {!fixed && (
             <button
               aria-label="Remove element"
-              className="shrink-0 rounded p-0.5 text-muted-foreground hover:text-foreground"
+              className="text-muted-foreground hover:text-foreground shrink-0 rounded p-0.5"
               onClick={() => onChange(value.filter((_, j) => j !== i))}
               type="button"
             >
@@ -284,7 +284,7 @@ function NumberArrayControl({
       {!fixed && (
         <button
           aria-label="Add element"
-          className="flex size-8 shrink-0 items-center justify-center rounded-md border text-muted-foreground hover:text-foreground"
+          className="text-muted-foreground hover:text-foreground flex size-8 shrink-0 items-center justify-center rounded-md border"
           onClick={() => onChange([...value, value.at(-1) ?? 1])}
           type="button"
         >
@@ -309,7 +309,7 @@ function ToggleChips({
           <button
             aria-pressed={on}
             className={cn(
-              'rounded-md border px-1.5 py-0.5 font-mono text-[11px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent',
+              'focus-visible:ring-editor-accent rounded-md border px-1.5 py-0.5 font-mono text-[11px] focus-visible:ring-1 focus-visible:outline-none',
               on
                 ? 'border-editor-accent bg-editor-accent text-white'
                 : 'bg-background text-muted-foreground',
@@ -348,9 +348,7 @@ function JsonControl({ value, isDefault, onChange }: LiteralEditorProps) {
         isDefault && 'opacity-60',
       )}
       onBlur={() => {
-        if (draft !== null && !invalid) {
-          if (draft !== text) onChange(JSON.parse(draft));
-        }
+        if (draft !== null && !invalid && draft !== text) onChange(JSON.parse(draft));
         setDraft(null);
       }}
       onChange={(e) => setDraft(e.target.value)}

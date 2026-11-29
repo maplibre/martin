@@ -13,7 +13,7 @@ import {
   Type,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import type { AddLayerRequest } from '../layer-list';
@@ -28,6 +28,8 @@ import {
   uniqueSourceId,
   validateNewLayer,
 } from './model';
+
+const STARTS_WITH_VOWEL = /^[aeiou]/;
 
 const TYPE_ICONS: Record<LayerType, LucideIcon> = {
   background: PaintBucket,
@@ -88,7 +90,7 @@ function Option({
     <button
       aria-pressed={selected}
       className={cn(
-        'flex h-7 w-full items-center gap-1.5 rounded px-2 text-left text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent',
+        'focus-visible:ring-editor-accent flex h-7 w-full items-center gap-1.5 rounded px-2 text-left text-xs focus-visible:ring-1 focus-visible:outline-none',
         selected ? 'bg-editor-accent-soft' : 'hover:bg-muted',
       )}
       onClick={onClick}
@@ -102,7 +104,7 @@ function Option({
 
 function Badge({ children }: { children: React.ReactNode }) {
   return (
-    <span className="shrink-0 rounded bg-muted px-1 text-[10px] text-muted-foreground">
+    <span className="bg-muted text-muted-foreground shrink-0 rounded px-1 text-[10px]">
       {children}
     </span>
   );
@@ -123,7 +125,7 @@ export function AddLayerDialog({
 }) {
   const resources = useStyleResources();
   const styleSources = Object.entries(style.sources);
-  const inStyle = new Set(styleSources.map(([id]) => id));
+  const inStyle = new Set(styleSources.map(([styleSourceId]) => styleSourceId));
   const martinOnly = resources.martinSources.filter((s) => !inStyle.has(s.id));
 
   const [pick, setPick] = useState<Pick>(() => {
@@ -152,11 +154,11 @@ export function AddLayerDialog({
     ]),
   ];
 
-  const sourceLayer = !vector
-    ? undefined
-    : chosenLayer && sameSource(chosenLayer.source, pick)
+  const sourceLayer = vector
+    ? chosenLayer && sameSource(chosenLayer.source, pick)
       ? chosenLayer.name
-      : (layerNames[0] ?? '');
+      : (layerNames[0] ?? '')
+    : undefined;
   const typedName = sourceLayer && !layerNames.includes(sourceLayer) ? sourceLayer : '';
   const shownLayerNames = typedName
     ? layerNames.filter((n) => n.toLowerCase().includes(typedName.toLowerCase()))
@@ -220,7 +222,7 @@ export function AddLayerDialog({
     } else if (e.key === 'Tab' && dialogRef.current) {
       const items = [...dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
       const first = items[0];
-      const last = items[items.length - 1];
+      const last = items.at(-1);
       const active = document.activeElement;
       if (e.shiftKey && (active === first || active === dialogRef.current)) {
         e.preventDefault();
@@ -237,9 +239,30 @@ export function AddLayerDialog({
     setErrors([]);
   };
 
-  const summary = !type
-    ? 'No layer type draws this source'
-    : `Adds ${/^[aeiou]/.test(type) ? 'an' : 'a'} ${type} layer${sourceLayer ? ` drawing ${sourceLayer} from ${sourceId}` : sourceId ? ` drawing ${sourceId}` : ''}`;
+  let drawnText = '';
+  let drawnNode: ReactNode = null;
+  if (sourceLayer) {
+    drawnText = ` drawing ${sourceLayer} from ${sourceId}`;
+    drawnNode = (
+      <>
+        {' drawing '}
+        <code className="text-foreground font-mono">{sourceLayer}</code>
+        {' from '}
+        <code className="text-foreground font-mono">{sourceId}</code>
+      </>
+    );
+  } else if (sourceId) {
+    drawnText = ` drawing ${sourceId}`;
+    drawnNode = (
+      <>
+        {' drawing '}
+        <code className="text-foreground font-mono">{sourceId}</code>
+      </>
+    );
+  }
+  const summary = type
+    ? `Adds ${STARTS_WITH_VOWEL.test(type) ? 'an' : 'a'} ${type} layer${drawnText}`
+    : 'No layer type draws this source';
 
   return createPortal(
     // biome-ignore lint/a11y/noStaticElementInteractions: the backdrop only closes on a click outside the dialog
@@ -251,7 +274,7 @@ export function AddLayerDialog({
       <div
         aria-label="Add layer"
         aria-modal="true"
-        className="flex h-[min(640px,calc(100vh-4rem))] w-full max-w-[820px] flex-col rounded-lg border bg-popover text-xs text-popover-foreground shadow-xl focus-visible:outline-none"
+        className="bg-popover text-popover-foreground flex h-[min(640px,calc(100vh-4rem))] w-full max-w-[820px] flex-col rounded-lg border text-xs shadow-xl focus-visible:outline-none"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={onKeyDown}
         ref={dialogRef}
@@ -262,7 +285,7 @@ export function AddLayerDialog({
           <h2 className="text-xs font-semibold">Add layer</h2>
           <button
             aria-label="Close"
-            className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-editor-accent flex size-6 items-center justify-center rounded focus-visible:ring-1 focus-visible:outline-none"
             onClick={onClose}
             type="button"
           >
@@ -279,9 +302,9 @@ export function AddLayerDialog({
                 selected={pick.kind === 'style' && pick.id === sid}
                 title={`${sid}: ${describeSource(s)}`}
               >
-                <span className="min-w-0 max-w-[45%] shrink-0 truncate font-mono">{sid}</span>
+                <span className="max-w-[45%] min-w-0 shrink-0 truncate font-mono">{sid}</span>
                 <Badge>{s.type}</Badge>
-                <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">
+                <span className="text-muted-foreground min-w-0 flex-1 truncate text-[11px]">
                   {describeSource(s)}
                 </span>
               </Option>
@@ -302,16 +325,16 @@ export function AddLayerDialog({
                 title={`${s.name} (${s.id})`}
               >
                 <span className="min-w-0 flex-1 truncate">{s.name}</span>
-                {s.name !== s.id ? (
-                  <span className="min-w-0 max-w-[45%] truncate font-mono text-[11px] text-muted-foreground">
+                {s.name === s.id ? null : (
+                  <span className="text-muted-foreground max-w-[45%] min-w-0 truncate font-mono text-[11px]">
                     {s.id}
                   </span>
-                ) : null}
+                )}
                 <Badge>{s.spec.type}</Badge>
               </Option>
             ))}
             {martinOnly.length === 0 ? (
-              <p className="px-2 py-1 text-[11px] text-muted-foreground">
+              <p className="text-muted-foreground px-2 py-1 text-[11px]">
                 {resources.martinSources.length === 0
                   ? 'This Martin server serves no tile sources.'
                   : 'All tile sources of this Martin server are already in the style.'}
@@ -324,14 +347,14 @@ export function AddLayerDialog({
                 <h3 className={SECTION_LABEL}>Source layer</h3>
                 <input
                   aria-label="Source layer name"
-                  className="mb-1 h-7 w-full rounded-md border bg-background px-2 font-mono text-xs placeholder:font-sans placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+                  className="bg-background placeholder:text-muted-foreground focus-visible:ring-editor-accent mb-1 h-7 w-full rounded-md border px-2 font-mono text-xs placeholder:font-sans focus-visible:ring-1 focus-visible:outline-none"
                   onChange={(e) => setChosenLayer({ name: e.target.value, source: pick })}
                   placeholder={`Filter ${layerNames.length} source layers or type a name`}
                   value={typedName}
                 />
                 <div className="max-h-48 overflow-y-auto rounded-md border p-0.5">
                   {shownLayerNames.length === 0 ? (
-                    <p className="px-2 py-1.5 text-[11px] text-muted-foreground">
+                    <p className="text-muted-foreground px-2 py-1.5 text-[11px]">
                       {typedName
                         ? `No match; "${typedName}" is used as typed`
                         : 'No source layers known yet'}
@@ -353,7 +376,7 @@ export function AddLayerDialog({
             <section aria-label="Layer type">
               <h3 className={SECTION_LABEL}>Layer type</h3>
               {types.length === 0 ? (
-                <p className="px-1 text-[11px] text-muted-foreground">
+                <p className="text-muted-foreground px-1 text-[11px]">
                   No layer type draws this source.
                 </p>
               ) : (
@@ -364,7 +387,7 @@ export function AddLayerDialog({
                       <button
                         aria-pressed={type === t}
                         className={cn(
-                          'flex min-w-0 items-start gap-1.5 rounded border p-1.5 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent',
+                          'focus-visible:ring-editor-accent flex min-w-0 items-start gap-1.5 rounded border p-1.5 text-left focus-visible:ring-1 focus-visible:outline-none',
                           type === t
                             ? 'border-editor-accent bg-editor-accent-soft'
                             : 'hover:bg-muted',
@@ -374,10 +397,10 @@ export function AddLayerDialog({
                         title={`${TYPE_INFO[t].label}: ${TYPE_INFO[t].description}`}
                         type="button"
                       >
-                        <Icon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                        <Icon className="text-muted-foreground mt-0.5 size-3.5 shrink-0" />
                         <span className="min-w-0">
                           <span className="block truncate font-medium">{TYPE_INFO[t].label}</span>
-                          <span className="block text-[11px] leading-tight text-muted-foreground">
+                          <span className="text-muted-foreground block text-[11px] leading-tight">
                             {TYPE_INFO[t].description}
                           </span>
                         </span>
@@ -393,7 +416,7 @@ export function AddLayerDialog({
                 aria-invalid={idError !== null}
                 aria-label="Layer id"
                 className={cn(
-                  'h-7 w-full rounded-md border bg-background px-2 font-mono text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent',
+                  'bg-background focus-visible:ring-editor-accent h-7 w-full rounded-md border px-2 font-mono text-xs focus-visible:ring-1 focus-visible:outline-none',
                   idError && 'border-destructive',
                 )}
                 name="layer-id"
@@ -403,13 +426,13 @@ export function AddLayerDialog({
                 }}
                 value={id}
               />
-              {idError ? <p className="px-1 pt-1 text-[11px] text-destructive">{idError}</p> : null}
+              {idError ? <p className="text-destructive px-1 pt-1 text-[11px]">{idError}</p> : null}
             </section>
           </div>
         </div>
         {errors.length > 0 ? (
           <ul
-            className="max-h-20 shrink-0 overflow-y-auto border-t bg-destructive/10 px-3 py-1.5 text-[11px] text-destructive"
+            className="bg-destructive/10 text-destructive max-h-20 shrink-0 overflow-y-auto border-t px-3 py-1.5 text-[11px]"
             role="alert"
           >
             {errors.map((m) => (
@@ -418,37 +441,25 @@ export function AddLayerDialog({
           </ul>
         ) : null}
         <div className="flex h-11 shrink-0 items-center gap-2 border-t px-3">
-          <p className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground" title={summary}>
+          <p className="text-muted-foreground min-w-0 flex-1 truncate text-[11px]" title={summary}>
             {type ? (
               <>
-                Adds {/^[aeiou]/.test(type) ? 'an' : 'a'} {type} layer
-                {sourceLayer ? (
-                  <>
-                    {' drawing '}
-                    <code className="font-mono text-foreground">{sourceLayer}</code>
-                    {' from '}
-                    <code className="font-mono text-foreground">{sourceId}</code>
-                  </>
-                ) : sourceId ? (
-                  <>
-                    {' drawing '}
-                    <code className="font-mono text-foreground">{sourceId}</code>
-                  </>
-                ) : null}
+                Adds {STARTS_WITH_VOWEL.test(type) ? 'an' : 'a'} {type} layer
+                {drawnNode}
               </>
             ) : (
               'No layer type draws this source'
             )}
           </p>
           <button
-            className="h-7 rounded-md px-2.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-editor-accent h-7 rounded-md px-2.5 text-xs focus-visible:ring-1 focus-visible:outline-none"
             onClick={onClose}
             type="button"
           >
             Cancel
           </button>
           <button
-            className="h-7 rounded-md bg-editor-accent px-3 text-xs font-medium text-white hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-editor-accent focus-visible:ring-offset-1 disabled:opacity-40"
+            className="bg-editor-accent focus-visible:ring-editor-accent h-7 rounded-md px-3 text-xs font-medium text-white hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none disabled:opacity-40"
             disabled={!canCreate}
             onClick={create}
             type="button"

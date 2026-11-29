@@ -38,7 +38,7 @@ export function ModeMenu({ mode, modes, name, onChange }: ModeMenuProps) {
           aria-expanded={open}
           aria-label={`Mode of ${name}: ${MODES[mode].label}`}
           className={cn(
-            'flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-1.5 text-[11px] hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent',
+            'hover:bg-muted focus-visible:ring-editor-accent flex h-6 shrink-0 items-center gap-1 rounded-md border px-1.5 text-[11px] whitespace-nowrap focus-visible:ring-1 focus-visible:outline-none',
             mode === 'constant'
               ? 'text-muted-foreground'
               : 'border-editor-accent/40 bg-background text-foreground [&>svg:first-child]:text-editor-accent',
@@ -67,7 +67,7 @@ export function ModeMenu({ mode, modes, name, onChange }: ModeMenuProps) {
           return (
             <button
               className={cn(
-                'flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-muted',
+                'hover:bg-muted flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs',
                 m === mode && 'text-editor-accent',
               )}
               key={m}
@@ -80,7 +80,7 @@ export function ModeMenu({ mode, modes, name, onChange }: ModeMenuProps) {
               <Icon className="size-3.5 shrink-0" />
               <span className="min-w-0">
                 <span className="block font-medium">{MODES[m].label}</span>
-                <span className="block text-[11px] text-muted-foreground">{MODES[m].hint}</span>
+                <span className="text-muted-foreground block text-[11px]">{MODES[m].hint}</span>
               </span>
             </button>
           );

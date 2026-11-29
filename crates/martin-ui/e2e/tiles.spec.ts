@@ -31,7 +31,7 @@ test('zoom to data moves a closer view out to the tiles around the source', asyn
 
   await page.getByRole('button', { name: 'Zoom to data' }).click();
 
-  await around;
+  expect((await around).status()).toBe(200);
 });
 
 test('the tilejson url in the inspect dialog is the one martin serves', async ({
@@ -66,7 +66,7 @@ test('the xyz url in the inspect dialog is the template martin advertises', asyn
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toBe(`${baseURL}/usda_naip_256_lzw_z3/{z}/{x}/{y}`);
   const tileJson = await (await request.get('/usda_naip_256_lzw_z3')).json();
-  expect(tileJson.tiles).toEqual([copied]);
+  expect(tileJson.tiles).toStrictEqual([copied]);
   const tile = await request.get(copied.replace('{z}/{x}/{y}', '16/10677/24336'));
   expect(tile.status()).toBe(200);
   expect(tile.headers()['content-type']).toBe('image/png');
@@ -96,7 +96,9 @@ test('copy link on a tile card copies the tilejson url of the source', async ({
 
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toBe(`${baseURL}/png`);
-  expect((await (await request.get(copied)).json()).tiles).toEqual([`${baseURL}/png/{z}/{x}/{y}`]);
+  expect((await (await request.get(copied)).json()).tiles).toStrictEqual([
+    `${baseURL}/png/{z}/{x}/{y}`,
+  ]);
 });
 
 test('searching narrows the tile sources', async ({ page }) => {
@@ -132,5 +134,5 @@ test('a source starting at zoom 16 gets its thumbnail from a zoom 16 tile', asyn
   await card.scrollIntoViewIfNeeded();
 
   await expect(card.locator('img')).toBeVisible();
-  expect(requested).toEqual(['/usda_naip_256_lzw_z3/16/10677/24336']);
+  expect(requested).toStrictEqual(['/usda_naip_256_lzw_z3/16/10677/24336']);
 });

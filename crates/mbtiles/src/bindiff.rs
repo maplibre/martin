@@ -57,7 +57,7 @@ impl PatchType {
     fn diff(self, old: &[u8], new: &[u8]) -> MbtResult<Vec<u8>> {
         match self {
             Self::BinDiffGz | Self::BinDiffRaw => {
-                let data = BsdiffRawDiffer::diff(old, new).expect("BinDiff failure");
+                let data = BsdiffRawDiffer::diff(old, new)?;
                 Ok(encode_brotli(&data)?)
             }
             Self::ZstdGz | Self::ZstdRaw => Ok(zstd_prefix_diff(old, new)?),
@@ -443,7 +443,7 @@ impl BinDiffer<ApplierBefore, ApplierAfter> for BinDiffPatcher {
                 coord: TileCoord::new_unchecked(row.get(0), row.get(1), row.get(2)),
                 old_tile: row.get(3),
                 patch_data: row.get(4),
-                #[expect(clippy::cast_sign_loss)]
+                #[expect(clippy::cast_sign_loss, reason = "SQLite stores the u64 hash as an i64")]
                 uncompressed_tile_hash: row.get::<i64, _>(5) as u64,
             };
             if tx_wrk.send_async(work).await.is_err() {

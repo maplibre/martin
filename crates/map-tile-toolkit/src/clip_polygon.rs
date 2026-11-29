@@ -1005,8 +1005,11 @@ fn clip_ring_by<const PLAIN: bool, V: PolyVertex>(
     let code = |p: Coord<i32>| outcode(p, min, max) | if p.y > cy { ABOVE } else { 0 };
     arcs.clear();
     crossings.clear();
-    let (mut a, mut ca) = (pts[0].position(), code(pts[0].position()));
-    for (i, b) in (0..).zip(pts[1..].iter().chain(iter::once(&pts[0]))) {
+    let Some((first, rest)) = pts.split_first() else {
+        return Ok(Some(RingClip::Outside));
+    };
+    let (mut a, mut ca) = (first.position(), code(first.position()));
+    for (i, b) in (0..).zip(rest.iter().chain(iter::once(first))) {
         let b = b.position();
         let cb = code(b);
         let (oa, ob) = (ca & BOX, cb & BOX);
@@ -1078,7 +1081,10 @@ fn clip_ring_by<const PLAIN: bool, V: PolyVertex>(
 pub(crate) fn ring_meets_box<V: Vertex>(ring: &[V], min: Coord<i32>, max: Coord<i32>) -> RingClip {
     let cy = center_y(min, max);
     // Starting from the closing edge's first vertex (a kept ring is never empty).
-    let (mut a, mut inside) = (ring[ring.len() - 1].position(), false);
+    let Some(last) = ring.last() else {
+        return RingClip::Outside;
+    };
+    let (mut a, mut inside) = (last.position(), false);
     for v in ring {
         let b = v.position();
         if segment_intersects(a, b, min, max) {
@@ -1100,8 +1106,8 @@ pub(crate) fn distinct_prefix<V: Vertex>(ring: &[V]) -> Option<usize> {
         n -= 1;
     }
     ring[..n]
-        .windows(2)
-        .all(|w| w[0].position() != w[1].position())
+        .array_windows()
+        .all(|[p, q]| p.position() != q.position())
         .then_some(n)
 }
 
@@ -1121,8 +1127,11 @@ pub(crate) fn scan_arcs<V: Vertex>(
     if m < 3 || pts.iter().all(|p| outcode(p.position(), min, max) == 0) {
         return Some((m, start..start));
     }
-    let (mut a, mut oa) = (pts[0].position(), outcode(pts[0].position(), min, max));
-    for (i, b) in pts[1..].iter().chain(iter::once(&pts[0])).enumerate() {
+    let Some((first, rest)) = pts.split_first() else {
+        return Some((m, start..start));
+    };
+    let (mut a, mut oa) = (first.position(), outcode(first.position(), min, max));
+    for (i, b) in rest.iter().chain(iter::once(first)).enumerate() {
         let b = b.position();
         let ob = outcode(b, min, max);
         if oa & ob == 0 && (oa == 0 || ob == 0 || line_meets_box(a, b, min, max)) {

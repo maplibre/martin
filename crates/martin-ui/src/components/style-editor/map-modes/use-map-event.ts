@@ -1,5 +1,5 @@
 import type { MapEventType, Map as MapLibre } from 'maplibre-gl';
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 
 /** Subscribes to a map event once per map, always calling the latest `handler` so callers need no memoisation. */
 export function useMapEvent<T extends keyof MapEventType>(
@@ -7,11 +7,10 @@ export function useMapEvent<T extends keyof MapEventType>(
   type: T,
   handler: (event: MapEventType[T]) => void,
 ): void {
-  const latest = useRef(handler);
-  latest.current = handler;
+  const latest = useEffectEvent(handler);
   useEffect(() => {
     if (!map) return;
-    const listener = (event: MapEventType[T]) => latest.current(event);
+    const listener = (event: MapEventType[T]) => latest(event);
     map.on(type, listener);
     return () => {
       map.off(type, listener);

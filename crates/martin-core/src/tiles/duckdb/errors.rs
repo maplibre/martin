@@ -119,11 +119,11 @@ pub enum DuckDBError {
     },
 
     /// Query execution failed while serving a tile.
-    #[error(r"Unable to get tile {2:#} from DuckDB source {1}: {0}")]
+    #[error("Unable to get tile {2:#} from DuckDB source {1}: {0}")]
     GetTileError(#[source] Box<DuckdbError>, String, TileCoord),
 
     /// Query execution unexpectedly received URL query parameters.
-    #[error(r"Unable to get tile {2:#} with query params from DuckDB source {1}: {0}")]
+    #[error("Unable to get tile {2:#} with query params from DuckDB source {1}: {0}")]
     GetTileWithQueryError(#[source] Box<DuckdbError>, String, TileCoord, Option<UrlQuery>),
 }
 
