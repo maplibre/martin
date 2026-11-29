@@ -569,7 +569,19 @@ install-dependencies:
     @echo "rendering needs nothing extra on Windows: it draws through Vulkan or Direct3D 12"
 
 # Run common lints
-lint: fmt check clippy ui::biome ui::type-check clippy-md fmt-toml spellcheck
+lint: fmt check clippy ui::biome ui::type-check clippy-md fmt-toml spellcheck check-commit-authors
+
+# Check that no commit in the range credits an AI tool as author, committer or co-author instead of `Assisted-by:`
+check-commit-authors range='':
+    #!/usr/bin/env bash
+    set -euo pipefail
+    range={{ quote(range) }}
+    if [[ -z $range ]]; then
+        # The commits not yet on maplibre/martin's main, whatever its remote is called
+        remote=$(git remote -v | awk '$2 ~ /maplibre\/martin(\.git)?$/ && $3 == "(fetch)" { print $1; exit }')
+        range="${remote:+$remote/}main..HEAD"
+    fi
+    .github/files/check-commit-authors.sh "$range"
 
 # Run mbtiles command
 mbtiles *args: fetch

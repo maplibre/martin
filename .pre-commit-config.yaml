@@ -4,7 +4,19 @@
 # insta binary snapshots, and specs holding OpenStreetMap names, are compared byte for byte
 exclude: '\.snap\.geojson$|^tests/fixtures/osm/.+\.spec\.ya?ml$|^martin-vendored-[^/]+/'
 
+# `prek install` also installs the commit-msg hook, and only check-commit-authors runs there
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
+
 repos:
+  - repo: local
+    hooks:
+      - id: check-commit-authors
+        name: credit AI tools with Assisted-by, not as author or co-author
+        entry: .github/files/check-commit-authors.sh --message
+        language: system
+        stages: [commit-msg]
+
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
