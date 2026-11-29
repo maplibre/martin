@@ -1,9 +1,13 @@
 //! The records between the phases: per-worker buffers spill sorted runs of `(SortKey, record)` pairs to
 //! temp files or memory, and a loser-tree merge streams all runs back in key order, grouped by tile.
 
+#[forbid(unsafe_code)]
 mod group;
+#[forbid(unsafe_code)]
 mod key;
+#[forbid(unsafe_code)]
 mod merge;
+#[forbid(unsafe_code)]
 pub(crate) mod record;
 mod run;
 

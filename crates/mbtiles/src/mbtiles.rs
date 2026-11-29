@@ -16,7 +16,7 @@ use tracing::debug;
 
 use crate::bindiff::PatchType;
 use crate::errors::{MbtError, MbtResult};
-use crate::{CopyDuplicateMode, MbtType, NormalizedSchema, invert_y_value};
+use crate::{CopyDuplicateMode, MbtType, NormalizedSchema, action_with_rusqlite, invert_y_value};
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, Serialize, Deserialize, strum::Display)]
 #[strum(serialize_all = "kebab-case")]
@@ -761,18 +761,17 @@ impl Mbtiles {
 }
 
 pub async fn attach_sqlite_fn(conn: &mut SqliteConnection) -> MbtResult<()> {
-    let mut handle_lock = conn.lock_handle().await?;
-    let handle = handle_lock.as_raw_handle().as_ptr();
-    // Safety: we know that the handle is a SQLite connection is locked and is not used anywhere else.
     // The registered functions will be dropped when SQLX drops DB connection.
-    let rc = unsafe { sqlite_hashes::rusqlite::Connection::from_handle(handle) }?;
-    register_md5_functions(&rc)?;
-    register_fnv_functions(&rc)?;
-    register_xxhash_functions(&rc)?;
-    register_fnv1a_decimal(&rc)?;
-    register_bsdiffraw_functions(&rc)?;
-    register_gzip_functions(&rc)?;
-    Ok(())
+    action_with_rusqlite(conn, |rc| {
+        register_md5_functions(rc)?;
+        register_fnv_functions(rc)?;
+        register_xxhash_functions(rc)?;
+        register_fnv1a_decimal(rc)?;
+        register_bsdiffraw_functions(rc)?;
+        register_gzip_functions(rc)?;
+        Ok(())
+    })
+    .await
 }
 
 pub fn parse_tile_index(z: Option<i64>, x: Option<i64>, y: Option<i64>) -> Option<TileCoord> {
