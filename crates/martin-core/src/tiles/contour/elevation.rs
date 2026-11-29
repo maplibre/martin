@@ -62,6 +62,23 @@ impl Taps {
     }
 }
 
+/// Unnormalised Gaussian weights from `-ceil(3 * sigma)` to `+ceil(3 * sigma)`.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_precision_loss,
+    reason = "sigma is range-checked to a few samples, so the reach is a small count"
+)]
+fn gaussian_kernel(sigma: f32) -> Vec<f32> {
+    let reach = (3.0 * sigma).ceil() as usize;
+    (0..=2 * reach)
+        .map(|i| {
+            let d = i as f32 - reach as f32;
+            (-(d * d) / (2.0 * sigma * sigma)).exp()
+        })
+        .collect()
+}
+
 /// Whether `meters` is a nodata sentinel rather than terrain.
 fn is_nodata(meters: f32) -> bool {
     meters <= NODATA_CEILING_METERS
@@ -148,6 +165,48 @@ impl HeightGrid {
     #[must_use]
     pub const fn dimensions(&self) -> (usize, usize) {
         (self.width, self.height)
+    }
+
+    /// A copy blurred with a Gaussian of standard deviation `sigma` samples, leaving nodata samples as they are and giving them no weight.
+    #[must_use]
+    pub fn blurred(&self, sigma: f32) -> Self {
+        if sigma <= 0.0 || self.values.is_empty() {
+            return self.clone();
+        }
+        let kernel = gaussian_kernel(sigma);
+        let horizontal = self.convolve(&self.values, &kernel, |x, y, d| (x.saturating_add_signed(d), y));
+        let values = self.convolve(&horizontal, &kernel, |x, y, d| (x, y.saturating_add_signed(d)));
+        Self {
+            values,
+            width: self.width,
+            height: self.height,
+        }
+    }
+
+    /// One pass of a separable convolution, `tap` stepping `d` samples along the pass's axis.
+    fn convolve(&self, src: &[f32], kernel: &[f32], tap: impl Fn(usize, usize, isize) -> (usize, usize)) -> Vec<f32> {
+        let reach = kernel.len().cast_signed() / 2;
+        let mut out = Vec::with_capacity(src.len());
+        for y in 0..self.height {
+            for x in 0..self.width {
+                let own = src[y * self.width + x];
+                if is_nodata(own) {
+                    out.push(own);
+                    continue;
+                }
+                let (mut sum, mut weight) = (0.0, 0.0);
+                for (d, w) in (-reach..=reach).zip(kernel) {
+                    let (tx, ty) = tap(x, y, d);
+                    let value = src[ty.min(self.height - 1) * self.width + tx.min(self.width - 1)];
+                    if !is_nodata(value) {
+                        sum = f32::mul_add(*w, value, sum);
+                        weight += w;
+                    }
+                }
+                out.push(sum / weight);
+            }
+        }
+        out
     }
 
     /// Calculates a set of elevation thresholds to draw the contour lines at.
@@ -366,5 +425,58 @@ mod tests {
             grid.dimensions(),
             (2 * DEFAULT_TILE_SIZE + 64, 2 * DEFAULT_TILE_SIZE + 64)
         );
+    }
+
+    #[test]
+    fn a_blur_leaves_a_planar_slope_unchanged_away_from_the_edge() {
+        let values: Vec<f32> = (0..16 * 16)
+            .map(|i| {
+                #[expect(clippy::cast_precision_loss, reason = "a small test index")]
+                let (x, y) = ((i % 16) as f32, (i / 16) as f32);
+                x * 10.0 + y * 3.0
+            })
+            .collect();
+        let grid = HeightGrid::from_values(values, 16, 16);
+
+        let blurred = grid.blurred(1.5);
+
+        for y in 5..11 {
+            for x in 5..11 {
+                assert_relative_eq!(blurred.values()[y * 16 + x], grid.values()[y * 16 + x], epsilon = 1e-3);
+            }
+        }
+    }
+
+    #[test]
+    fn a_blur_spreads_a_spike_into_its_neighbours() {
+        let mut values = vec![0.0; 9 * 9];
+        values[4 * 9 + 4] = 900.0;
+        let grid = HeightGrid::from_values(values, 9, 9);
+
+        let blurred = grid.blurred(1.0);
+
+        assert!(blurred.values()[4 * 9 + 4] < 900.0);
+        assert!(blurred.values()[4 * 9 + 5] > 0.0);
+        assert!(blurred.values()[5 * 9 + 5] > 0.0);
+        assert!(blurred.values()[4 * 9 + 5] > blurred.values()[5 * 9 + 5]);
+    }
+
+    #[test]
+    fn a_blur_keeps_nodata_and_gives_it_no_weight() {
+        let grid = HeightGrid::from_values(vec![100.0, 100.0, 100.0, -32768.0, 100.0, 100.0, 100.0], 7, 1);
+
+        let blurred = grid.blurred(1.0);
+
+        assert_relative_eq!(blurred.values()[3], -32768.0);
+        for i in [0, 1, 2, 4, 5, 6] {
+            assert_relative_eq!(blurred.values()[i], 100.0, epsilon = 1e-3);
+        }
+    }
+
+    #[test]
+    fn a_zero_blur_returns_the_grid_unchanged() {
+        let grid = HeightGrid::from_values(vec![1.0, 5.0, 2.0, 8.0], 2, 2);
+
+        assert_eq!(grid.blurred(0.0), grid);
     }
 }

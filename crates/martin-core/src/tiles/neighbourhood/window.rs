@@ -47,6 +47,12 @@ impl AncestorWindow {
         self.levels == 0
     }
 
+    /// How many requested-tile pixels span one ancestor pixel along each axis, `1` for the tile itself.
+    #[must_use]
+    pub const fn upsampling(self) -> u32 {
+        1 << self.levels
+    }
+
     /// Maps the centre of pixel `pixel` along one axis of the requested tile into the ancestor's pixel space.
     ///
     /// `pixel` may run past either edge of the tile, into the fetch apron.

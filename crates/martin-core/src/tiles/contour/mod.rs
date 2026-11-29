@@ -43,7 +43,7 @@ pub fn trace_contours(
     let field = tiles.assemble()?;
     let tile_size = field.tile_size();
     let grid = HeightGrid::from_field(&field, opts.fetch_margin, window);
-    let traced = generate_contours(&grid, zoom, &opts.isoline())?;
+    let traced = generate_contours(&grid, zoom, &opts.isoline_for(window))?;
     let tile_space = opts.geometry_transform(tile_size).apply(traced);
     encode_contours(&tile_space, &opts.mvt_encoding())
 }

@@ -24,6 +24,12 @@ pub const MAX_EXTENT: u32 = 16_384;
 /// time without joining any more lines across the seam.
 pub const MAX_FETCH_MARGIN: u32 = 64;
 
+/// Largest accepted [`ContourSettings::elevation_blur`], in source pixels, whose three-sigma reach still fits the default 32-pixel `fetch_margin`.
+pub const MAX_ELEVATION_BLUR: f64 = 10.0;
+
+/// Largest accepted [`ContourSettings::smoothing_iterations`], kept low since every pass doubles a line's vertices.
+pub const MAX_SMOOTHING_ITERATIONS: f64 = 4.0;
+
 /// A contour parameter outside the range it is defined over.
 #[derive(thiserror::Error, Debug, PartialEq, Eq, Clone)]
 #[error("Contour parameter {name} must be between `{low}` and `{high}`, but was `{value}`")]
@@ -208,6 +214,18 @@ pub struct ContourSettings {
     /// Defaults to `50`.
     #[cfg_attr(feature = "unstable-schemas", schemars(example = &50.0f64))]
     pub min_feature_length: Option<f64>,
+    /// Standard deviation, in source pixels, of the Gaussian blur applied to
+    /// the elevations before tracing, where higher means calmer lines with less
+    /// fine relief and `0` traces the elevations as decoded.
+    /// Defaults to `2`.
+    #[cfg_attr(feature = "unstable-schemas", schemars(example = &2.0f64))]
+    pub elevation_blur: Option<f64>,
+    /// Chaikin corner-cutting passes run on each line after simplification,
+    /// each rounding the corners further and doubling the vertices, with `0`
+    /// keeping the simplified vertices.
+    /// Defaults to `1`.
+    #[cfg_attr(feature = "unstable-schemas", schemars(example = &1.0f64))]
+    pub smoothing_iterations: Option<f64>,
     /// Apron in source pixels traced past the tile edge so a line meets its
     /// continuation in the next tile, then transformed back out.
     /// Defaults to `32`.
@@ -275,7 +293,7 @@ struct NumericParam {
     clippy::cast_sign_loss,
     reason = "every value is range-checked into its target type before the cast"
 )]
-static NUMERIC_PARAMS: [NumericParam; 5] = [
+static NUMERIC_PARAMS: [NumericParam; 7] = [
     NumericParam {
         name: "resolution",
         range: 1.0..=64.0,
@@ -303,6 +321,20 @@ static NUMERIC_PARAMS: [NumericParam; 5] = [
         configured: |settings| settings.min_feature_length,
         apply: |opts, v| opts.min_feature_length = v,
         current: |opts| opts.min_feature_length,
+    },
+    NumericParam {
+        name: "elevation_blur",
+        range: 0.0..=MAX_ELEVATION_BLUR,
+        configured: |settings| settings.elevation_blur,
+        apply: |opts, v| opts.elevation_blur = v as f32,
+        current: |opts| f64::from(opts.elevation_blur),
+    },
+    NumericParam {
+        name: "smoothing_iterations",
+        range: 0.0..=MAX_SMOOTHING_ITERATIONS,
+        configured: |settings| settings.smoothing_iterations,
+        apply: |opts, v| opts.smoothing_iterations = v as u8,
+        current: |opts| f64::from(opts.smoothing_iterations),
     },
     NumericParam {
         name: "fetch_margin",
@@ -354,6 +386,8 @@ impl ContourSettings {
             major_interval: _,
             simplification_tolerance: _,
             min_feature_length: _,
+            elevation_blur: _,
+            smoothing_iterations: _,
             fetch_margin: _,
             zoom_intervals,
             elevation_units,
@@ -483,6 +517,8 @@ impl ResolvedContour {
             major_interval: _,
             simplification_tolerance: _,
             min_feature_length: _,
+            elevation_blur: _,
+            smoothing_iterations: _,
             fetch_margin: _,
             threshold_intervals,
             elevation_units,
@@ -606,6 +642,45 @@ mod tests {
 
         let cfg: ContourProcessConfig = serde_saphyr::from_str("layer_name: ''").unwrap();
         assert_eq!(cfg.resolve_contour().unwrap_err().name, "layer_name");
+    }
+
+    #[test]
+    fn smoothing_is_on_by_default_and_each_stage_switches_off_alone() {
+        let default: ContourProcessConfig = serde_saphyr::from_str("{}").unwrap();
+        let default = default.resolve_contour().unwrap().unwrap();
+        assert!((default.opts.elevation_blur - 2.0).abs() < 1e-6);
+        assert_eq!(default.opts.smoothing_iterations, 1);
+
+        let unblurred: ContourProcessConfig = serde_saphyr::from_str("elevation_blur: 0").unwrap();
+        let unblurred = unblurred.resolve_contour().unwrap().unwrap();
+        assert!(unblurred.opts.elevation_blur.abs() < 1e-6);
+        assert_eq!(unblurred.opts.smoothing_iterations, 1);
+        assert_ne!(unblurred.fingerprint(), default.fingerprint());
+
+        let unsmoothed: ContourProcessConfig = serde_saphyr::from_str("smoothing_iterations: 0").unwrap();
+        let unsmoothed = unsmoothed.resolve_contour().unwrap().unwrap();
+        assert!((unsmoothed.opts.elevation_blur - 2.0).abs() < 1e-6);
+        assert_eq!(unsmoothed.opts.smoothing_iterations, 0);
+        assert_ne!(unsmoothed.fingerprint(), default.fingerprint());
+    }
+
+    #[test]
+    fn smoothing_settings_outside_their_range_are_rejected() {
+        let cfg: ContourProcessConfig = serde_saphyr::from_str("elevation_blur: 10.5").unwrap();
+        assert_eq!(cfg.resolve_contour().unwrap_err().name, "elevation_blur");
+
+        let cfg: ContourProcessConfig = serde_saphyr::from_str("smoothing_iterations: 5").unwrap();
+        assert_eq!(cfg.resolve_contour().unwrap_err().name, "smoothing_iterations");
+
+        let open = ResolvedContour {
+            allow_request_overrides: true,
+            ..Default::default()
+        };
+        let overridden = open
+            .with_query_overrides([("elevation_blur", "0.5"), ("smoothing_iterations", "2")])
+            .unwrap();
+        assert!((overridden.opts.elevation_blur - 0.5).abs() < 1e-6);
+        assert_eq!(overridden.opts.smoothing_iterations, 2);
     }
 
     #[test]

@@ -154,6 +154,8 @@ fn a_cone_traces_summit_rings_and_lines_that_leave_the_field() {
         threshold_intervals: ZoomIntervalMap::new(&[(0, 100.0)], ElevationUnits::Meters),
         simplification_tolerance: 0.0,
         min_feature_length: 0.0,
+        elevation_blur: 0.0,
+        smoothing_iterations: 0,
         filtered_threshold: None,
         ..IsolineOptions::default()
     };
@@ -372,6 +374,7 @@ fn each_child_traced_from_its_parent_stays_within_a_parent_pixel_of_its_contours
     let unsimplified = ContourOptions {
         simplification_tolerance: 0.0,
         min_feature_length: 0.0,
+        elevation_blur: 0.0,
         ..ContourOptions::default()
     };
     let parent = trace_contours(&fixture_neighbourhood(), ZOOM, AncestorWindow::NATIVE, &unsimplified)
@@ -387,8 +390,12 @@ fn each_child_traced_from_its_parent_stays_within_a_parent_pixel_of_its_contours
         let (ancestor, window) = AncestorWindow::above(child, 1);
         assert_eq!(ancestor, TileCoord::new_unchecked(ZOOM, centre_x, centre_y));
 
-        let traced = trace_contours(&fixture_neighbourhood(), ZOOM + 1, window, &ContourOptions::default())
-            .expect("a child window traces");
+        let unblurred = ContourOptions {
+            elevation_blur: 0.0,
+            ..ContourOptions::default()
+        };
+        let traced =
+            trace_contours(&fixture_neighbourhood(), ZOOM + 1, window, &unblurred).expect("a child window traces");
         let child_lines = lines_by_elevation(&traced);
         assert!(!child_lines.is_empty(), "child {column},{row} traced nothing");
 
