@@ -115,6 +115,10 @@ export interface ResultViewProps {
 export function ResultView({ result, size }: ResultViewProps) {
   const image = lastImage(result);
   const [actual, setActual] = useState(false);
+  /** CSS size at which one image pixel is one screen pixel. */
+  const dpr = window.devicePixelRatio || 1;
+  const actualWidth = (size.width * size.scale) / dpr;
+  const actualHeight = (size.height * size.scale) / dpr;
   const [shown, setShown] = useState<number | null>(null);
   return (
     <div className="bg-sunken absolute inset-0 z-20 flex flex-col">
@@ -132,12 +136,12 @@ export function ResultView({ result, size }: ResultViewProps) {
               actual ? 'm-auto max-w-none' : 'max-h-full max-w-full object-contain',
               result.status === 'rendering' && 'opacity-70',
             )}
-            onLoad={(e) => setShown(e.currentTarget.clientWidth / size.width)}
+            onLoad={(e) => setShown(e.currentTarget.clientWidth / actualWidth)}
             ref={(el) => {
-              if (el?.complete) setShown(el.clientWidth / size.width);
+              if (el?.complete) setShown(el.clientWidth / actualWidth);
             }}
             src={image.src}
-            style={actual ? { height: size.height, width: size.width } : { width: size.width }}
+            style={actual ? { height: actualHeight, width: actualWidth } : { width: actualWidth }}
           />
         ) : (
           <div className="m-auto">

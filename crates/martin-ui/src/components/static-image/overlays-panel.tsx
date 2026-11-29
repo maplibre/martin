@@ -260,8 +260,12 @@ function OverlayInspector({
 }) {
   const setProps = (props: OverlayProps, key: string) =>
     onChange({ ...overlay, props } as Overlay, `${overlay.id}:${key}`);
-  const set = <K extends OverlayKey>(k: K, v: OverlayProps[K]) =>
-    setProps({ ...overlay.props, [k]: v }, k);
+  const set = <K extends OverlayKey>(k: K, v: OverlayProps[K]) => {
+    const next: OverlayProps = { ...overlay.props };
+    if (v === undefined) delete next[k];
+    else next[k] = v;
+    setProps(next, k);
+  };
 
   return (
     <SettingsSection title={name}>

@@ -89,12 +89,19 @@ export function startingProps(kind: OverlayKind, color: string): OverlayProps {
 
 /** Whether Martin draws this area's interior: when a `fill-*` key is set, or no `line-*` key is. */
 export function drawsFill(props: OverlayProps): boolean {
-  return Object.keys(props).some((k) => k.startsWith('fill-')) || !drawsOutline(props);
+  return setKeys(props).some((k) => k.startsWith('fill-')) || !drawsOutline(props);
 }
 
 /** Whether Martin draws an outline around this area: when any `line-*` key is set. */
 export function drawsOutline(props: OverlayProps): boolean {
-  return Object.keys(props).some((k) => k.startsWith('line-'));
+  return setKeys(props).some((k) => k.startsWith('line-'));
+}
+
+/** Keys that will reach Martin: `JSON.stringify` drops the ones holding `undefined`. */
+function setKeys(props: OverlayProps): string[] {
+  return Object.entries(props)
+    .filter(([, v]) => v !== undefined)
+    .map(([k]) => k);
 }
 
 /** What the static image looks at: a center with zoom, bearing and pitch, or a bounding box. */

@@ -124,6 +124,11 @@ describe('drawsFill and drawsOutline', () => {
     ]).toStrictEqual([false, true]);
   });
 
+  it('ignores a cleared key, which never reaches Martin', () => {
+    const props = { 'line-color': undefined };
+    expect([drawsFill(props), drawsOutline(props)]).toStrictEqual([true, false]);
+  });
+
   it('draws both when fill and line keys are set', () => {
     const props = { 'fill-color': 'red', 'line-width': 2 };
     expect([drawsFill(props), drawsOutline(props)]).toStrictEqual([true, true]);
