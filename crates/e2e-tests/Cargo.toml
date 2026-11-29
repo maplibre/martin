@@ -19,7 +19,7 @@ test-rendering = []
 test-stac = []
 
 [target.'cfg(unix)'.dependencies]
-libc = "0.2"
+rustix = { workspace = true, features = ["process", "std"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_System_Console", "Win32_System_Threading"] }

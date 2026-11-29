@@ -168,6 +168,7 @@ pub async fn action_with_rusqlite<R>(
     let mut handle_lock = conn.lock_handle().await?;
     let handle = handle_lock.as_raw_handle().as_ptr();
 
+    #[expect(unsafe_code, reason = "rusqlite has no safe constructor from a raw handle")]
     // SAFETY: this is safe as long as handle_lock is valid. We will drop the lock.
     let rusqlite_conn = unsafe { Connection::from_handle(handle) }?;
 

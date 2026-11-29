@@ -40,12 +40,12 @@ export function StopsTable({ spec, value, nextInput, selected, onChange }: Stops
           <div
             className={cn(
               'grid grid-cols-[56px_minmax(0,1fr)_20px] items-center gap-x-2 rounded-md',
-              selected === i && 'bg-editor-accent-soft ring-1 ring-editor-accent',
+              selected === i && 'bg-editor-accent-soft ring-editor-accent ring-1',
             )}
             key={String(stop.input)}
           >
             {base ? (
-              <span className="truncate text-[11px] text-muted-foreground" title={baseLabel}>
+              <span className="text-muted-foreground truncate text-[11px]" title={baseLabel}>
                 {baseLabel}
               </span>
             ) : (
@@ -86,7 +86,7 @@ export function StopsTable({ spec, value, nextInput, selected, onChange }: Stops
             </div>
             <button
               aria-label={`Remove stop ${i + 1}`}
-              className="flex size-5 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent disabled:pointer-events-none disabled:opacity-30"
+              className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-editor-accent flex size-5 items-center justify-center rounded-md focus-visible:ring-1 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30"
               disabled={!canRemove || base}
               onClick={() =>
                 setStops(
@@ -102,7 +102,7 @@ export function StopsTable({ spec, value, nextInput, selected, onChange }: Stops
         );
       })}
       <button
-        className="flex h-7 items-center gap-1 self-start rounded-md px-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+        className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-editor-accent flex h-7 items-center gap-1 self-start rounded-md px-1.5 text-xs focus-visible:ring-1 focus-visible:outline-none"
         onClick={() =>
           setStops([...value.stops, { input: nextInput, output: value.stops.at(-1)?.output }])
         }

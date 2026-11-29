@@ -97,10 +97,10 @@ export function VersionPicker({ base, versions, onBase, diff, onSelectLayer }: V
   ].filter((x) => x !== null);
   const summary = changes.length > 0 ? changes.join(' · ') : 'Same as current';
   return (
-    <div className="pointer-events-auto flex max-w-full items-center gap-2 rounded-lg border bg-card/95 py-1 pr-2.5 pl-1 text-xs shadow-sm backdrop-blur">
+    <div className="bg-card/95 pointer-events-auto flex max-w-full items-center gap-2 rounded-lg border py-1 pr-2.5 pl-1 text-xs shadow-sm backdrop-blur">
       <select
         aria-label="Compare with"
-        className="h-7 max-w-56 min-w-0 truncate rounded-md border-0 bg-muted px-2 font-mono text-[11px] outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+        className="bg-muted focus-visible:ring-editor-accent h-7 max-w-56 min-w-0 truncate rounded-md border-0 px-2 font-mono text-[11px] outline-none focus-visible:ring-1"
         onChange={(e) =>
           onBase(
             e.target.value === 'original'
@@ -124,7 +124,7 @@ export function VersionPicker({ base, versions, onBase, diff, onSelectLayer }: V
           trigger={({ open, toggle }) => (
             <button
               aria-expanded={open}
-              className="flex min-w-0 items-center gap-1 rounded px-1 text-[11px] text-foreground underline decoration-muted-foreground/50 underline-offset-2 hover:decoration-foreground"
+              className="text-foreground decoration-muted-foreground/50 hover:decoration-foreground flex min-w-0 items-center gap-1 rounded px-1 text-[11px] underline underline-offset-2"
               onClick={toggle}
               type="button"
             >
@@ -138,7 +138,7 @@ export function VersionPicker({ base, versions, onBase, diff, onSelectLayer }: V
               {diff.layers.map((change) => (
                 <li key={change.id}>
                   <button
-                    className="flex w-full flex-col items-start rounded-sm px-2 py-1.5 text-left hover:bg-muted"
+                    className="hover:bg-muted flex w-full flex-col items-start rounded-sm px-2 py-1.5 text-left"
                     onClick={() => {
                       close();
                       onSelectLayer(change.id);
@@ -146,7 +146,7 @@ export function VersionPicker({ base, versions, onBase, diff, onSelectLayer }: V
                     type="button"
                   >
                     <span className="font-mono text-[11px]">{change.id}</span>
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-muted-foreground text-[11px]">
                       {change.kind === 'added' ? 'added' : change.properties.join(', ')}
                     </span>
                   </button>
@@ -154,17 +154,17 @@ export function VersionPicker({ base, versions, onBase, diff, onSelectLayer }: V
               ))}
               {diff.removed.map((id) => (
                 <li className="px-2 py-1.5" key={id}>
-                  <span className="font-mono text-[11px] text-muted-foreground line-through">
+                  <span className="text-muted-foreground font-mono text-[11px] line-through">
                     {id}
                   </span>
-                  <span className="ml-2 text-[11px] text-muted-foreground">removed</span>
+                  <span className="text-muted-foreground ml-2 text-[11px]">removed</span>
                 </li>
               ))}
             </ul>
           )}
         </Popover>
       ) : (
-        <span className="truncate text-[11px] text-muted-foreground">{summary}</span>
+        <span className="text-muted-foreground truncate text-[11px]">{summary}</span>
       )}
     </div>
   );
@@ -173,9 +173,9 @@ export function VersionPicker({ base, versions, onBase, diff, onSelectLayer }: V
 /** Chip on the current map in the compare view. */
 export function CurrentLabel({ edits }: { edits: number }) {
   return (
-    <div className="pointer-events-none absolute top-14 left-3 rounded-lg border bg-card/95 px-2.5 py-1.5 text-xs shadow-sm backdrop-blur">
+    <div className="bg-card/95 pointer-events-none absolute top-14 left-3 rounded-lg border px-2.5 py-1.5 text-xs shadow-sm backdrop-blur">
       <span className="font-medium">Current</span>
-      <span className="ml-2 text-[11px] text-muted-foreground">
+      <span className="text-muted-foreground ml-2 text-[11px]">
         {edits} edit{edits === 1 ? '' : 's'}
       </span>
     </div>

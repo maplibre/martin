@@ -3,6 +3,8 @@
 //! The crate embeds the `dist/` bundle that `npm run build` produces.
 //! A git checkout without `dist/` embeds a placeholder page instead (see `build.rs`).
 
+#![forbid(unsafe_code)]
+
 pub use static_files::Resource;
 
 mod generated {

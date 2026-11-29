@@ -91,7 +91,7 @@ export function GeneralSection({ style, apply, map }: StyleSectionProps) {
             ? 'Where the map opens when the page gives no position.'
             : 'Not set: the map opens at 0,0 z0'}
         </Hint>
-        <div className="grid grid-cols-2 gap-x-2 gap-y-2">
+        <div className="grid grid-cols-2 gap-2">
           <CameraField label="Longitude">
             <NumberInput
               label="Longitude"
@@ -182,7 +182,7 @@ export function GeneralSection({ style, apply, map }: StyleSectionProps) {
 function CameraField({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <span className="text-xs text-foreground">{label}</span>
+      <span className="text-foreground text-xs">{label}</span>
       {children}
     </div>
   );

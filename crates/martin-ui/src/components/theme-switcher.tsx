@@ -17,11 +17,11 @@ export function ThemeSwitcher() {
   const getIcon = () => {
     switch (theme) {
       case 'light':
-        return <Sun aria-hidden="true" className="h-[1.2rem] w-[1.2rem]" />;
+        return <Sun aria-hidden="true" className="size-[1.2rem]" />;
       case 'dark':
-        return <Moon aria-hidden="true" className="h-[1.2rem] w-[1.2rem]" />;
+        return <Moon aria-hidden="true" className="size-[1.2rem]" />;
       default:
-        return <SunMoon aria-hidden="true" className="h-[1.2rem] w-[1.2rem]" />;
+        return <SunMoon aria-hidden="true" className="size-[1.2rem]" />;
     }
   };
 

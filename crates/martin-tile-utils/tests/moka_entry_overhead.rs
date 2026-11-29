@@ -18,6 +18,7 @@ const fn chunk_size(size: usize) -> u64 {
     if chunk < 32 { 32 } else { chunk as u64 }
 }
 
+#[expect(unsafe_code, reason = "measuring allocations needs a global allocator")]
 // SAFETY: forwards every call to `System` unchanged.
 unsafe impl GlobalAlloc for ChunkCounting {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {

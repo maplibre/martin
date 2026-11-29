@@ -5,18 +5,30 @@
 
 #![expect(clippy::panic, reason = "tests fail by panicking")]
 
+#[forbid(unsafe_code)]
 mod cassette;
+#[forbid(unsafe_code)]
 mod cog;
+#[forbid(unsafe_code)]
 mod images;
 mod martin;
+#[forbid(unsafe_code)]
 mod martin_cp;
+#[forbid(unsafe_code)]
 mod martin_health;
+#[forbid(unsafe_code)]
 mod martin_test;
+#[forbid(unsafe_code)]
 mod martin_test_generate;
+#[forbid(unsafe_code)]
 mod mbtiles;
+#[forbid(unsafe_code)]
 mod pmtiles;
+#[forbid(unsafe_code)]
 mod rustfs;
+#[forbid(unsafe_code)]
 mod statics;
+#[forbid(unsafe_code)]
 mod team_engine;
 
 use std::ffi::OsString;

@@ -83,11 +83,11 @@ function SourceRow({
         <button
           aria-expanded={isOpen}
           aria-label={`${isOpen ? 'Collapse' : 'Expand'} source ${id}`}
-          className="flex min-w-0 flex-1 items-start gap-1.5 rounded-md text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+          className="focus-visible:ring-editor-accent flex min-w-0 flex-1 items-start gap-1.5 rounded-md text-left focus-visible:ring-1 focus-visible:outline-none"
           onClick={onToggle}
           type="button"
         >
-          <Chevron className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+          <Chevron className="text-muted-foreground mt-0.5 size-3.5 shrink-0" />
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5">
               <span className="min-w-0 truncate font-mono text-xs" title={id}>
@@ -97,7 +97,7 @@ function SourceRow({
             </span>
             <span
               className={cn(
-                'block truncate text-[11px] text-muted-foreground',
+                'text-muted-foreground block truncate text-[11px]',
                 summary.includes('/') && 'font-mono text-[11px]',
               )}
               title={summary}
@@ -108,7 +108,7 @@ function SourceRow({
         </button>
         <button
           aria-expanded={showLayers}
-          className="shrink-0 rounded-md px-1 text-[11px] text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-editor-accent shrink-0 rounded-md px-1 text-[11px] hover:underline focus-visible:ring-1 focus-visible:outline-none"
           onClick={() => setShowLayers(!showLayers)}
           type="button"
         >
@@ -116,9 +116,9 @@ function SourceRow({
         </button>
       </div>
       {showLayers ? (
-        <ul className="mx-2 mb-1.5 max-h-28 overflow-y-auto rounded-md bg-muted/50 px-2 py-1">
+        <ul className="bg-muted/50 mx-2 mb-1.5 max-h-28 overflow-y-auto rounded-md px-2 py-1">
           {layers.length === 0 ? (
-            <li className="text-[11px] text-muted-foreground">No layers</li>
+            <li className="text-muted-foreground text-[11px]">No layers</li>
           ) : null}
           {layers.map((layer) => (
             <li className="truncate font-mono text-[11px]" key={layer} title={layer}>
@@ -185,7 +185,7 @@ function SourceDetails({
   };
 
   return (
-    <div className="space-y-2 border-t px-2 py-2">
+    <div className="space-y-2 border-t p-2">
       <FieldRow
         action={
           <SecondaryButton disabled={name.trim() === id} onClick={rename}>
@@ -226,7 +226,7 @@ function SourceDetails({
       {typeof url === 'string' ? <TileJsonLine url={url} /> : null}
       {confirming ? (
         <div className="space-y-2 rounded-md border p-2">
-          <p className="text-xs text-foreground">Remove this source?</p>
+          <p className="text-foreground text-xs">Remove this source?</p>
           <Chip>{id}</Chip>
           {doomed.length > 0 ? (
             <WarningBox>
@@ -236,7 +236,7 @@ function SourceDetails({
               <ul className="max-h-24 space-y-0.5 overflow-y-auto">
                 {doomed.map((layer) => (
                   <li
-                    className="truncate font-mono text-[11px] text-foreground"
+                    className="text-foreground truncate font-mono text-[11px]"
                     key={layer}
                     title={layer}
                   >
@@ -314,7 +314,7 @@ function AddSource({
     <div className="space-y-3 rounded-md border p-2">
       {available.length > 0 ? (
         <div className="space-y-2">
-          <p className="text-xs font-medium text-foreground">From this Martin</p>
+          <p className="text-foreground text-xs font-medium">From this Martin</p>
           {available.map((m) => (
             <div className="flex items-center gap-2" key={m.id}>
               <span className="min-w-0 flex-1 truncate font-mono text-xs" title={m.id}>
@@ -335,11 +335,11 @@ function AddSource({
         </div>
       ) : null}
       <div className="space-y-2">
-        <p className="text-xs font-medium text-foreground">Custom</p>
+        <p className="text-foreground text-xs font-medium">Custom</p>
         <FieldRow label="Type">
           <select
             aria-label="Source type"
-            className="h-8 w-full min-w-0 rounded-md border bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+            className="bg-background focus-visible:ring-editor-accent h-8 w-full min-w-0 rounded-md border px-2 text-xs focus-visible:ring-1 focus-visible:outline-none"
             onChange={(e) => setType(e.target.value as CustomSourceType)}
             value={type}
           >

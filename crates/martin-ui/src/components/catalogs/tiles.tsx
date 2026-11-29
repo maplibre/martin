@@ -333,7 +333,7 @@ function TileCard({
   return (
     <Card
       aria-label={name}
-      className="group flex min-w-0 flex-col transition-shadow hover:shadow-card-hover"
+      className="group hover:shadow-card-hover flex min-w-0 flex-col transition-shadow"
       role="article"
     >
       <CardHeader className="flex-row items-start gap-3 pb-3">
@@ -350,18 +350,18 @@ function TileCard({
             ) : null}
           </div>
           {facts.length > 0 ? (
-            <p className="text-xs tabular-nums text-muted-foreground">{facts.join(' · ')}</p>
+            <p className="text-muted-foreground text-xs tabular-nums">{facts.join(' · ')}</p>
           ) : null}
         </div>
       </CardHeader>
       {title || description ? (
         <CardContent className="pb-3">
           {title ? (
-            <p className="text-sm font-medium leading-snug [overflow-wrap:anywhere]">{title}</p>
+            <p className="text-sm leading-snug font-medium [overflow-wrap:anywhere]">{title}</p>
           ) : null}
           {description ? (
             <CardDescription
-              className="line-clamp-2 break-words"
+              className="line-clamp-2 wrap-break-word"
               title={description.length > 100 ? description : undefined}
             >
               {description}

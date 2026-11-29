@@ -23,7 +23,7 @@ describe('ColorField', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Choose a color' }));
     fireEvent.click(screen.getByRole('button', { name: '#a0c8f0, used 3 times' }));
 
-    expect(onChange.mock.calls.map(([c]) => colorKey(c))).toEqual(['#a0c8f0']);
+    expect(onChange.mock.calls.map(([c]) => colorKey(c))).toStrictEqual(['#a0c8f0']);
     expect(screen.queryByRole('dialog', { name: 'Colors in this style' })).toBeNull();
   });
 

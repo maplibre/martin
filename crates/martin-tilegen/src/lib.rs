@@ -1,25 +1,40 @@
 #![doc = include_str!("../README.md")]
-#![deny(unsafe_code)]
 
+#[forbid(unsafe_code)]
 mod block;
+#[forbid(unsafe_code)]
 mod error;
+#[forbid(unsafe_code)]
 mod expr;
+#[forbid(unsafe_code)]
 mod generate;
 #[cfg(feature = "unstable-mlt-v2")]
+#[forbid(unsafe_code)]
 pub mod nested;
 #[cfg(feature = "osm")]
+#[forbid(unsafe_code)]
 pub mod osm;
+#[forbid(unsafe_code)]
 mod phase1;
+#[forbid(unsafe_code)]
 mod phase2;
+#[forbid(unsafe_code)]
 mod pipeline;
+#[forbid(unsafe_code)]
 pub mod plan;
+#[forbid(unsafe_code)]
 mod progress;
+#[forbid(unsafe_code)]
 pub mod props;
 #[cfg(feature = "shapefile")]
+#[forbid(unsafe_code)]
 pub mod shapefile;
+#[forbid(unsafe_code)]
 mod sink;
 mod sort;
+#[forbid(unsafe_code)]
 pub mod source;
+#[forbid(unsafe_code)]
 mod tile;
 
 pub use map_tile_toolkit::ClipMode;

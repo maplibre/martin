@@ -48,7 +48,7 @@ describe('IconPicker', () => {
     expect(screen.getByText('1 icon')).toBeTruthy();
     fireEvent.click(screen.getByTitle('airport_11 · 17×17 px'));
 
-    expect(onChange.mock.calls).toEqual([['airport_11']]);
+    expect(onChange.mock.calls).toStrictEqual([['airport_11']]);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -62,7 +62,7 @@ describe('IconPicker', () => {
     fireEvent.change(screen.getByLabelText('Search icons'), { target: { value: '{class}_11' } });
     fireEvent.keyDown(screen.getByLabelText('Search icons'), { key: 'Enter' });
 
-    expect(onChange.mock.calls).toEqual([['{class}_11']]);
+    expect(onChange.mock.calls).toStrictEqual([['{class}_11']]);
   });
 
   it('picks the highlighted icon with the arrow keys and Enter', async () => {
@@ -76,7 +76,7 @@ describe('IconPicker', () => {
     fireEvent.keyDown(search, { key: 'ArrowRight' });
     fireEvent.keyDown(search, { key: 'Enter' });
 
-    expect(onChange.mock.calls).toEqual([['bank_11']]);
+    expect(onChange.mock.calls).toStrictEqual([['bank_11']]);
   });
 
   it('reports a sprite that fails to load', async () => {

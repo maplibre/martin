@@ -44,7 +44,7 @@ describe('useStyleDocument', () => {
     setOpacity(0.3);
     setOpacity(0.2);
 
-    expect(result.current.edits.map((e) => e.label)).toEqual([
+    expect(result.current.edits.map((e) => e.label)).toStrictEqual([
       'background · opacity 0.4',
       'background · opacity 0.2',
     ]);

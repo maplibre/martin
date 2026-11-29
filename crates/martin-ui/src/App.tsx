@@ -8,7 +8,7 @@ function App() {
     <div className="font-sans">
       <ThemeProvider attribute="class" defaultTheme="system" disableTransitionOnChange enableSystem>
         <TooltipProvider>
-          <div className="min-h-screen bg-background">
+          <div className="bg-background min-h-screen">
             <Header />
             <MartinTileserverDashboard />
           </div>

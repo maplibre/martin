@@ -44,11 +44,11 @@ export function CurveGradient({ value, domain, zoom, selected, onSelect }: Curve
       <div className="relative h-6 rounded-md border" style={{ backgroundImage: css }}>
         {zoomPct !== undefined && (
           <div
-            className="absolute -top-1 -bottom-1 w-px border-l border-dashed border-editor-accent"
+            className="border-editor-accent absolute -inset-y-1 w-px border-l border-dashed"
             style={{ left: `${zoomPct}%` }}
             title={`Current zoom ${zoom.toFixed(1)}`}
           >
-            <span className="absolute -top-4 left-1 whitespace-nowrap font-mono text-[10px] text-editor-accent">
+            <span className="text-editor-accent absolute -top-4 left-1 font-mono text-[10px] whitespace-nowrap">
               z{fmt(zoom)}
             </span>
           </div>
@@ -56,7 +56,7 @@ export function CurveGradient({ value, domain, zoom, selected, onSelect }: Curve
         {value.stops.map((s, i) => (
           <button
             aria-label={`Select stop ${i + 1}`}
-            className={`absolute size-3 -translate-x-1/2 cursor-pointer rounded-full border-2 border-editor-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent ${selected === i ? 'bg-editor-accent' : 'bg-background'}`}
+            className={`border-editor-accent focus-visible:ring-editor-accent absolute size-3 -translate-x-1/2 cursor-pointer rounded-full border-2 focus-visible:ring-1 focus-visible:outline-none ${selected === i ? 'bg-editor-accent' : 'bg-background'}`}
             key={String(s.input)}
             onClick={() => onSelect?.(i)}
             style={{ left: `${stopPct(i)}%`, top: `calc(100% - 4px + ${laneOf[i] * 8}px)` }}
@@ -64,10 +64,10 @@ export function CurveGradient({ value, domain, zoom, selected, onSelect }: Curve
           />
         ))}
       </div>
-      <div className="relative mt-2 h-7 text-[11px] tabular-nums text-muted-foreground">
+      <div className="text-muted-foreground relative mt-2 h-7 text-[11px] tabular-nums">
         {value.stops.map((s, i) => (
           <span
-            className={`absolute -translate-x-1/2 font-mono ${selected === i ? 'font-semibold text-editor-accent' : ''}`}
+            className={`absolute -translate-x-1/2 font-mono ${selected === i ? 'text-editor-accent font-semibold' : ''}`}
             key={String(s.input)}
             style={{ left: `${stopPct(i)}%`, top: `${laneOf[i] * 12}px` }}
           >
@@ -76,7 +76,7 @@ export function CurveGradient({ value, domain, zoom, selected, onSelect }: Curve
         ))}
       </div>
       {value.mode === 'zoom' ? (
-        <div className="relative h-3 border-t border-border/60 font-mono text-[10px] text-muted-foreground/70 tabular-nums">
+        <div className="border-border/60 text-muted-foreground/70 relative h-3 border-t font-mono text-[10px] tabular-nums">
           {[0, 4, 8, 12, 16, 20, 24]
             .filter((z) => z >= domain.x0 && z <= domain.x1)
             .map((z) => (

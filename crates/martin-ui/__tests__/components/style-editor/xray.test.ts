@@ -26,7 +26,7 @@ describe('xrayEntries', () => {
 
     const entries = xrayEntries(style, (source) => (source === 'omt' ? ['poi', 'water'] : []));
 
-    expect(entries.map(({ color: _, ...rest }) => rest)).toEqual([
+    expect(entries.map(({ color: _, ...rest }) => rest)).toStrictEqual([
       { key: 'dem', kind: 'elevation', source: 'dem', usedBy: [] },
       { key: 'hillshade', kind: 'raster', source: 'hillshade', usedBy: [] },
       { key: 'omt/poi', kind: 'vector', source: 'omt', sourceLayer: 'poi', usedBy: [] },
@@ -53,7 +53,7 @@ describe('xrayEntries', () => {
 
     const entries = xrayEntries(style, () => ['water', 'poi']);
 
-    expect(entries.map((e) => [e.key, e.usedBy])).toEqual([
+    expect(entries.map((e) => [e.key, e.usedBy])).toStrictEqual([
       ['omt/water', ['water']],
       ['omt/poi', []],
       ['omt/boundary', ['boundary']],
@@ -69,7 +69,7 @@ describe('xrayEntries', () => {
 
     const colors = xrayEntries(style, () => ['a', 'b', 'c', 'd']).map((e) => e.color);
 
-    expect(colors).toEqual([
+    expect(colors).toStrictEqual([
       'hsl(20 80% 62%)',
       'hsl(181 80% 62%)',
       'hsl(81 80% 62%)',
@@ -237,7 +237,7 @@ describe('xrayStyle', () => {
 
     const xray = xrayStyle(style, entries, { accent: '#e6005c', hidden: new Set(['omt/poi']) });
 
-    expect(xray.layers.map((l) => [l.id, l.layout?.visibility])).toEqual([
+    expect(xray.layers.map((l) => [l.id, l.layout?.visibility])).toStrictEqual([
       ['xray:background', undefined],
       ['xray:omt/poi:fill', 'none'],
       ['xray:omt/water:fill', 'visible'],
@@ -274,7 +274,7 @@ describe('xrayStyle', () => {
       hidden: new Set(),
     });
 
-    expect(xray.layers.at(-1)).toEqual({
+    expect(xray.layers.at(-1)).toStrictEqual({
       filter: ['==', ['get', 'class'], 'minor'],
       id: 'xray:focus:line',
       maxzoom: 20,
@@ -304,7 +304,7 @@ describe('xrayStyle', () => {
       xray.layers
         .filter((l) => l.type === 'line')
         .map((l) => [l.id, l.type === 'line' ? l.paint?.['line-opacity'] : undefined]),
-    ).toEqual([
+    ).toStrictEqual([
       ['xray:omt/poi:outline', 0.15],
       ['xray:omt/water:outline', 0.85],
       ['xray:omt/poi:line', 0.15],
@@ -326,7 +326,7 @@ describe('xrayStyle with elevation', () => {
 
     const xray = xrayStyle(style, entries, { accent: '#e6005c', hidden: new Set() });
 
-    expect(xray.layers.slice(1)).toEqual([
+    expect(xray.layers.slice(1)).toStrictEqual([
       {
         id: 'xray:dem',
         layout: { visibility: 'visible' },
@@ -355,7 +355,7 @@ describe('entryKeyOfXrayLayer', () => {
         'xray:focus:line',
         'water',
       ].map(entryKeyOfXrayLayer),
-    ).toEqual([
+    ).toStrictEqual([
       'omt/water',
       'omt/water',
       'omt/water',
@@ -379,7 +379,7 @@ describe('countXrayFeatures', () => {
       { id: 9, layerId: 'xray:focus:line' },
     ]);
 
-    expect(Object.fromEntries(counts)).toEqual({ 'omt/water': 3 });
+    expect(Object.fromEntries(counts)).toStrictEqual({ 'omt/water': 3 });
   });
 
   it('counts every drawn feature without an id, even when two share their properties', () => {
@@ -391,12 +391,16 @@ describe('countXrayFeatures', () => {
       { layerId: 'xray:omt/road:line' },
     ]);
 
-    expect(Object.fromEntries(counts)).toEqual({ 'omt/park': 1, 'omt/poi': 2, 'omt/road': 1 });
+    expect(Object.fromEntries(counts)).toStrictEqual({
+      'omt/park': 1,
+      'omt/poi': 2,
+      'omt/road': 1,
+    });
   });
 
   it('counts a polygon whose outline is outside the view from its fill alone', () => {
     const counts = countXrayFeatures([{ id: 7, layerId: 'xray:omt/landuse:fill' }]);
 
-    expect(Object.fromEntries(counts)).toEqual({ 'omt/landuse': 1 });
+    expect(Object.fromEntries(counts)).toStrictEqual({ 'omt/landuse': 1 });
   });
 });

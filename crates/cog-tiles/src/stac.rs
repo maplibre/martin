@@ -1,10 +1,10 @@
 //! The COGs a STAC API finds for each tile.
 
 use std::collections::HashMap;
-use std::fmt;
 use std::num::NonZeroUsize;
 use std::sync::Arc;
 use std::time::Duration;
+use std::{fmt, iter};
 
 use moka::future::Cache;
 use reqwest::header::{CONTENT_TYPE, HeaderValue, USER_AGENT};
@@ -396,14 +396,13 @@ fn client(options: &StacSearchOptions) -> CogResult<reqwest::Client> {
             }
         }))
         .default_headers(
-            [(
+            iter::once((
                 USER_AGENT,
                 HeaderValue::from_str(&options.user_agent).map_err(|header| CogError::StacUserAgent {
                     user_agent: options.user_agent.clone(),
                     header,
                 })?,
-            )]
-            .into_iter()
+            ))
             .collect(),
         )
         .build()

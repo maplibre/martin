@@ -38,7 +38,7 @@ describe('Style settings general, rendering and metadata', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /use current map view/i }));
 
-    expect(edits).toEqual([
+    expect(edits).toStrictEqual([
       {
         ...empty,
         bearing: 12.3,
@@ -55,7 +55,7 @@ describe('Style settings general, rendering and metadata', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Projection group' }));
     fireEvent.click(screen.getByRole('button', { name: 'globe' }));
 
-    expect(edits).toEqual([{ ...empty, projection: { type: 'globe' } }]);
+    expect(edits).toStrictEqual([{ ...empty, projection: { type: 'globe' } }]);
   });
 
   it('removes the projection group', () => {
@@ -63,7 +63,7 @@ describe('Style settings general, rendering and metadata', () => {
 
     fireEvent.click(within(screen.getByRole('group', { name: 'Projection' })).getByText('Remove'));
 
-    expect(edits).toEqual([empty]);
+    expect(edits).toStrictEqual([empty]);
   });
 
   it('offers only raster-dem sources for terrain', () => {
@@ -81,7 +81,7 @@ describe('Style settings general, rendering and metadata', () => {
       within(screen.getByRole('combobox', { name: 'Terrain source' }))
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['dem']);
+    ).toStrictEqual(['dem']);
   });
 
   it('explains how to enable terrain when there is no raster-dem source', () => {
@@ -98,12 +98,12 @@ describe('Style settings general, rendering and metadata', () => {
 
     fireEvent.change(box, { target: { value: '{"a":' } });
     fireEvent.blur(box);
-    expect(edits).toEqual([]);
+    expect(edits).toStrictEqual([]);
     expect(box.getAttribute('aria-invalid')).toBe('true');
 
     fireEvent.change(box, { target: { value: '{"a": 1}' } });
     fireEvent.blur(box);
-    expect(edits).toEqual([{ ...empty, metadata: { a: 1 } }]);
+    expect(edits).toStrictEqual([{ ...empty, metadata: { a: 1 } }]);
   });
 
   it('commits state on Ctrl+Enter', () => {
@@ -113,6 +113,6 @@ describe('Style settings general, rendering and metadata', () => {
     fireEvent.change(box, { target: { value: '{"lang":{"default":"en"}}' } });
     fireEvent.keyDown(box, { ctrlKey: true, key: 'Enter' });
 
-    expect(edits).toEqual([{ ...empty, state: { lang: { default: 'en' } } }]);
+    expect(edits).toStrictEqual([{ ...empty, state: { lang: { default: 'en' } } }]);
   });
 });

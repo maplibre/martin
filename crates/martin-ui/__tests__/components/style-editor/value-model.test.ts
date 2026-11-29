@@ -23,7 +23,7 @@ const lineWidth = () => {
 
 describe('parseValue', () => {
   it('leaves a step whose first output is computed as an expression', () => {
-    expect(parseValue(['step', ['zoom'], ['get', 'width'], 10, 4], lineWidth())).toEqual({
+    expect(parseValue(['step', ['zoom'], ['get', 'width'], 10, 4], lineWidth())).toStrictEqual({
       mode: 'expression',
       value: ['step', ['zoom'], ['get', 'width'], 10, 4],
     });
@@ -334,33 +334,33 @@ describe('parseValue', () => {
 describe('serializeValue', () => {
   it('round-trips a constant', () => {
     const spec = lineColor();
-    expect(serializeValue(parseValue('#ff0000', spec))).toEqual('#ff0000');
+    expect(serializeValue(parseValue('#ff0000', spec))).toStrictEqual('#ff0000');
   });
 
   it('serializes a literal array constant as the bare array', () => {
     const spec = propertySpec('line', 'paint', 'line-dasharray');
     if (!spec) throw new Error('missing');
-    expect(serializeValue(parseValue(['literal', [2, 1]], spec))).toEqual([2, 1]);
+    expect(serializeValue(parseValue(['literal', [2, 1]], spec))).toStrictEqual([2, 1]);
   });
 
   it('round-trips a linear zoom interpolate', () => {
     const input = ['interpolate', ['linear'], ['zoom'], 5, 1, 10, 4];
-    expect(serializeValue(parseValue(input, lineWidth()))).toEqual(input);
+    expect(serializeValue(parseValue(input, lineWidth()))).toStrictEqual(input);
   });
 
   it('round-trips an exponential zoom interpolate', () => {
     const input = ['interpolate', ['exponential', 1.5], ['zoom'], 5, 1, 10, 4];
-    expect(serializeValue(parseValue(input, lineWidth()))).toEqual(input);
+    expect(serializeValue(parseValue(input, lineWidth()))).toStrictEqual(input);
   });
 
   it('round-trips a zoom step', () => {
     const input = ['step', ['zoom'], 1, 8, 2, 12, 5];
-    expect(serializeValue(parseValue(input, lineWidth()))).toEqual(input);
+    expect(serializeValue(parseValue(input, lineWidth()))).toStrictEqual(input);
   });
 
   it('round-trips an attribute ramp', () => {
     const input = ['interpolate', ['linear'], ['get', 'height'], 0, '#000000', 100, '#ffffff'];
-    expect(serializeValue(parseValue(input, lineColor()))).toEqual(input);
+    expect(serializeValue(parseValue(input, lineColor()))).toStrictEqual(input);
   });
 
   it('round-trips a match with single and array labels', () => {
@@ -373,14 +373,14 @@ describe('serializeValue', () => {
       '#00ff00',
       '#0000ff',
     ];
-    expect(serializeValue(parseValue(input, lineColor()))).toEqual(input);
+    expect(serializeValue(parseValue(input, lineColor()))).toStrictEqual(input);
   });
 
   it('round-trips a match with a literal array output', () => {
     const spec = propertySpec('line', 'paint', 'line-dasharray');
     if (!spec) throw new Error('missing');
     const input = ['match', ['get', 'class'], 'a', ['literal', [1, 2]], ['literal', [3, 4]]];
-    expect(serializeValue(parseValue(input, spec))).toEqual(input);
+    expect(serializeValue(parseValue(input, spec))).toStrictEqual(input);
   });
 
   it('round-trips a legacy zoom function as its migrated expression', () => {
@@ -447,7 +447,7 @@ describe('serializeValue', () => {
 
   it('round-trips an unknown expression', () => {
     const input = ['case', ['has', 'name'], '#ff0000', '#0000ff'];
-    expect(serializeValue(parseValue(input, lineColor()))).toEqual(input);
+    expect(serializeValue(parseValue(input, lineColor()))).toStrictEqual(input);
   });
 });
 
@@ -486,7 +486,7 @@ describe('convertValue', () => {
         'constant',
         { spec: propertySpec('symbol', 'layout', 'icon-image') ?? lineColor() },
       ),
-    ).toEqual({ mode: 'constant', value: 'airport_11' });
+    ).toStrictEqual({ mode: 'constant', value: 'airport_11' });
   });
 
   it('falls back to an empty icon name when an expression has no literal output', () => {
@@ -494,7 +494,7 @@ describe('convertValue', () => {
       convertValue({ mode: 'expression', value: ['get', 'icon'] }, 'constant', {
         spec: propertySpec('symbol', 'layout', 'icon-image') ?? lineColor(),
       }),
-    ).toEqual({ mode: 'constant', value: '' });
+    ).toStrictEqual({ mode: 'constant', value: '' });
   });
 
   it('turns a zoom curve into a constant holding its last output', () => {
@@ -506,7 +506,7 @@ describe('convertValue', () => {
           spec: lineWidth(),
         },
       ),
-    ).toEqual({ mode: 'constant', value: 4 });
+    ).toStrictEqual({ mode: 'constant', value: 4 });
   });
 
   it('turns a constant into a linear zoom curve with the same output', () => {
@@ -715,7 +715,7 @@ describe('convertValue', () => {
         'constant',
         { spec: lineColor() },
       ),
-    ).toEqual({ mode: 'constant', value: '#222222' });
+    ).toStrictEqual({ mode: 'constant', value: '#222222' });
   });
 
   it('keeps the serialized value when converting to an expression', () => {
@@ -727,7 +727,10 @@ describe('convertValue', () => {
           spec: lineWidth(),
         },
       ),
-    ).toEqual({ mode: 'expression', value: ['interpolate', ['linear'], ['zoom'], 5, 1, 10, 4] });
+    ).toStrictEqual({
+      mode: 'expression',
+      value: ['interpolate', ['linear'], ['zoom'], 5, 1, 10, 4],
+    });
   });
 
   it('falls back to the spec default when a constant is unset', () => {
@@ -816,7 +819,9 @@ describe('evaluateCurve', () => {
         { input: 10, output: 100 },
       ],
     };
-    expect([-1, 0, 2.5, 10, 20].map((z) => evaluateCurve(curve, z))).toEqual([0, 0, 25, 100, 100]);
+    expect([-1, 0, 2.5, 10, 20].map((z) => evaluateCurve(curve, z))).toStrictEqual([
+      0, 0, 25, 100, 100,
+    ]);
   });
 
   it('interpolates exponentially with the base', () => {
@@ -841,7 +846,9 @@ describe('evaluateCurve', () => {
         { input: 12, output: 5 },
       ],
     };
-    expect([0, 7.9, 8, 11, 12, 20].map((z) => evaluateCurve(curve, z))).toEqual([1, 1, 2, 2, 5, 5]);
+    expect([0, 7.9, 8, 11, 12, 20].map((z) => evaluateCurve(curve, z))).toStrictEqual([
+      1, 1, 2, 2, 5, 5,
+    ]);
   });
 
   it('returns undefined for non-numeric outputs', () => {
