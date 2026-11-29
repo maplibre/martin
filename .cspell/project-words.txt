@@ -146,6 +146,7 @@ planetilers
 plpgsql
 pmtiles
 postgis
+prek
 qgis
 quadtree
 queryless

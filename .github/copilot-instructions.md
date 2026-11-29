@@ -28,6 +28,9 @@ All LLM-assisted contributions **must aim for a higher standard of excellence** 
   * Clearer structure and naming
   * Removing TODOs and technical debt
 * Code produced with LLM assistance remains **the human author's responsibility**.
+* Credit AI tools with an `Assisted-by: <tool> <email>` trailer, never as author, committer or `Co-authored-by:`.
+  CI rejects such commits, `just check-commit-authors` checks your branch first.
+* Do not advertise tools: no "🤖 Generated with ..." lines or similar plugs in commits, PR descriptions, comments or docs.
 
 LLM-generated changes that show lack of care (missed obvious cases, shallow error handling, poor UX) may be declined outright.
 

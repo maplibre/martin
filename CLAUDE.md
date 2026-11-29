@@ -52,4 +52,6 @@ Workspace crates (all live under `crates/`):
 - **CI warnings = errors**: set env var `CARGO_BUILD_WARNINGS=deny`. ALL warnings must be fixed.
 - **Clippy pedantic** enabled workspace-wide. Avoid `unwrap`/`panic` in non-test code; prefer `expect` with a clear message or proper error handling. `unwrap`/`panic` may be acceptable in tests/examples when appropriate.
 - **End-to-end tests**: `e2e-tests/` runs the built `martin`/`mbtiles` binaries and snapshots what they answer. `just bless-e2e` to update.
+- **AI attribution**: credit AI tools with an `Assisted-by: <tool> <email>` trailer, never as author, committer or `Co-authored-by:`. `just check-commit-authors` checks the branch, CI and the prek commit-msg hook enforce it.
+- **No tool advertising**: no "🤖 Generated with ..." lines or similar tool plugs in commits, PR descriptions, comments or docs.
 - **Frontend-only changes** `martin-ui/` use `npm run dev` to view changes
