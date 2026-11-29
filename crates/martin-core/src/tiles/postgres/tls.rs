@@ -49,18 +49,19 @@ pub enum SslModeOverride {
 
 /// Special treatment for sslmode=verify-ca & sslmode=verify-full - if found, replace them with sslmode=require
 pub fn parse_conn_str(conn_str: &str) -> PostgresResult<(Config, SslModeOverride)> {
+    static RE: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?P<before>(^|\?|&| )sslmode=)(?P<mode>verify-(ca|full))(?P<after>$|&| )")
+            .expect("the regex is valid")
+    });
     let mut mode = SslModeOverride::Unmodified(SslMode::Disable);
 
-    let exp = r"(?P<before>(^|\?|&| )sslmode=)(?P<mode>verify-(ca|full))(?P<after>$|&| )";
-    let re = Regex::new(exp).expect("the regex is valid");
-    let pg_cfg = if let Some(captures) = re.captures(conn_str) {
-        let captured_value = &captures["mode"];
-        mode = match captured_value {
-            "verify-ca" => SslModeOverride::VerifyCa,
-            "verify-full" => SslModeOverride::VerifyFull,
-            _ => unreachable!(),
+    let pg_cfg = if let Some(captures) = RE.captures(conn_str) {
+        mode = if &captures["mode"] == "verify-ca" {
+            SslModeOverride::VerifyCa
+        } else {
+            SslModeOverride::VerifyFull
         };
-        let conn_str = re.replace(conn_str, "${before}require${after}");
+        let conn_str = RE.replace(conn_str, "${before}require${after}");
         Config::from_str(conn_str.as_ref())
     } else {
         Config::from_str(conn_str)
@@ -389,6 +390,7 @@ mod tests {
         file
     }
 
+    #[expect(clippy::unwrap_in_result, reason = "only the handshake error is under test")]
     fn handshake(client: rustls::ClientConfig, server: &Pki, hostname: &str) -> Result<(), Error> {
         use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
 

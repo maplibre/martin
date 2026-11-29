@@ -1130,8 +1130,10 @@ fn dot(a: Fixed, b: Fixed) -> i128 {
 
 /// Twice the signed area of a fixed-point ring.
 fn fixed_area_2x(ring: &[Fixed]) -> i128 {
-    let o = ring[0];
-    ring.windows(2).map(|w| cross(w[0] - o, w[1] - o)).sum()
+    let Some(&o) = ring.first() else {
+        return 0;
+    };
+    ring.array_windows().map(|&[p, q]| cross(p - o, q - o)).sum()
 }
 
 /// Every pixel holding a vertex or a point where two edges cross, sorted.
@@ -1285,8 +1287,8 @@ fn net_edges(edges: &[FixedEdge], hot: &[Pixel]) -> Vec<NetEdge> {
         }
         path.sort_unstable_by_key(|s| s.0);
         path.push((i128::MAX, pq));
-        for w in path.windows(2) {
-            let (a, b) = (w[0].1, w[1].1);
+        for [s, t] in path.array_windows() {
+            let (a, b) = (s.1, t.1);
             frags.push(if (a.x, a.y) < (b.x, b.y) {
                 NetEdge { a, b, winding }
             } else {
@@ -1437,7 +1439,7 @@ fn split(walk: &[Pixel], rings: &mut Vec<Vec<Pixel>>) {
     for &v in walk {
         if let Some(&i) = at.get(&(v.x, v.y)) {
             let ring: Vec<Pixel> = stack.drain(i..).collect();
-            for c in &ring[1..] {
+            for c in ring.iter().skip(1) {
                 at.remove(&(c.x, c.y));
             }
             stack.push(v);

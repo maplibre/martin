@@ -357,12 +357,8 @@ fn simplify_line(mut line: LineString, opts: &IsolineOptions) -> Option<LineStri
 
     let line_length = line
         .0
-        .windows(2)
-        .map(|pair| {
-            let dx = pair[1].x - pair[0].x;
-            let dy = pair[1].y - pair[0].y;
-            dx.hypot(dy)
-        })
+        .array_windows()
+        .map(|[from, to]| (to.x - from.x).hypot(to.y - from.y))
         .sum::<f64>();
 
     if line_length < opts.min_feature_length {

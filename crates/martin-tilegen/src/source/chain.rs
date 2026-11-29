@@ -80,10 +80,10 @@ impl Part {
     ) -> SourceResult<()> {
         let keys = keys
             .get(self.first_table..self.first_table + self.tables)
-            .expect("the keys are those of the chain's plan");
+            .ok_or_else(|| SourceError::Other("the chain has fewer key sets than tables".into()))?;
         let mut renumbered = |mut batch: FeatureBatch| {
             batch.table = u16::try_from(self.first_table + usize::from(batch.table))
-                .expect("the plan has fewer than 2^16 tables");
+                .map_err(|error| SourceError::Other(Box::new(error)))?;
             batch.partition = partition;
             emit(batch)
         };

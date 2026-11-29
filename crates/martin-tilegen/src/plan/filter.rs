@@ -292,11 +292,11 @@ impl Condition {
                 (part, _) => kept.push(part),
             }
         }
-        match kept.len() {
-            0 => Self::Const(all),
-            1 => kept.pop().expect("one part"),
-            _ if all => Self::And(kept),
-            _ => Self::Or(kept),
+        match <[_; 1]>::try_from(kept) {
+            Ok([part]) => part,
+            Err(kept) if kept.is_empty() => Self::Const(all),
+            Err(kept) if all => Self::And(kept),
+            Err(kept) => Self::Or(kept),
         }
     }
 }

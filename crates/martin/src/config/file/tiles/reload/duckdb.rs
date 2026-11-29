@@ -31,18 +31,21 @@ impl DuckDbReloader {
 
         let kind_process = ProcessConfig::layered(global_process, &config.process_config(), &ProcessConfig::default());
 
-        let mut local_entries: Vec<(String, GeoParquetEntry)> = Vec::new();
+        let mut local_entries: Vec<(String, LocalGeoParquet)> = Vec::new();
         for source in &config.sources {
             let DuckDbSourceEntry::GeoParquet(gp) = source else {
                 continue;
             };
-            let Some(GeoParquetLocation::Local(_)) = &gp.location else {
+            let Some(location @ GeoParquetLocation::Local(path)) = &gp.location else {
                 continue;
             };
-            let location = gp.location.as_ref().expect("finalized");
             let name = gp.layer_id.clone().unwrap_or_else(|| location.stem());
             let id = id_resolver.resolve(&name, location.to_source_string());
-            local_entries.push((id, (**gp).clone()));
+            let local = LocalGeoParquet {
+                path: path.clone(),
+                entry: (**gp).clone(),
+            };
+            local_entries.push((id, local));
         }
 
         let discovery = DuckDbLocalDiscovery::new(local_entries, default_cache, kind_process);
@@ -67,15 +70,22 @@ impl DuckDbReloader {
     }
 }
 
+/// A `GeoParquet` entry together with the local path it reads.
+#[derive(Clone)]
+pub struct LocalGeoParquet {
+    path: PathBuf,
+    entry: GeoParquetEntry,
+}
+
 pub struct DuckDbLocalDiscovery {
-    entries: Vec<(String, GeoParquetEntry)>,
+    entries: Vec<(String, LocalGeoParquet)>,
     default_cache: CachePolicy,
     kind_process: ProcessConfig,
     kind_process_resolved: ResolvedProcess,
 }
 
 impl DuckDbLocalDiscovery {
-    fn new(entries: Vec<(String, GeoParquetEntry)>, default_cache: CachePolicy, kind_process: ProcessConfig) -> Self {
+    fn new(entries: Vec<(String, LocalGeoParquet)>, default_cache: CachePolicy, kind_process: ProcessConfig) -> Self {
         let kind_process_resolved = kind_process
             .resolve()
             .expect("DuckDB kind-level process config validated at startup");
@@ -91,13 +101,7 @@ impl DuckDbLocalDiscovery {
         use std::collections::BTreeSet;
         self.entries
             .iter()
-            .filter_map(|(_, entry)| {
-                if let Some(GeoParquetLocation::Local(path)) = &entry.location {
-                    path.parent().map(PathBuf::from)
-                } else {
-                    None
-                }
-            })
+            .filter_map(|(_, local)| local.path.parent().map(PathBuf::from))
             .collect::<BTreeSet<_>>()
             .into_iter()
             .collect()
@@ -105,46 +109,37 @@ impl DuckDbLocalDiscovery {
 }
 
 impl Discovery for DuckDbLocalDiscovery {
-    type Args = GeoParquetEntry;
+    type Args = LocalGeoParquet;
 
     fn discover(&self) -> impl Future<Output = SourceBuildResult<Discovered<Self::Args>>> + Send {
         let mut sources = BTreeMap::new();
-        for (id, entry) in &self.entries {
-            let Some(GeoParquetLocation::Local(path)) = &entry.location else {
-                unreachable!("DuckDbLocalDiscovery only holds local GeoParquet entries")
-            };
-            let modified = match path.metadata().and_then(|m| m.modified()) {
+        for (id, local) in &self.entries {
+            let modified = match local.path.metadata().and_then(|m| m.modified()) {
                 Ok(modified) => modified,
                 Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
                 Err(error) => return ready(Err(SourceBuildError::Io(error))),
             };
             let mtime = modified.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos());
-            sources.insert(id.clone(), (Version::Tracked(mtime), entry.clone()));
+            sources.insert(id.clone(), (Version::Tracked(mtime), local.clone()));
         }
         ready(Ok(Discovered::new(sources)))
     }
 
-    async fn build(&self, id: &str, entry: &Self::Args) -> SourceBuildResult<BuiltSource> {
+    async fn build(&self, id: &str, local: &Self::Args) -> SourceBuildResult<BuiltSource> {
         use martin_core::tiles::duckdb::DuckDBPool;
 
         use crate::config::file::tiles::duckdb::resolver::resolve_geoparquet_source;
 
-        let location = entry
-            .location
-            .as_ref()
-            .expect("GeoParquetEntry must be finalized before build");
+        let entry = &local.entry;
         let pool_size = entry
             .settings
             .pool_size
             .expect("pool_size set by DuckDbConfig::finalize")
             .get();
 
-        let GeoParquetLocation::Local(path) = location else {
-            unreachable!("DuckDbLocalDiscovery only holds local GeoParquet entries")
-        };
         let pool = DuckDBPool::new_local_geoparquet(
             id.to_owned(),
-            path.clone(),
+            local.path.clone(),
             pool_size,
             entry.settings.threads,
             entry.settings.memory_limit_mb,

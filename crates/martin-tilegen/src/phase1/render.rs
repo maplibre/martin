@@ -1369,9 +1369,9 @@ fn push_quantized(
 
 /// Appends `vertex` to the run from `start`, skipping a repeat and replacing a last vertex that lies between.
 fn push_vertex(vertices: &mut Vec<Coord<i32>>, start: usize, vertex: Coord<i32>) {
-    match vertices[start..] {
-        [.., last] if last == vertex => {}
-        [.., prev, last] if between(prev, last, vertex) => *vertices.last_mut().expect("two vertices") = vertex,
+    match vertices.get_mut(start..) {
+        Some([.., last]) if *last == vertex => {}
+        Some([.., prev, last]) if between(*prev, *last, vertex) => *last = vertex,
         _ => vertices.push(vertex),
     }
 }

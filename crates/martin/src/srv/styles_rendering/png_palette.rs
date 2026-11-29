@@ -177,7 +177,7 @@ fn quantize(
     result.set_dithering_level(0.0)?;
     result.remap_image(distinct, palette_index_of_color)?;
     let palette = result.get_palette();
-    let count = usize::try_from(palette.count).expect("a palette has at most 256 colours");
+    let count = usize::try_from(palette.count).unwrap_or(usize::MAX);
     Ok(palette
         .entries
         .iter()

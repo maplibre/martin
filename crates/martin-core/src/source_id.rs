@@ -190,13 +190,13 @@ impl SourceId {
 
 impl Display for SourceId {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        let mut members = self.members().iter();
-        if let Some(first) = members.next() {
-            f.write_str(first.name().expect("set members are names"))?;
+        let mut names = self.members().iter().filter_map(|member| member.name());
+        if let Some(first) = names.next() {
+            f.write_str(first)?;
         }
-        for member in members {
+        for name in names {
             f.write_str(",")?;
-            f.write_str(member.name().expect("set members are names"))?;
+            f.write_str(name)?;
         }
         Ok(())
     }

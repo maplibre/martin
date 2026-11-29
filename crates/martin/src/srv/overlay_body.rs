@@ -240,7 +240,7 @@ mod tests {
     use super::parse_overlay;
 
     fn parse(body: Value) -> Result<OverlaySpec, String> {
-        parse_overlay(&serde_json::to_vec(&body).expect("serialize body"))
+        parse_overlay(&serde_json::to_vec(&body).map_err(|error| error.to_string())?)
     }
 
     fn fc(features: Value) -> Value {
