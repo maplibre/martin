@@ -451,7 +451,7 @@ fn huge_polygon_fills_by_runs() {
         runs.iter().any(|r| r.y == fill.y && r.x.contains(&fill.x)),
         "a run covers the tile"
     );
-    assert_eq!(one(fill), vec![vec![fill_ring.clone()]]);
+    assert_eq!(one(fill), vec![vec![fill_ring]]);
     assert!(one(TileId::new(N / 2, N / 2)).is_empty(), "inside the hole");
 }
 

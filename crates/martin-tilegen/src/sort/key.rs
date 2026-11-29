@@ -37,7 +37,7 @@ impl Seq {
         if row >> Self::ROW_BITS != 0 {
             return Err(TileGenError::RowOverflow(row));
         }
-        Ok(Self(u64::from(partition) << Self::ROW_BITS | row))
+        Ok(Self((u64::from(partition) << Self::ROW_BITS) | row))
     }
 
     #[must_use]
@@ -66,7 +66,7 @@ impl SortKey {
     #[must_use]
     pub const fn new(tile: TileId, layer: LayerId, seq: Seq) -> Self {
         Self {
-            tile_layer: tile.0 << 8 | layer.0 as u64,
+            tile_layer: (tile.0 << 8) | layer.0 as u64,
             seq: seq.0,
         }
     }

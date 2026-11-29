@@ -1,7 +1,7 @@
 //! Serves a table with `layers`: one query reads the features around a tile, Martin's engine renders them.
 
 use std::collections::HashMap;
-use std::num::NonZeroU8;
+use std::num::{NonZeroU8, NonZeroU32};
 use std::sync::Arc;
 
 use martin_tile_utils::{EARTH_CIRCUMFERENCE, Encoding, TileCoord, TileData, TileRect};
@@ -54,7 +54,7 @@ impl PostgresEngineInfo {
         let Some(side) = self.prefetch else {
             return Ok(None);
         };
-        let side = u32::from(side.get());
+        let side = NonZeroU32::from(side).get();
         let last = (1u32 << xyz.z()) - 1;
         let (x, y) = (xyz.x() / side * side, xyz.y() / side * side);
         let block = TileRect::new(xyz.z(), x, y, (x + side - 1).min(last), (y + side - 1).min(last));
