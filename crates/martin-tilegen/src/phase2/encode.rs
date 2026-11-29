@@ -1077,7 +1077,7 @@ mod document_tests {
                         Value::Document(json) => Prop::<&str>::Nested(json),
                         Value::Plain(PropValueRef::Str(text)) => Prop::Str(*text),
                         Value::Plain(PropValueRef::I64(number)) => Prop::I64(*number),
-                        Value::Plain(_) => unreachable!("the tests use strings and integers"),
+                        Value::Plain(_) => panic!("the tests use strings and integers"),
                     };
                     props.push_prop(key, &prop);
                     kinds.add_prop(0, key, &prop);

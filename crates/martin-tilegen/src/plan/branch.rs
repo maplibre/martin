@@ -456,14 +456,20 @@ impl<'a> LayerPaths<'a, '_> {
                     }
                     Choice::Coalesce { args, root } => {
                         for (k, arg) in args.iter().enumerate() {
-                            if args[..=k].iter().all(decided) {
+                            if args.iter().take(k + 1).all(decided) {
                                 continue;
                             }
                             let mut parts = base();
-                            parts.extend(args[..k].iter().map(|a| (source, self.is_null(a, Polarity::AsWritten))));
+                            parts.extend(
+                                args.iter()
+                                    .take(k)
+                                    .map(|a| (source, self.is_null(a, Polarity::AsWritten))),
+                            );
                             parts.push((source, self.is_null(arg, Polarity::Negated)));
                             let mut check = self.test(reach.clone());
-                            check.checks.extend(args[..k].iter().map(|a| (a.clone(), Want::Null)));
+                            check
+                                .checks
+                                .extend(args.iter().take(k).map(|a| (a.clone(), Want::Null)));
                             check.checks.push((arg.clone(), Want::NotNull));
                             out.push(self.path(format!("{field} from `{}`", Cel(arg)), parts, check));
                         }

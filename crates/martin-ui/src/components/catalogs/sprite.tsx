@@ -35,8 +35,8 @@ export function SpriteCatalog({
   isRetrying = false,
   selectedSprite = null,
   downloadSprite = null,
-  onPreviewSprite = () => {},
-  onDownloadSprite = () => {},
+  onPreviewSprite = () => undefined,
+  onDownloadSprite = () => undefined,
 }: SpriteCatalogProps) {
   if (isLoading) {
     return (

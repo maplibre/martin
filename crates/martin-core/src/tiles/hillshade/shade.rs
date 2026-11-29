@@ -175,11 +175,13 @@ impl Canvas {
         let c01 = self.texel(x0 + 1, y0);
         let c10 = self.texel(x0, y0 + 1);
         let c11 = self.texel(x0 + 1, y0 + 1);
-        std::array::from_fn(|c| {
-            let top = c01[c].mul_add(tx, c00[c] * (1.0 - tx));
-            let bot = c11[c].mul_add(tx, c10[c] * (1.0 - tx));
-            bot.mul_add(ty, top * (1.0 - ty))
-        })
+        let mut out = [0.0; CHANNELS];
+        for ((((out, c00), c01), c10), c11) in out.iter_mut().zip(c00).zip(c01).zip(c10).zip(c11) {
+            let top = c01.mul_add(tx, c00 * (1.0 - tx));
+            let bot = c11.mul_add(tx, c10 * (1.0 - tx));
+            *out = bot.mul_add(ty, top * (1.0 - ty));
+        }
+        out
     }
 }
 
@@ -195,9 +197,9 @@ fn relief_shade(
     params: &BakeParams,
 ) -> [f64; CHANNELS] {
     let mut shade = [0.0; CHANNELS];
-    for i in 0..CHANNELS {
-        let nx = nx[i].mul_add(2.0, -1.0);
-        let ny = ny[i].mul_add(2.0, -1.0);
+    for (((shade, nx), ny), alpha) in shade.iter_mut().zip(nx).zip(ny).zip(alpha) {
+        let nx = nx.mul_add(2.0, -1.0);
+        let ny = ny.mul_add(2.0, -1.0);
         // Floored so normalisation never sees a null vector at low exaggeration.
         let nz = (1.0 - ny.mul_add(ny, nx * nx)).max(1e-4).sqrt();
         let vx = nx * params.vertical_exaggeration;
@@ -208,10 +210,10 @@ fn relief_shade(
             .mul_add(light[2], (vy / len).mul_add(light[1], (vx / len) * light[0]))
             .clamp(0.0, 1.0);
         // `1 - alpha` is the elevation proxy: it raises gain on high terrain.
-        let elevation = 1.0 - alpha[i];
+        let elevation = 1.0 - alpha;
         let gain = params.contrast * params.elevation_scale.mul_add(elevation, 1.0);
         let neutral = light[2].clamp(0.0, 1.0);
-        shade[i] = (s - neutral).mul_add(gain, neutral).clamp(0.0, 1.0);
+        *shade = (s - neutral).mul_add(gain, neutral).clamp(0.0, 1.0);
     }
     shade
 }
@@ -222,13 +224,13 @@ fn relief_shade(
 fn band_hard(shade: [f64; CHANNELS], neutral: f64, bands: f64) -> [f64; CHANNELS] {
     let band_size = 1.0 / bands;
     let mut out = [0.0; CHANNELS];
-    for i in 0..CHANNELS {
-        let t = (shade[i] - neutral) / band_size;
+    for (out, shade) in out.iter_mut().zip(shade) {
+        let t = (shade - neutral) / band_size;
         // `t - floor(t)`, in [0, 1) for either sign of t. Not `f64::fract`.
         let floor_t = t.floor();
         let fract = t - floor_t;
         let step = if fract >= 0.5 { 1.0 } else { 0.0 };
-        out[i] = (floor_t + step).mul_add(band_size, neutral).clamp(0.0, 1.0);
+        *out = (floor_t + step).mul_add(band_size, neutral).clamp(0.0, 1.0);
     }
     out
 }
@@ -276,15 +278,12 @@ pub fn bake_with_light(canvas: &Canvas, core_side: u32, p: &BakeParams, light: [
             let mut nx = [0.0; CHANNELS];
             let mut ny = [0.0; CHANNELS];
             let mut alpha = [0.0; CHANNELS];
-            let mut lane = 0;
-            for dy in taps {
-                for dx in taps {
-                    let rgba = canvas.sample_bilinear(cx + dx, cy + dy);
-                    nx[lane] = rgba[0];
-                    ny[lane] = rgba[1];
-                    alpha[lane] = rgba[3];
-                    lane += 1;
-                }
+            let offsets = taps.into_iter().flat_map(|dy| taps.into_iter().map(move |dx| (dx, dy)));
+            for (((nx, ny), alpha), (dx, dy)) in nx.iter_mut().zip(&mut ny).zip(&mut alpha).zip(offsets) {
+                let rgba = canvas.sample_bilinear(cx + dx, cy + dy);
+                *nx = rgba[0];
+                *ny = rgba[1];
+                *alpha = rgba[3];
             }
             let mut shades = relief_shade(nx, ny, alpha, light, p);
             if banded {

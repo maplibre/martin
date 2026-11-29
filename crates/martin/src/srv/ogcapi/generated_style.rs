@@ -32,8 +32,13 @@ pub(super) fn generated_style(tiles: &str, collections: &[Drawn]) -> Value {
             "minzoom": collection.tilejson.minzoom.unwrap_or(0),
             "maxzoom": collection.tilejson.maxzoom.unwrap_or(22),
         });
-        if let Some(bounds) = collection.tilejson.bounds {
-            definition["bounds"] = json!([bounds.left, bounds.bottom, bounds.right, bounds.top]);
+        if let Some(bounds) = collection.tilejson.bounds
+            && let Some(object) = definition.as_object_mut()
+        {
+            object.insert(
+                "bounds".to_owned(),
+                json!([bounds.left, bounds.bottom, bounds.right, bounds.top]),
+            );
         }
         layers.push(json!({ "id": source, "type": "raster", "source": source }));
         sources.insert(source, definition);

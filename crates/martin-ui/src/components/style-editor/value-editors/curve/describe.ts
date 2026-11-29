@@ -8,7 +8,7 @@ export function describeCurve(value: CurveValue, spec: PropertySpec): string {
   const stops = value.stops.filter((s) => isPosition(s.input));
   if (stops.length === 0) return '';
   const first = stops[0];
-  const last = stops[stops.length - 1];
+  const last = stops.at(-1) ?? first;
   const at = (n: number) =>
     value.mode === 'zoom' ? `z${fmt(n)}` : `${value.attribute ?? 'value'} ${fmt(n)}`;
   const out = (o: unknown) => {

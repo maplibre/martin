@@ -210,7 +210,7 @@ enum Store {
 }
 
 fn read(store: Store, optional_features: &[&str], opl: &str) -> Result<String, String> {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir().map_err(|error| error.to_string())?;
     let path = dir.path().join("test.osm.pbf");
     write_pbf(&path, optional_features, opl);
     let node_store = match store {
@@ -240,7 +240,7 @@ fn read(store: Store, optional_features: &[&str], opl: &str) -> Result<String, S
                 }
                 Ok(())
             })
-            .unwrap();
+            .map_err(|error| error.to_string())?;
     }
     Ok(out)
 }

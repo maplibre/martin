@@ -390,7 +390,10 @@ export function LayerList({
   const [width, setWidth] = useState(loadWidth);
   const [resizing, setResizing] = useState(false);
   const widthRef = useRef(width);
-  widthRef.current = width;
+
+  useEffect(() => {
+    widthRef.current = width;
+  }, [width]);
 
   const swatches = new Map<string, string[]>();
   const seen = new Set<string>();
@@ -423,6 +426,7 @@ export function LayerList({
     );
     if (run) {
       const key = run.key;
+      // biome-ignore lint/nursery/useReactCompiler: expanding the selected layer's run follows both selection and layer changes
       setCollapsed((prev) => {
         if (!prev.has(key)) return prev;
         const next = new Set(prev);

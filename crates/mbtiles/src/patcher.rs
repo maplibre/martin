@@ -206,7 +206,7 @@ fn get_select_from(src_type: MbtType, patch_type: MbtType, algorithm: HashAlgori
 
 fn get_insert_sql(src_type: MbtType, select_from: &str) -> (String, String, Option<String>) {
     match src_type {
-        Flat => (
+        Flat | Cache => (
             "tiles".to_owned(),
             format!(
                 "
@@ -260,8 +260,6 @@ fn get_insert_sql(src_type: MbtType, select_from: &str) -> (String, String, Opti
                 )),
             )
         }
-        // Rejected at the top of apply_patch before any SQL is built
-        Cache => unreachable!("a cache file cannot be patched in place"),
     }
 }
 

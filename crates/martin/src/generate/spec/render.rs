@@ -1,7 +1,7 @@
 //! Renders one row in bulk mode, and turns its tiles into the features a case holds.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use indexmap::IndexMap;
 use martin_tile_utils::{Encoding, TileCoord};
@@ -88,7 +88,7 @@ pub async fn render_bulk<B: TestBackend>(
         )
     })
     .await?;
-    let tiles = std::mem::take(&mut *tiles.lock().expect("the sink does not panic"));
+    let tiles = std::mem::take(&mut *tiles.lock().unwrap_or_else(PoisonError::into_inner));
     if tiles.len() > MAX_CASE_TILES {
         return Err(GenerateError::CaseTooLarge {
             table: table.source.clone(),
@@ -164,14 +164,13 @@ pub fn outputs(tiles: &Tiles) -> Vec<Output> {
             let attributes = keys
                 .into_iter()
                 .map(|key| {
-                    let at: Vec<(u8, &Feature)> = zooms
+                    let at: Vec<(u8, &Value)> = zooms
                         .iter()
-                        .filter(|(_, f)| f.attributes.contains_key(key))
-                        .map(|(&z, &f)| (z, f))
+                        .filter_map(|(&z, f)| f.attributes.get(key).map(|value| (z, value)))
                         .collect();
                     let (lo, _) = at.first().copied().expect("some zoom has the attribute");
                     let (hi, last) = at.last().copied().expect("some zoom has the attribute");
-                    let value = last.attributes[key].clone();
+                    let value = last.clone();
                     let attribute = if lo == min && hi == max {
                         Attribute::Value(value)
                     } else {
@@ -207,7 +206,7 @@ impl TileSink for MemorySink {
     }
 
     fn write_all(&mut self, batches: &mut dyn Iterator<Item = TileGenResult<Vec<EncodedTile>>>) -> TileGenResult<()> {
-        let mut tiles = self.tiles.lock().expect("the sink does not panic");
+        let mut tiles = self.tiles.lock().unwrap_or_else(PoisonError::into_inner);
         for batch in batches {
             tiles.extend(batch?);
             if tiles.len() > MAX_CASE_TILES {

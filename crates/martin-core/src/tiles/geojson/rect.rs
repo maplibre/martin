@@ -25,9 +25,8 @@ pub struct Rect {
 
 impl Rect {
     /// Test if point is inside rectangle
-    fn inside(&self, point: &[f64]) -> bool {
-        // Point has to have at least two coordinates
-        let (x, y) = (point[0], point[1]);
+    fn inside(&self, point: &[f64; 2]) -> bool {
+        let [x, y] = *point;
         x >= self.min_x && x <= self.max_x && y >= self.min_y && y <= self.max_y
     }
 
@@ -149,9 +148,8 @@ impl Rect {
     }
 
     /// Transform from EPSG:3857 to local MVT tile coordinates
-    fn transform_to_tile_coordinates(&self, point: &[f64]) -> [f64; 2] {
-        let x = point[0];
-        let y = point[1];
+    fn transform_to_tile_coordinates(&self, point: &[f64; 2]) -> [f64; 2] {
+        let [x, y] = *point;
 
         // Take buffer into account and convert to original tile boundaries
         let buffer = self.buffer_fraction();
@@ -217,7 +215,7 @@ mod tests {
     }
 
     fn clip_to_tile(polygon: Polygon<f64>, zoom: u8, x: u32, y: u32) -> Option<Geometry<f64>> {
-        let extent = NonZeroU32::new(4096).expect("4096 is non-zero");
+        let extent = const { NonZeroU32::new(4096).expect("4096 is non-zero") };
         let mut rect = Rect::from_xyz(x, y, zoom, extent, 64);
         rect.add_buffer();
         rect.clip_transform_validate_geometry(polygon.into())

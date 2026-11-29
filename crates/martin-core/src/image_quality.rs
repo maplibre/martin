@@ -30,7 +30,7 @@ impl LossyQuality {
 
 impl Default for LossyQuality {
     fn default() -> Self {
-        Self::new(80).expect("80 is a quality")
+        Self(const { NonZeroU8::new(80).expect("80 is non-zero") })
     }
 }
 

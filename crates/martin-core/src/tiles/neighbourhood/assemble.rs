@@ -83,7 +83,7 @@ impl Neighbourhood {
             (img.width() > 0 && img.height() > 0).then_some(img)
         };
         let decoded: [Option<RgbaImage>; NEIGHBOURHOOD_LEN] =
-            std::array::from_fn(|i| self.tiles[i].as_ref().and_then(decode));
+            self.tiles.each_ref().map(|tile| tile.as_ref().and_then(decode));
 
         if self.tiles[Self::CENTRE].is_some() && decoded[Self::CENTRE].is_none() {
             return Err(NeighbourhoodError::CorruptCentreTile);

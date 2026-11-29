@@ -8,15 +8,15 @@ import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { buildMartinUrl } from '@/lib/api';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
-type SpriteMapPreviewProps = {
+interface SpriteMapPreviewProps {
   spriteName: string;
   spriteIds: readonly string[];
-};
+}
 
 export function SpriteMapPreview({ spriteName, spriteIds }: SpriteMapPreviewProps) {
   const [mode, setMode] = useState<'png' | 'sdf'>('sdf');
   const [canvasTone, setCanvasTone] = useState<'light' | 'dark'>('light');
-  const [iconSize, setIconSize] = useState(2.0);
+  const [iconSize, setIconSize] = useState(2);
   const [iconColor, setIconColor] = useState(() => {
     try {
       const ctx = document.createElement('canvas').getContext('2d');
@@ -60,7 +60,7 @@ export function SpriteMapPreview({ spriteName, spriteIds }: SpriteMapPreviewProp
     const features = e.target.queryRenderedFeatures(e.point, { layers: [layerId] });
     const iconName = features?.[0]?.properties?.icon;
     if (iconName) {
-      copy(iconName, `Sprite ID "${iconName}" copied to clipboard`);
+      void copy(iconName, `Sprite ID "${iconName}" copied to clipboard`);
     }
   };
 
@@ -112,8 +112,9 @@ export function SpriteMapPreview({ spriteName, spriteIds }: SpriteMapPreviewProp
     'icon-image': ['get', 'icon'] as ExpressionSpecification,
     'icon-padding': 0,
     'icon-size':
-      baseZoom != null
-        ? ([
+      baseZoom == null
+        ? iconSize
+        : ([
             'interpolate',
             ['exponential', 2],
             ['zoom'],
@@ -121,8 +122,7 @@ export function SpriteMapPreview({ spriteName, spriteIds }: SpriteMapPreviewProp
             iconSize,
             baseZoom + 10,
             iconSize * 1024,
-          ] as unknown as number)
-        : iconSize,
+          ] as unknown as number),
   };
 
   const layerPaint = {

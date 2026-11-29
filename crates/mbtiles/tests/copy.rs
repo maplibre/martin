@@ -206,16 +206,16 @@ impl Databases {
         self.0.insert((name, typ), (dump, mbtiles, hash, Mutex::new(conn)));
     }
     fn dump(&self, name: &'static str, typ: MbtTypeCli) -> &Vec<SqliteEntry> {
-        &self.0.get(&(name, typ)).unwrap().0
+        &self.0[&(name, typ)].0
     }
     fn mbtiles(&self, name: &'static str, typ: MbtTypeCli) -> &Mbtiles {
-        &self.0.get(&(name, typ)).unwrap().1
+        &self.0[&(name, typ)].1
     }
     fn path(&self, name: &'static str, typ: MbtTypeCli) -> PathBuf {
         path(self.mbtiles(name, typ))
     }
     fn hash(&self, name: &'static str, typ: MbtTypeCli) -> &str {
-        self.0.get(&(name, typ)).unwrap().2.as_deref().unwrap()
+        self.0[&(name, typ)].2.as_deref().unwrap()
     }
 }
 
@@ -331,6 +331,7 @@ fn databases() -> Databases {
                         assert_dump!(&dmp, "{typ}__{pt}");
                         let hash = bd_mbt.open_and_validate(Off, Verify).await.unwrap();
                         match patch_type {
+                            #[expect(clippy::unreachable, reason = "the loop only runs diff patch types")]
                             PatchTypeCli::Whole => {
                                 unreachable!()
                             }

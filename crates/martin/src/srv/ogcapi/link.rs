@@ -40,7 +40,7 @@ pub fn path_segment(segment: &str) -> String {
         if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {
             encoded.push(char::from(byte));
         } else {
-            write!(encoded, "%{byte:02X}").expect("writing to a String cannot fail");
+            let _ = write!(encoded, "%{byte:02X}");
         }
     }
     encoded

@@ -88,20 +88,19 @@ impl PixelTransform {
         let unsupported = |reason| CogError::unsupported(location, reason);
         let (mut origin_x, mut origin_y, scale_x, scale_y) =
             if let (Some(scale), Some(tie)) = (ifd.model_pixel_scale(), ifd.model_tiepoint()) {
-                if scale.len() < 2 || tie.len() < 6 {
+                let (&[sx, sy, ..], &[tie_i, tie_j, _, tie_x, tie_y, _, ..]) = (scale, tie) else {
                     return Err(unsupported(UnsupportedReason::ShortTiepoint));
-                }
+                };
                 // The tiepoint maps raster (i, j) to model (x, y); move it to raster (0, 0).
-                let (sx, sy) = (scale[0], scale[1]);
-                (tie[0].mul_add(-sx, tie[3]), tie[1].mul_add(sy, tie[4]), sx, sy)
+                (tie_i.mul_add(-sx, tie_x), tie_j.mul_add(sy, tie_y), sx, sy)
             } else if let Some(m) = ifd.model_transformation() {
-                if m.len() < 8 {
+                let &[m0, m1, _, m3, m4, m5, _, m7, ..] = m else {
                     return Err(unsupported(UnsupportedReason::ShortTransformation));
-                }
-                if m[1] != 0.0 || m[4] != 0.0 {
+                };
+                if m1 != 0.0 || m4 != 0.0 {
                     return Err(unsupported(UnsupportedReason::Rotated));
                 }
-                (m[3], m[7], m[0], -m[5])
+                (m3, m7, m0, -m5)
             } else {
                 return Err(unsupported(UnsupportedReason::NoGeoreference));
             };

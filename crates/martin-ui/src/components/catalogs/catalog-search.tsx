@@ -3,6 +3,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
+const TRAILING_ELLIPSIS = /\.\.\.$/;
+
 interface CatalogSearchProps {
   placeholder: string;
   value: string;
@@ -19,7 +21,7 @@ export function CatalogSearch({ placeholder, value, onChange, className }: Catal
         className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
       />
       <Input
-        aria-label={placeholder.replace(/\.\.\.$/, '')}
+        aria-label={placeholder.replace(TRAILING_ELLIPSIS, '')}
         className="px-9 [&::-webkit-search-cancel-button]:appearance-none"
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}

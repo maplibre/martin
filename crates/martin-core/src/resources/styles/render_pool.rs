@@ -1370,7 +1370,10 @@ mod tests {
             if let Some(release) = request.release {
                 let _ = release.recv();
             }
-            self.log.lock().expect("log").push(request.name);
+            self.log
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(request.name);
             self.held = Some(request.key);
             Ok(Image::new(1, 1))
         }

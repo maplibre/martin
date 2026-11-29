@@ -1,8 +1,10 @@
 import type { StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { Map as MapLibre, NavigationControl } from 'maplibre-gl';
-import { type CSSProperties, useEffect, useRef } from 'react';
+import { type CSSProperties, useEffect, useEffectEvent, useRef } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { mltAcceptTransformRequest } from '@/lib/mlt';
+
+const HASH_CAMERA = /map=([\d.]+)\/(-?[\d.]+)\/(-?[\d.]+)/;
 
 interface MapCanvasProps {
   /** Style to render; changes are applied as a diff. */
@@ -14,7 +16,7 @@ interface MapCanvasProps {
 }
 
 function cameraFromHash(): { zoom: number; center: [number, number] } | undefined {
-  const m = /map=([\d.]+)\/(-?[\d.]+)\/(-?[\d.]+)/.exec(window.location.hash);
+  const m = HASH_CAMERA.exec(window.location.hash);
   return m ? { center: [Number(m[3]), Number(m[2])], zoom: Number(m[1]) } : undefined;
 }
 
@@ -30,20 +32,21 @@ export function MapCanvas({ style, filter, onReady }: MapCanvasProps) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre | null>(null);
   const applied = useRef(style);
+  const notifyReady = useEffectEvent((m: MapLibre) => onReady?.(m));
 
   useEffect(() => {
     if (!container.current) return;
     const m = new MapLibre({
       attributionControl: { compact: true },
       container: container.current,
-      style,
+      style: applied.current,
       transformRequest: mltAcceptTransformRequest(() => map.current ?? undefined),
       ...cameraFromHash(),
     });
     m.on('moveend', () => writeHash(m));
     m.addControl(new NavigationControl({ visualizePitch: true }), 'bottom-right');
     map.current = m;
-    onReady?.(m);
+    notifyReady(m);
     return () => {
       m.remove();
       map.current = null;

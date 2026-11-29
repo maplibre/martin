@@ -57,7 +57,7 @@ impl PatchType {
     fn diff(self, old: &[u8], new: &[u8]) -> MbtResult<Vec<u8>> {
         match self {
             Self::BinDiffGz | Self::BinDiffRaw => {
-                let data = BsdiffRawDiffer::diff(old, new).expect("BinDiff failure");
+                let data = BsdiffRawDiffer::diff(old, new)?;
                 Ok(encode_brotli(&data)?)
             }
             Self::ZstdGz | Self::ZstdRaw => Ok(zstd_prefix_diff(old, new)?),

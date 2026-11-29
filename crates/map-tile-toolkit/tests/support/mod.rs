@@ -493,9 +493,9 @@ pub const DIAGONAL_EXTENT: i32 = 4096;
 /// `tiles = 16384` a z14 world-spanning edge. Slightly off 45° and off the tile corners, so it
 /// crosses tile edges at varied positions and passes near (but not through) the corners.
 #[must_use]
-pub fn long_diagonal(tiles: i32) -> Vec<Coord<i32>> {
+pub fn long_diagonal(tiles: i32) -> [Coord<i32>; 2] {
     let span = tiles * DIAGONAL_EXTENT;
-    vec![
+    [
         Coord { x: 100, y: 300 },
         Coord {
             x: span - 200,
@@ -508,9 +508,7 @@ pub fn long_diagonal(tiles: i32) -> Vec<Coord<i32>> {
 /// its other two edges run along a tile row and column, and the half below the diagonal is filled.
 #[must_use]
 pub fn diagonal_triangle(tiles: i32) -> FixturePolygon {
-    let [a, c] = long_diagonal(tiles)[..] else {
-        unreachable!("a long diagonal has two vertices")
-    };
+    let [a, c] = long_diagonal(tiles);
     FixturePolygon {
         exterior: vec![a, Coord { x: c.x, y: a.y }, c],
         holes: Vec::new(),

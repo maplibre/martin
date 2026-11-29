@@ -40,9 +40,13 @@ impl TilePixels {
             data
         } else {
             let mut buf = vec![0; tile_px * tile_px * bands];
-            for (row, src) in data.chunks_exact(width * bands).enumerate() {
-                let start = row * tile_px * bands;
-                buf[start..start + src.len()].copy_from_slice(src);
+            for (dst, src) in buf
+                .chunks_exact_mut(tile_px * bands)
+                .zip(data.chunks_exact(width * bands))
+            {
+                if let Some(dst) = dst.get_mut(..src.len()) {
+                    dst.copy_from_slice(src);
+                }
             }
             buf
         };

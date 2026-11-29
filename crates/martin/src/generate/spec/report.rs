@@ -2,8 +2,8 @@
 
 use std::fmt::{self, Display, Write as _};
 use std::io::IsTerminal as _;
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 use indicatif::{ProgressBar, ProgressDrawTarget, ProgressStyle};
@@ -213,7 +213,7 @@ impl Reporter {
         if look.notable {
             self.notable
                 .lock()
-                .expect("no panic while holding the lock")
+                .unwrap_or_else(PoisonError::into_inner)
                 .push(line.clone());
         }
         self.note(&line);
@@ -242,7 +242,7 @@ impl Reporter {
     /// The summary of a phase, and every notable line of it again.
     pub fn summary(&self, elapsed: Duration, text: impl Display) {
         self.bar.finish_and_clear();
-        let notable = std::mem::take(&mut *self.notable.lock().expect("no panic while holding the lock"));
+        let notable = std::mem::take(&mut *self.notable.lock().unwrap_or_else(PoisonError::into_inner));
         let mut out = format!(
             "{}\n{} [{:>8.3}s] {text}",
             "-".repeat(STATUS),
@@ -270,11 +270,14 @@ impl Reporter {
             for group in diff.grouped_ops(3) {
                 let start = group.first().map_or(0, |op| op.old_range().start);
                 if start > 0 {
-                    let within = old_lines[..start.min(old_lines.len())]
+                    let within = old_lines
                         .iter()
+                        .take(start)
                         .rposition(|line| line.starts_with("- "))
                         .filter(|&i| i >= shown)
-                        .map_or("", |i| old_lines[i]);
+                        .and_then(|i| old_lines.get(i))
+                        .copied()
+                        .unwrap_or("");
                     writeln!(f, "{}", self.paint(Tone::Cyan, &format!("@@ {within}")))?;
                 }
                 shown = group.last().map_or(shown, |op| op.old_range().end);
