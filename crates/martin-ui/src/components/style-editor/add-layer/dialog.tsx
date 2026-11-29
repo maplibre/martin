@@ -29,6 +29,8 @@ import {
   validateNewLayer,
 } from './model';
 
+const STARTS_WITH_VOWEL = /^[aeiou]/;
+
 const TYPE_ICONS: Record<LayerType, LucideIcon> = {
   background: PaintBucket,
   circle: Circle,
@@ -239,7 +241,7 @@ export function AddLayerDialog({
 
   const summary = !type
     ? 'No layer type draws this source'
-    : `Adds ${/^[aeiou]/.test(type) ? 'an' : 'a'} ${type} layer${sourceLayer ? ` drawing ${sourceLayer} from ${sourceId}` : sourceId ? ` drawing ${sourceId}` : ''}`;
+    : `Adds ${STARTS_WITH_VOWEL.test(type) ? 'an' : 'a'} ${type} layer${sourceLayer ? ` drawing ${sourceLayer} from ${sourceId}` : sourceId ? ` drawing ${sourceId}` : ''}`;
 
   return createPortal(
     // biome-ignore lint/a11y/noStaticElementInteractions: the backdrop only closes on a click outside the dialog
@@ -421,7 +423,7 @@ export function AddLayerDialog({
           <p className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground" title={summary}>
             {type ? (
               <>
-                Adds {/^[aeiou]/.test(type) ? 'an' : 'a'} {type} layer
+                Adds {STARTS_WITH_VOWEL.test(type) ? 'an' : 'a'} {type} layer
                 {sourceLayer ? (
                   <>
                     {' drawing '}

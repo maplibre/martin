@@ -15,6 +15,8 @@ import { buildMartinUrl } from '@/lib/api';
 import { decodeVectorTile, drawVectorTile } from '@/lib/tile-preview';
 import type { Catalog } from '@/lib/types.gen';
 
+const WHITESPACE = /\s/;
+
 const THUMB_PX = 128;
 
 const THUMB_PALETTES = {
@@ -317,7 +319,7 @@ function TileCard({
   // Sources that share a title and description with an earlier card add nothing but noise
   const isRepeat = repeatOf !== undefined;
   const title =
-    !isRepeat && source.name && source.name !== name && /\s/.test(source.name.trim())
+    !isRepeat && source.name && source.name !== name && WHITESPACE.test(source.name.trim())
       ? source.name
       : undefined;
   const description =
@@ -325,7 +327,7 @@ function TileCard({
     source.description &&
     source.description !== title &&
     source.description !== name &&
-    /\s/.test(source.description.trim())
+    WHITESPACE.test(source.description.trim())
       ? source.description
       : undefined;
   return (

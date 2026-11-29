@@ -35,7 +35,8 @@
         "useReactCompiler": "error"
       },
       "performance": {
-        "noJsxPropsBind": "off"
+        "noJsxPropsBind": "off",
+        "useTopLevelRegex": "error"
       },
       "preset": "recommended",
       "suspicious": {
@@ -51,6 +52,12 @@
     }
   },
   "markdown": { "formatter": { "enabled": false } },
+  "overrides": [
+    {
+      "includes": ["**/__tests__/**", "**/e2e/**", "**/*.test.ts", "**/*.test.tsx"],
+      "linter": { "rules": { "performance": { "useTopLevelRegex": "off" } } }
+    }
+  ],
   "vcs": { "clientKind": "git", "enabled": true, "useIgnoreFile": true },
   "yaml": { "formatter": { "enabled": false } }
 }
