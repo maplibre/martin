@@ -1,9 +1,8 @@
 //! Isoline generation: an elevation grid to styled contour line features.
 
 use contour::ContourBuilder;
-use geo::ChaikinSmoothing as _;
-use geo::MapCoords as _;
 use geo::algorithm::simplify::Simplify as _;
+use geo::{ChaikinSmoothing as _, MapCoords as _};
 use geo_types::{Coord, Line, LineString};
 
 use crate::tiles::contour::elevation::HeightGrid;
