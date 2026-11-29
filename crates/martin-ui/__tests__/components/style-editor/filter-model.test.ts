@@ -11,11 +11,11 @@ import {
 
 describe('parseFilter', () => {
   it('reads a missing filter as no conditions', () => {
-    expect(parseFilter(undefined)).toEqual({ conditions: [], mode: 'structured' });
+    expect(parseFilter(undefined)).toStrictEqual({ conditions: [], mode: 'structured' });
   });
 
   it('reads a modern equality as one condition', () => {
-    expect(parseFilter(['==', ['get', 'class'], 'motorway'])).toEqual({
+    expect(parseFilter(['==', ['get', 'class'], 'motorway'])).toStrictEqual({
       conditions: [{ attribute: 'class', operator: 'is', value: 'motorway' }],
       mode: 'structured',
     });
@@ -29,7 +29,7 @@ describe('parseFilter', () => {
         ['>=', ['get', 'rank'], 3],
         ['!', ['has', 'name']],
       ]),
-    ).toEqual({
+    ).toStrictEqual({
       conditions: [
         { attribute: 'class', operator: 'isNot', value: 'path' },
         { attribute: 'rank', operator: 'gte', value: 3 },
@@ -40,35 +40,37 @@ describe('parseFilter', () => {
   });
 
   it('reads a match with true first as is one of', () => {
-    expect(parseFilter(['match', ['get', 'class'], ['a', 'b'], true, false])).toEqual({
+    expect(parseFilter(['match', ['get', 'class'], ['a', 'b'], true, false])).toStrictEqual({
       conditions: [{ attribute: 'class', operator: 'oneOf', values: ['a', 'b'] }],
       mode: 'structured',
     });
   });
 
   it('reads a match with false first as is not one of', () => {
-    expect(parseFilter(['match', ['get', 'brunnel'], ['bridge', 'tunnel'], false, true])).toEqual({
+    expect(
+      parseFilter(['match', ['get', 'brunnel'], ['bridge', 'tunnel'], false, true]),
+    ).toStrictEqual({
       conditions: [{ attribute: 'brunnel', operator: 'notOneOf', values: ['bridge', 'tunnel'] }],
       mode: 'structured',
     });
   });
 
   it('reads a match on a single label as is one of that label', () => {
-    expect(parseFilter(['match', ['get', 'class'], 'a', true, false])).toEqual({
+    expect(parseFilter(['match', ['get', 'class'], 'a', true, false])).toStrictEqual({
       conditions: [{ attribute: 'class', operator: 'oneOf', values: ['a'] }],
       mode: 'structured',
     });
   });
 
   it('reads an in with a literal haystack as is one of', () => {
-    expect(parseFilter(['in', ['get', 'subclass'], ['literal', [true, 'x']]])).toEqual({
+    expect(parseFilter(['in', ['get', 'subclass'], ['literal', [true, 'x']]])).toStrictEqual({
       conditions: [{ attribute: 'subclass', operator: 'oneOf', values: [true, 'x'] }],
       mode: 'structured',
     });
   });
 
   it('reads the geometry type as the special attribute', () => {
-    expect(parseFilter(['==', ['geometry-type'], 'Polygon'])).toEqual({
+    expect(parseFilter(['==', ['geometry-type'], 'Polygon'])).toStrictEqual({
       conditions: [{ attribute: '$type', operator: 'is', value: 'Polygon' }],
       mode: 'structured',
     });
@@ -154,7 +156,7 @@ describe('parseFilter', () => {
   it('converts a legacy polygon and list filter', () => {
     expect(
       parseFilter(['all', ['==', '$type', 'Polygon'], ['in', 'class', 'residential', 'suburb']]),
-    ).toEqual({
+    ).toStrictEqual({
       conditions: [
         { attribute: '$type', operator: 'is', value: 'Polygon' },
         { attribute: 'class', operator: 'oneOf', values: ['residential', 'suburb'] },
@@ -165,7 +167,7 @@ describe('parseFilter', () => {
 
   it('keeps an any filter as an expression', () => {
     const filter = ['any', ['==', ['get', 'a'], 1], ['==', ['get', 'b'], 2]];
-    expect(parseFilter(filter)).toEqual({ expression: filter, mode: 'expression' });
+    expect(parseFilter(filter)).toStrictEqual({ expression: filter, mode: 'expression' });
   });
 
   it('keeps a filter with an unreadable condition as the whole expression', () => {
@@ -175,22 +177,22 @@ describe('parseFilter', () => {
       ['==', ['get', 'class'], 'motorway'],
       ['<', ['zoom'], 5],
     ];
-    expect(parseFilter(filter)).toEqual({ expression: filter, mode: 'expression' });
+    expect(parseFilter(filter)).toStrictEqual({ expression: filter, mode: 'expression' });
   });
 
   it('keeps an ordering on the geometry type as an expression', () => {
     const filter = ['<', ['geometry-type'], 'Polygon'];
-    expect(parseFilter(filter)).toEqual({ expression: filter, mode: 'expression' });
+    expect(parseFilter(filter)).toStrictEqual({ expression: filter, mode: 'expression' });
   });
 
   it('keeps a legacy filter on feature id as an expression', () => {
     const filter = ['==', '$id', 7];
-    expect(parseFilter(filter)).toEqual({ expression: filter, mode: 'expression' });
+    expect(parseFilter(filter)).toStrictEqual({ expression: filter, mode: 'expression' });
   });
 
   it('keeps a legacy in without values as an expression', () => {
     const filter = ['in', 'class'];
-    expect(parseFilter(filter)).toEqual({ expression: filter, mode: 'expression' });
+    expect(parseFilter(filter)).toStrictEqual({ expression: filter, mode: 'expression' });
   });
 });
 
@@ -204,8 +206,8 @@ describe('serializeFilter', () => {
       conditions: [{ attribute: 'id', operator: 'oneOf' as const, values: [2 ** 53] }],
       mode: 'structured' as const,
     };
-    expect(serializeFilter(model)).toEqual(['in', ['get', 'id'], ['literal', [2 ** 53]]]);
-    expect(validateFilter(serializeFilter(model))).toEqual([]);
+    expect(serializeFilter(model)).toStrictEqual(['in', ['get', 'id'], ['literal', [2 ** 53]]]);
+    expect(validateFilter(serializeFilter(model))).toStrictEqual([]);
   });
 
   it('serializes one condition without an all', () => {
@@ -214,7 +216,7 @@ describe('serializeFilter', () => {
         conditions: [{ attribute: 'class', operator: 'is', value: 'motorway' }],
         mode: 'structured',
       }),
-    ).toEqual(['==', ['get', 'class'], 'motorway']);
+    ).toStrictEqual(['==', ['get', 'class'], 'motorway']);
   });
 
   it('serializes every operator to modern syntax', () => {
@@ -353,7 +355,7 @@ describe('serializeFilter', () => {
         conditions: [{ attribute: 'a', operator: 'notOneOf', values: [true, 'x'] }],
         mode: 'structured',
       }),
-    ).toEqual(['!', ['in', ['get', 'a'], ['literal', [true, 'x']]]]);
+    ).toStrictEqual(['!', ['in', ['get', 'a'], ['literal', [true, 'x']]]]);
   });
 
   it('leaves out rows without an attribute or without values', () => {
@@ -366,12 +368,12 @@ describe('serializeFilter', () => {
         ],
         mode: 'structured',
       }),
-    ).toEqual(['has', 'b']);
+    ).toStrictEqual(['has', 'b']);
   });
 
   it('returns an expression filter unchanged', () => {
     const filter = ['any', ['has', 'a'], ['has', 'b']];
-    expect(serializeFilter({ expression: filter, mode: 'expression' })).toEqual(filter);
+    expect(serializeFilter({ expression: filter, mode: 'expression' })).toStrictEqual(filter);
   });
 });
 
@@ -379,12 +381,12 @@ describe('round trips', () => {
   it('turns a legacy filter into the equivalent modern one that parses back to the same conditions', () => {
     const legacy = ['all', ['==', '$type', 'Polygon'], ['in', 'class', 'residential', 'suburb']];
     const modern = serializeFilter(parseFilter(legacy));
-    expect(modern).toEqual([
+    expect(modern).toStrictEqual([
       'all',
       ['==', ['geometry-type'], 'Polygon'],
       ['match', ['get', 'class'], ['residential', 'suburb'], true, false],
     ]);
-    expect(parseFilter(modern)).toEqual(parseFilter(legacy));
+    expect(parseFilter(modern)).toStrictEqual(parseFilter(legacy));
   });
 
   it('reads the Liberty bridge filter as conditions and writes it back unchanged', () => {
@@ -393,14 +395,14 @@ describe('round trips', () => {
       ['match', ['get', 'brunnel'], ['bridge', 'tunnel'], false, true],
       ['==', ['get', 'class'], 'motorway'],
     ];
-    expect(parseFilter(filter)).toEqual({
+    expect(parseFilter(filter)).toStrictEqual({
       conditions: [
         { attribute: 'brunnel', operator: 'notOneOf', values: ['bridge', 'tunnel'] },
         { attribute: 'class', operator: 'is', value: 'motorway' },
       ],
       mode: 'structured',
     });
-    expect(serializeFilter(parseFilter(filter))).toEqual(filter);
+    expect(serializeFilter(parseFilter(filter))).toStrictEqual(filter);
   });
 
   it('writes a Liberty filter with a coalesce back unchanged', () => {
@@ -409,24 +411,24 @@ describe('round trips', () => {
       ['==', ['get', 'class'], 'path'],
       ['!=', ['coalesce', ['get', 'brunnel'], ''], 'tunnel'],
     ];
-    expect(serializeFilter(parseFilter(filter))).toEqual(filter);
+    expect(serializeFilter(parseFilter(filter))).toStrictEqual(filter);
     expect(parseFilter(filter).mode).toBe('expression');
   });
 });
 
 describe('validateFilter', () => {
   it('accepts a modern filter', () => {
-    expect(validateFilter(['==', ['get', 'class'], 'motorway'])).toEqual([]);
+    expect(validateFilter(['==', ['get', 'class'], 'motorway'])).toStrictEqual([]);
   });
 
   it('accepts a legacy filter after conversion', () => {
-    expect(validateFilter(['all', ['==', '$type', 'Polygon'], ['in', 'class', 'a', 'b']])).toEqual(
-      [],
-    );
+    expect(
+      validateFilter(['all', ['==', '$type', 'Polygon'], ['in', 'class', 'a', 'b']]),
+    ).toStrictEqual([]);
   });
 
   it('accepts a missing filter', () => {
-    expect(validateFilter(undefined)).toEqual([]);
+    expect(validateFilter(undefined)).toStrictEqual([]);
   });
 
   it('rejects a filter that is not boolean', () => {
@@ -499,15 +501,21 @@ describe('changeOperator', () => {
   const oneOf: FilterCondition = { attribute: 'a', operator: 'oneOf', values: ['x', 'y'] };
 
   it('keeps the first value when going from a list to a single value', () => {
-    expect(changeOperator(oneOf, 'is')).toEqual({ attribute: 'a', operator: 'is', value: 'x' });
+    expect(changeOperator(oneOf, 'is')).toStrictEqual({
+      attribute: 'a',
+      operator: 'is',
+      value: 'x',
+    });
   });
 
   it('starts an ordering at zero when the value is not a number', () => {
-    expect(changeOperator(oneOf, 'gt')).toEqual({ attribute: 'a', operator: 'gt', value: 0 });
+    expect(changeOperator(oneOf, 'gt')).toStrictEqual({ attribute: 'a', operator: 'gt', value: 0 });
   });
 
   it('keeps a single value as a one element list', () => {
-    expect(changeOperator({ attribute: 'a', operator: 'is', value: 'x' }, 'notOneOf')).toEqual({
+    expect(
+      changeOperator({ attribute: 'a', operator: 'is', value: 'x' }, 'notOneOf'),
+    ).toStrictEqual({
       attribute: 'a',
       operator: 'notOneOf',
       values: ['x'],
@@ -515,6 +523,6 @@ describe('changeOperator', () => {
   });
 
   it('drops values when the attribute only needs to exist', () => {
-    expect(changeOperator(oneOf, 'exists')).toEqual({ attribute: 'a', operator: 'exists' });
+    expect(changeOperator(oneOf, 'exists')).toStrictEqual({ attribute: 'a', operator: 'exists' });
   });
 });

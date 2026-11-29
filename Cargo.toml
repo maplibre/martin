@@ -23,6 +23,12 @@ rust-version = "1.98"
 homepage = "https://martin.maplibre.org/"
 
 [workspace.lints.rust]
+meta_variable_misuse = "warn"
+redundant_lifetimes = "warn"
+trivial_numeric_casts = "warn"
+unit_bindings = "warn"
+unused_lifetimes = "warn"
+unused_macro_rules = "warn"
 unused_qualifications = "warn"
 # Crate roots without any unsafe code raise this to `forbid`
 unsafe_code = "deny"
@@ -32,26 +38,34 @@ unsafe_code = "deny"
 absolute_paths = "warn"
 as_underscore = "warn"
 assertions_on_result_states = "warn"
+cfg_not_test = "warn"
 clone_on_ref_ptr = "warn"
 create_dir = "warn"
 dbg_macro = "warn"
 empty_drop = "warn"
+empty_enum_variants_with_brackets = "warn"
 empty_structs_with_brackets = "warn"
 error_impl_error = "warn"
 exit = "warn"
 fallible_impl_from = "warn"
 filetype_is_file = "warn"
+float_cmp_const = "warn"
+fn_to_numeric_cast_any = "warn"
 format_push_string = "warn"
 get_unwrap = "warn"
 if_then_some_else_none = "warn"
+infinite_loop = "warn"
 lossy_float_literal = "warn"
 map_err_ignore = "warn"
 mem_forget = "warn"
 mixed_read_write_in_expression = "warn"
 multiple_unsafe_ops_per_block = "warn"
 negative_feature_names = "warn"
+non_zero_suggestions = "warn"
 panic = "warn"
 panic_in_result_fn = "warn"
+pathbuf_init_then_push = "warn"
+precedence_bits = "warn"
 print_stderr = "warn"
 print_stdout = "warn"
 rc_buffer = "warn"
@@ -62,8 +76,12 @@ redundant_type_annotations = "warn"
 rest_pat_in_fully_bound_structs = "warn"
 return_and_then = "warn"
 same_name_method = "warn"
+self_named_module_files = "warn"
 str_to_string = "warn"
+string_add = "warn"
+string_lit_chars_any = "warn"
 string_slice = "warn"
+suspicious_xor_used_as_pow = "warn"
 todo = "warn"
 try_err = "warn"
 unchecked_time_subtraction = "warn"
@@ -72,12 +90,29 @@ unimplemented = "warn"
 unnecessary_safety_doc = "warn"
 unnecessary_self_imports = "warn"
 unreachable = "warn"
+unused_result_ok = "warn"
 unused_trait_names = "warn"
 unwrap_in_result = "warn"
 unwrap_used = "warn"
 use_self = "warn"
 verbose_file_reads = "warn"
 wildcard_enum_match_arm = "warn"
+
+# Nursery
+branches_sharing_code = "warn"
+collection_is_never_read = "warn"
+debug_assert_with_mut_call = "warn"
+equatable_if_let = "warn"
+imprecise_flops = "warn"
+iter_on_single_items = "warn"
+large_stack_frames = "warn"
+needless_collect = "warn"
+redundant_clone = "warn"
+significant_drop_in_scrutinee = "warn"
+trait_duplication_in_bounds = "warn"
+type_repetition_in_bounds = "warn"
+unused_peekable = "warn"
+useless_let_if_seq = "warn"
 
 # Pedantics without being too noisy
 pedantic = { level = "warn", priority = -1 }
@@ -115,10 +150,10 @@ bytesize = "2.7.0"
 bytestring = "1.5"
 cel = { version = "0.16", default-features = false }
 clap = { version = "4", features = ["derive", "env", "unstable-markdown", "wrap_help"] }
-cog-tiles = { path = "crates/cog-tiles", version = "0.3.1", default-features = false, features = ["fs", "png"] }
+cog-tiles = { path = "crates/cog-tiles", version = "0.3.2", default-features = false, features = ["fs", "png"] }
 compact_str = "0.10"
 contour = { version = "0.13.1", features = ["f32"] }
-cql2 = { package = "martin-vendored-cql2", version = "0.6.1", path = "crates/martin-vendored-cql2" }
+cql2 = { package = "martin-vendored-cql2", version = "0.6.2", path = "crates/martin-vendored-cql2" }
 criterion = { version = "0.8", features = ["async_futures", "async_tokio", "html_reports"] }
 crossterm = "0.29.0"
 csscolorparser = "0.9"
@@ -154,13 +189,13 @@ jxl-oxide = { version = "0.12.6", features = ["image"] }
 lambda-web = { version = "0.2.1", features = ["actix4"] }
 lasso = { version = "0.7.3", features = ["multi-threaded"] }
 log = "0.4"
-map-tile-toolkit = { path = "./crates/map-tile-toolkit", version = "0.4.1" }
-martin-config-macros = { path = "./crates/martin-config-macros", version = "0.1.5" }
-martin-core = { path = "./crates/martin-core", version = "0.18.0", default-features = false }
-martin-tile-utils = { path = "./crates/martin-tile-utils", version = "0.9.4" }
-martin-tilegen = { path = "./crates/martin-tilegen", version = "0.3.0", default-features = false }
-martin-ui = { path = "./crates/martin-ui", version = "=2.0.0-beta.8" }
-mbtiles = { path = "./crates/mbtiles", version = "0.24.0" }
+map-tile-toolkit = { path = "./crates/map-tile-toolkit", version = "0.4.2" }
+martin-config-macros = { path = "./crates/martin-config-macros", version = "0.1.6" }
+martin-core = { path = "./crates/martin-core", version = "0.19.0", default-features = false }
+martin-tile-utils = { path = "./crates/martin-tile-utils", version = "0.9.5" }
+martin-tilegen = { path = "./crates/martin-tilegen", version = "0.3.1", default-features = false }
+martin-ui = { path = "./crates/martin-ui", version = "=2.0.0-beta.9" }
+mbtiles = { path = "./crates/mbtiles", version = "0.24.1" }
 md5 = "0.8.0"
 memmap2 = "0.9.11"
 miette = { version = "7.6", features = ["fancy"] }

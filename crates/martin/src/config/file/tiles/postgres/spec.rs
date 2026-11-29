@@ -46,6 +46,7 @@ impl SourceSpec {
                     .hash(&mut hasher);
                 hash_tilejson(info.discovered.tilejson.as_ref(), &mut hasher);
 
+                #[expect(clippy::collection_is_never_read, reason = "read by the hash call below")]
                 let mut prop_mapping: Vec<_> = info.discovered.prop_mapping.iter().collect();
                 prop_mapping.sort();
                 prop_mapping.hash(&mut hasher);

@@ -40,7 +40,7 @@ describe('FontStackPicker', () => {
     const dialog = screen.getByRole('dialog', { name: 'Choose font' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Italic' }));
 
-    expect(onChange.mock.calls).toEqual([[['Noto Sans Regular', 'Noto Sans Italic']]]);
+    expect(onChange.mock.calls).toStrictEqual([[['Noto Sans Regular', 'Noto Sans Italic']]]);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -68,7 +68,7 @@ describe('FontStackPicker', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Replace Roboto Medium' }));
     fireEvent.click(screen.getByRole('button', { name: 'Bold' }));
 
-    expect(onChange.mock.calls).toEqual([[['Noto Sans Regular', 'Noto Sans Bold']]]);
+    expect(onChange.mock.calls).toStrictEqual([[['Noto Sans Regular', 'Noto Sans Bold']]]);
   });
 
   it('offers a custom name when nothing matches and a glyph server cannot list fonts', () => {
@@ -80,7 +80,7 @@ describe('FontStackPicker', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /Use custom name/ }));
 
-    expect(onChange.mock.calls).toEqual([[['Noto Sans Regular', 'Comic Neue']]]);
+    expect(onChange.mock.calls).toStrictEqual([[['Noto Sans Regular', 'Comic Neue']]]);
   });
 
   it('shows the muted note that this glyph server cannot list its fonts', () => {
@@ -98,7 +98,7 @@ describe('FontStackPicker', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove Noto Sans Regular' }));
 
-    expect(onChange.mock.calls).toEqual([[['Roboto Medium']]]);
+    expect(onChange.mock.calls).toStrictEqual([[['Roboto Medium']]]);
   });
 
   it('keeps the last font because a stack cannot be empty', () => {
@@ -115,7 +115,7 @@ describe('FontStackPicker', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Move Roboto Medium earlier' }));
 
-    expect(onChange.mock.calls).toEqual([
+    expect(onChange.mock.calls).toStrictEqual([
       [['Roboto Medium', 'Noto Sans Regular', 'Noto Sans Bold']],
     ]);
   });
@@ -125,7 +125,7 @@ describe('FontStackPicker', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Move Noto Sans Regular later' }));
 
-    expect(onChange.mock.calls).toEqual([[['Roboto Medium', 'Noto Sans Regular']]]);
+    expect(onChange.mock.calls).toStrictEqual([[['Roboto Medium', 'Noto Sans Regular']]]);
   });
 
   it('marks only the first font as primary', () => {

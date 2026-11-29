@@ -177,7 +177,7 @@ struct StyleListener {
 impl StyleListener {
     /// Records `event` if it is a style-load outcome and a load is pending.
     fn observe(&self, generation: u64, event: &RuntimeEventKind) {
-        let outcome = if let RuntimeEventKind::Map(MapEvent::StyleLoaded) = event {
+        let outcome = if matches!(event, RuntimeEventKind::Map(MapEvent::StyleLoaded)) {
             StyleOutcome::Loaded
         } else if let RuntimeEventKind::Map(MapEvent::LoadingFailed(error)) = event {
             StyleOutcome::Failed(error.message().to_owned())

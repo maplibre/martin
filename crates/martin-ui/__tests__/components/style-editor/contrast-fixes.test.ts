@@ -74,7 +74,9 @@ describe('contrastFixes', () => {
     };
     const [issue] = labelIssues(style);
 
-    expect(contrastFixes(style, issue).find((f) => f.label.endsWith('halo'))?.changes).toEqual([
+    expect(
+      contrastFixes(style, issue).find((f) => f.label.endsWith('halo'))?.changes,
+    ).toStrictEqual([
       { name: 'text-halo-color', value: '#000000' },
       { name: 'text-halo-width', value: 1.5 },
     ]);

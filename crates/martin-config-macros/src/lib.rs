@@ -5,7 +5,7 @@
 use proc_macro::TokenStream;
 use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
-use syn::{Data, DeriveInput, Fields, GenericParam, Generics, Type, parse_macro_input};
+use syn::{Data, DeriveInput, Fields, GenericParam, Generics, Type, TypeParamBound, parse_macro_input};
 
 /// Derives an empty `ConfigurationLivecycleHooks` impl, so the type opts into the trait's default hooks
 #[proc_macro_derive(ConfigurationLivecycleHooks)]
@@ -183,7 +183,12 @@ fn is_option(ty: &Type) -> bool {
 fn add_trait_bounds(mut generics: Generics) -> Generics {
     for param in &mut generics.params {
         if let GenericParam::Type(type_param) = param {
-            type_param.bounds.push(syn::parse_quote!(CollectUnrecognizedKeys));
+            let has_bound = type_param.bounds.iter().any(|bound| {
+                matches!(bound, TypeParamBound::Trait(trait_bound) if trait_bound.path.is_ident("CollectUnrecognizedKeys"))
+            });
+            if !has_bound {
+                type_param.bounds.push(syn::parse_quote!(CollectUnrecognizedKeys));
+            }
         }
     }
     generics

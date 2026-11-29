@@ -60,7 +60,7 @@ describe('PropertyRow', () => {
       '"#ff0000"',
     );
     expect(screen.getByRole('button', { name: 'Mode of line-color: Expression' })).toBeTruthy();
-    expect(saved).toEqual(['#ff0000']);
+    expect(saved).toStrictEqual(['#ff0000']);
   });
 
   it('opens the category editor without saving while no attribute values are known', () => {
@@ -81,6 +81,6 @@ describe('PropertyRow', () => {
 
     expect(screen.getByRole('button', { name: 'Mode of line-color: By category' })).toBeTruthy();
     expect(screen.queryByLabelText('line-color expression')).toBeNull();
-    expect(saved).toEqual([]);
+    expect(saved).toStrictEqual([]);
   });
 });
