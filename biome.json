@@ -25,16 +25,59 @@
     "enabled": true,
     "includes": ["**"],
     "rules": {
+      "complexity": {
+        "noForEach": "error",
+        "noUselessCatchBinding": "error",
+        "noUselessUndefined": "error"
+      },
       "correctness": {
-        "useExhaustiveDependencies": "off"
+        "useExhaustiveDependencies": "error"
+      },
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error",
+        "noNegatedArrayPredicate": "error",
+        "noNestedTemplateLiterals": "error",
+        "noPromiseExecutorReturn": "error",
+        "noZeroFractions": "error",
+        "useEarlyContinue": "error",
+        "useReactCompiler": "error"
       },
       "performance": {
-        "noJsxPropsBind": "off"
+        "noJsxPropsBind": "off",
+        "useTopLevelRegex": "error"
       },
-      "preset": "recommended"
+      "preset": "recommended",
+      "style": {
+        "noNegationElse": "error",
+        "useAtIndex": "error",
+        "useCollapsedIf": "error",
+        "useConsistentTestIt": "error",
+        "useConsistentTypeDefinitions": "error",
+        "useExplicitLengthCheck": "error",
+        "useNumberNamespace": "error",
+        "useSelfClosingElements": "error",
+        "useSingleVarDeclarator": "error"
+      },
+      "suspicious": {
+        "noConditionalExpect": "error",
+        "noEmptyBlockStatements": "error",
+        "noEvolvingTypes": "error",
+        "noLoopFunc": "error",
+        "noShadow": "error",
+        "useArraySortCompare": "error",
+        "useAwait": "error",
+        "useExpect": "error"
+      }
     }
   },
   "markdown": { "formatter": { "enabled": false } },
+  "overrides": [
+    {
+      "includes": ["**/__tests__/**", "**/e2e/**", "**/*.test.ts", "**/*.test.tsx"],
+      "linter": { "rules": { "performance": { "useTopLevelRegex": "off" } } }
+    }
+  ],
   "vcs": { "clientKind": "git", "enabled": true, "useIgnoreFile": true },
   "yaml": { "formatter": { "enabled": false } }
 }

@@ -7,8 +7,8 @@ use serde::{Deserialize, Serialize};
 use url::Url;
 
 use crate::config::file::{
-    CachePolicy, CollectUnrecognizedKeys, ConfigurationLivecycleHooks, SourceBuildResult, TileSourceConfiguration,
-    UnrecognizedValues,
+    CachePolicy, CollectUnrecognizedKeys, ConfigurationLivecycleHooks, SourceBuildError, SourceBuildResult,
+    TileSourceConfiguration, UnrecognizedValues,
 };
 #[cfg(feature = "_tiles")]
 use crate::config::file::{MltProcessConfig, MvtProcessConfig};
@@ -63,10 +63,10 @@ impl TileSourceConfiguration for MbtConfig {
 
     #[expect(
         clippy::unused_async_trait_impl,
-        reason = "unreachable stub; async keeps it simple to write and read"
+        reason = "the trait method is async, this one returns an error right away"
     )]
-    async fn new_sources_url(&self, _id: String, _url: Url, _cache: CachePolicy) -> SourceBuildResult<BackendSource> {
-        unreachable!()
+    async fn new_sources_url(&self, _id: String, url: Url, _cache: CachePolicy) -> SourceBuildResult<BackendSource> {
+        Err(SourceBuildError::UnsupportedUrl { url: url.to_string() })
     }
 }
 

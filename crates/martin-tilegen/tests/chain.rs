@@ -1,4 +1,4 @@
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use geo_types::Coord;
 use martin_tile_utils::Encoding;
@@ -490,7 +490,7 @@ fn chained_sources_render_into_one_tileset() {
 
         fn finish(self, metadata: &tilejson::TileJSON) -> TileGenResult<()> {
             let layers = metadata.vector_layers.iter().flatten();
-            *self.0.lock().unwrap() = layers.map(|layer| layer.id.clone()).collect();
+            *self.0.lock().unwrap_or_else(PoisonError::into_inner) = layers.map(|layer| layer.id.clone()).collect();
             Ok(())
         }
     }
@@ -592,7 +592,7 @@ fn chained_sources_write_layers_of_one_name_into_one_layer() {
 
         fn finish(self, metadata: &tilejson::TileJSON) -> TileGenResult<()> {
             let layers = metadata.vector_layers.iter().flatten();
-            *self.0.lock().unwrap() = layers
+            *self.0.lock().unwrap_or_else(PoisonError::into_inner) = layers
                 .map(|layer| {
                     format!(
                         "{} {:?} z{:?}-{:?}",

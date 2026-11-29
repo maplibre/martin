@@ -69,6 +69,13 @@ pub enum SourceBuildError {
     #[error("Source path is not a file: {0}")]
     InvalidFilePath(PathBuf),
 
+    /// The source kind only reads local files.
+    #[error("Source kind does not support remote URL {url}")]
+    UnsupportedUrl {
+        /// The URL that was given.
+        url: String,
+    },
+
     #[cfg(feature = "unstable-duckdb")]
     #[error(transparent)]
     DuckDb(#[from] DuckDbSourceError),

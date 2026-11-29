@@ -310,7 +310,12 @@ export function NumberInput({
           }
           const n = Number.parseFloat(e.target.value);
           if (Number.isFinite(n)) {
-            onChange(Math.min(max ?? Number.POSITIVE_INFINITY, Math.max(min ?? -Infinity, n)));
+            onChange(
+              Math.min(
+                max ?? Number.POSITIVE_INFINITY,
+                Math.max(min ?? Number.NEGATIVE_INFINITY, n),
+              ),
+            );
           }
         }}
         placeholder={placeholder === undefined ? undefined : String(placeholder)}

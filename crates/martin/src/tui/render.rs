@@ -149,8 +149,11 @@ fn log_pane(view: &Snapshot, area: Rect, log_view: LogView) -> Paragraph<'_> {
     let scroll = log_view.scroll.min(view.log.len().saturating_sub(shown));
     let end = view.log.len() - scroll;
     let start = end.saturating_sub(shown);
-    let lines: Vec<Line<'_>> = view.log[start..end]
-        .iter()
+    let lines: Vec<Line<'_>> = view
+        .log
+        .get(start..end)
+        .into_iter()
+        .flatten()
         .map(|line| log_line(line, view.log_format))
         .collect();
     let mut block = Block::bordered().title(<&str>::from(log_view.size));

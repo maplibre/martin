@@ -49,7 +49,9 @@ export function PalettePanel(props: PalettePanelProps) {
 
   const tokens = paletteTokens(style);
   const duplicates = nearDuplicates(tokens);
-  const roles = [...new Set(tokens.flatMap((t) => [...t.roles]))].sort();
+  const roles = [...new Set(tokens.flatMap((t) => [...t.roles]))].sort((a, b) =>
+    a.localeCompare(b),
+  );
   const filtered = role ? tokens.filter((t) => t.roles.has(role)) : tokens;
   const shown = sort === 'hue' ? [...filtered].sort(byHue) : filtered;
   const places = tokens.reduce((n, t) => n + t.sites.length, 0);

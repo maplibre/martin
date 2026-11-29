@@ -1,5 +1,8 @@
 import { Fragment, type ReactNode } from 'react';
 
+const MD_LINK = /^(?:\.\/)?([\w-]+)\.md(?=#|$)/;
+const BLANK_LINE = /\n\s*\n/;
+
 const SPEC_SITE = 'https://maplibre.org/maplibre-style-spec/';
 
 type Inline =
@@ -17,7 +20,7 @@ const LIST_ITEM = /^\s*[-*]\s+/;
 
 function resolveUrl(href: string): string | undefined {
   try {
-    const url = new URL(href.replace(/^(?:\.\/)?([\w-]+)\.md(?=#|$)/, '$1/'), SPEC_SITE);
+    const url = new URL(href.replace(MD_LINK, '$1/'), SPEC_SITE);
     return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : undefined;
   } catch {
     return undefined;
@@ -44,7 +47,7 @@ function parseInline(source: string): Inline[] {
 
 function parseBlocks(markdown: string): Block[] {
   const blocks: Block[] = [];
-  for (const chunk of markdown.trim().split(/\n\s*\n/)) {
+  for (const chunk of markdown.trim().split(BLANK_LINE)) {
     const lines = chunk.split('\n').filter((l) => l.trim() !== '');
     if (lines.length > 0 && lines.every((l) => LIST_ITEM.test(l))) {
       const items = lines.map((l) => parseInline(l.replace(LIST_ITEM, '').trim()));

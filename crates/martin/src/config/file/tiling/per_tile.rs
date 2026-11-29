@@ -109,12 +109,12 @@ impl<'de, T: Op + Deserialize<'de>> Deserialize<'de> for ByZoomRange<T> {
             })
             .collect();
         ranges.sort_unstable();
-        if let Some(pair) = ranges.windows(2).find(|pair| pair[1].0 <= pair[0].1) {
+        if let Some([first, second]) = ranges.array_windows().find(|[first, second]| second.0 <= first.1) {
             return Err(de::Error::custom(TilingConfigError::OverlappingZooms {
-                first_min: pair[0].0,
-                first_max: pair[0].1,
-                second_min: pair[1].0,
-                second_max: pair[1].1,
+                first_min: first.0,
+                first_max: first.1,
+                second_min: second.0,
+                second_max: second.1,
             }));
         }
         Ok(Self(entries))

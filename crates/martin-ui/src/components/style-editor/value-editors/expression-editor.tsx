@@ -52,6 +52,7 @@ export function ExpressionEditor({ name, spec, value, onChange }: ExpressionEdit
     setText(canonical);
   }
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: resize the textarea whenever the text changes
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;

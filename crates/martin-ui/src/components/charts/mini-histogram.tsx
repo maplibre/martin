@@ -25,8 +25,8 @@ interface RebucketedHistogram {
 // Histogram buckets are cumulative (le = "less than or equal"), so we need differences
 function rebucket(buckets: HistogramBucket[]): RebucketedHistogram[] {
   // First, calculate bucket differences (actual requests in each bucket range)
-  const bucketDifferences = [];
-  const bucketRanges = [];
+  const bucketDifferences: number[] = [];
+  const bucketRanges: Pick<RebucketedHistogram, 'requestCount' | 'timeRange'>[] = [];
   let maxBucketDiff = 1; // minimum of 1 to avoid division by zero
   let prevCount = 0;
   for (let i = 0; i < buckets.length; i++) {

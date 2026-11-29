@@ -4,24 +4,24 @@ import { PbfReader } from 'pbf';
 export const BORDER = 3;
 
 /** One glyph of an SDF glyph PBF: its distance-field bitmap and metrics. */
-export type Glyph = {
+export interface Glyph {
   bitmap: Uint8Array;
   width: number;
   height: number;
   left: number;
   top: number;
   advance: number;
-};
+}
 
 /** Decodes a glyph PBF range into its glyphs keyed by code point. */
 export function parseGlyphs(data: ArrayBuffer) {
   const glyphs = new Map<number, Glyph>();
-  new PbfReader(data).readFields((tag, _, pbf) => {
-    if (tag === 1)
-      pbf.readMessage((tag, _, pbf) => {
-        if (tag === 3) {
+  new PbfReader(data).readFields((stackTag, _stackWire, stackPbf) => {
+    if (stackTag === 1)
+      stackPbf.readMessage((glyphTag, _glyphWire, glyphPbf) => {
+        if (glyphTag === 3) {
           const g: Record<string, unknown> = {};
-          pbf.readMessage((tag, _, pbf) => {
+          glyphPbf.readMessage((tag, _, pbf) => {
             if (tag === 1) g.id = pbf.readVarint();
             else if (tag === 2) g.bitmap = pbf.readBytes();
             else if (tag === 3) g.width = pbf.readVarint();

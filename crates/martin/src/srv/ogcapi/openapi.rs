@@ -92,21 +92,23 @@ fn prefers_html(req: &HttpRequest) -> bool {
 /// The OGC API paths of Martin's `OpenAPI` definition that `req`'s server serves, relative to its landing page.
 fn definition(req: &HttpRequest, srv_config: &SrvConfig) -> Value {
     let mut definition: Value = serde_json::from_str(DEFINITION).expect("martin/openapi.json is JSON");
-    definition["servers"] = json!([{ "url": ogc_url(req, srv_config, "") }]);
-    if let Some(paths) = definition["paths"].as_object_mut() {
-        *paths = std::mem::take(paths)
-            .into_iter()
-            .filter(|(_, item)| {
-                item.get("x-martin-feature")
-                    .and_then(Value::as_str)
-                    .is_none_or(|feature| serves(req, feature))
-            })
-            .filter_map(|(path, item)| match path.strip_prefix("/ogc")? {
-                "" => Some(("/".to_owned(), item)),
-                ogc_path if ogc_path.starts_with('/') => Some((ogc_path.to_owned(), item)),
-                _ => None,
-            })
-            .collect();
+    if let Some(object) = definition.as_object_mut() {
+        object.insert("servers".to_owned(), json!([{ "url": ogc_url(req, srv_config, "") }]));
+        if let Some(paths) = object.get_mut("paths").and_then(Value::as_object_mut) {
+            *paths = std::mem::take(paths)
+                .into_iter()
+                .filter(|(_, item)| {
+                    item.get("x-martin-feature")
+                        .and_then(Value::as_str)
+                        .is_none_or(|feature| serves(req, feature))
+                })
+                .filter_map(|(path, item)| match path.strip_prefix("/ogc")? {
+                    "" => Some(("/".to_owned(), item)),
+                    ogc_path if ogc_path.starts_with('/') => Some((ogc_path.to_owned(), item)),
+                    _ => None,
+                })
+                .collect();
+        }
     }
     definition
 }

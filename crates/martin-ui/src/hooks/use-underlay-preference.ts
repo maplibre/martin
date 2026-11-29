@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 
 const STORAGE_KEY = 'martin-ui:inspector-underlay';
 const URL_PARAM = 'underlay';
@@ -58,8 +58,11 @@ export function useUnderlayPreference<T extends string>(
   defaultId?: T,
 ): [T | undefined, (value: T | undefined) => void] {
   const [value, setValueState] = useState<T | undefined>(() => readInitial(validIds, defaultId));
-  const defaultIdRef = useRef(defaultId);
-  defaultIdRef.current = defaultId;
+  const persist = useEffectEvent((current: T | undefined) => {
+    const persisted = current ?? (defaultId ? NONE : undefined);
+    safeSetStorage(persisted);
+    writeUrl(persisted);
+  });
 
   // Sync to storage + URL when value changes. Keeping side effects out of the
   // setState updater is required: StrictMode invokes updaters twice in dev to
@@ -70,9 +73,7 @@ export function useUnderlayPreference<T extends string>(
       isFirstRun.current = false;
       return;
     }
-    const persisted = value ?? (defaultIdRef.current ? NONE : undefined);
-    safeSetStorage(persisted);
-    writeUrl(persisted);
+    persist(value);
   }, [value]);
 
   const setValue = useCallback(

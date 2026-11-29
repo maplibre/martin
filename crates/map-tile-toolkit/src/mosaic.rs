@@ -239,10 +239,10 @@ impl<V: Vertex> Mosaic<V> {
         let mut new_edges: HashMap<EdgeKey, (V, V)> = HashMap::new();
         for run in runs {
             let g = rebase(run.as_ref(), off_x, off_y)?;
-            for w in g.windows(2) {
-                let key = (w[0].position(), w[1].position());
+            for &[p, q] in g.array_windows() {
+                let key = (p.position(), q.position());
                 if key.0 != key.1 {
-                    new_edges.entry(key).or_insert((w[0], w[1]));
+                    new_edges.entry(key).or_insert((p, q));
                 }
             }
         }
@@ -472,9 +472,9 @@ fn stitch<V: Vertex>(runs: &[Vec<V>]) -> Vec<Vec<V>> {
     let mut seen: HashSet<(Coord<i32>, Coord<i32>)> = HashSet::new();
     let mut edges: Vec<(V, V)> = Vec::new();
     for run in runs {
-        for w in run.windows(2) {
-            if seen.insert((w[0].position(), w[1].position())) {
-                edges.push((w[0], w[1]));
+        for &[p, q] in run.array_windows() {
+            if seen.insert((p.position(), q.position())) {
+                edges.push((p, q));
             }
         }
     }

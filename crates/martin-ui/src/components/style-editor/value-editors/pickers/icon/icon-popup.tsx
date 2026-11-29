@@ -35,7 +35,7 @@ export function IconPopup({ sprite, current, onPick }: IconPopupProps) {
   const needle = query.trim().toLowerCase();
   const matches = sprite.icons.filter((i) => i.name.toLowerCase().includes(needle));
   const typed = query.trim();
-  const offerCustom = typed !== '' && !sprite.icons.some((i) => i.name === typed);
+  const offerCustom = typed !== '' && sprite.icons.every((i) => i.name !== typed);
   const total = matches.length + (offerCustom ? 1 : 0);
   const cursor = Math.min(active, Math.max(total - 1, 0));
   const currentIcon = sprite.icons.find((i) => i.name === current);
@@ -45,6 +45,7 @@ export function IconPopup({ sprite, current, onPick }: IconPopupProps) {
     searchRef.current?.focus();
   }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll the active tile into view when the cursor or the query changes
   useEffect(() => {
     activeRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [cursor, query]);
@@ -68,10 +69,8 @@ export function IconPopup({ sprite, current, onPick }: IconPopupProps) {
     }
   };
 
-  let lastSheet: string | undefined;
   const tiles = matches.map((icon, i) => {
-    const header = grouped && icon.sheetId !== lastSheet;
-    lastSheet = icon.sheetId;
+    const header = grouped && icon.sheetId !== matches[i - 1]?.sheetId;
     return (
       <div className="contents" key={icon.name}>
         {header ? (

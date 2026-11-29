@@ -1,6 +1,6 @@
 /* biome-ignore-all lint/suspicious/noExplicitAny: this is a legacy component and needs to be redone */
 import { MapLibreMap, NavigationControl } from 'maplibre-gl';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 import type { DateRange } from 'react-day-picker';
@@ -23,34 +23,29 @@ const MaplibreMap = () => {
   });
   const [visibleLayer, setVisibleLayer] = useState('trips');
 
-  const getQueryParams = () => {
-    // has to be in dd.mm.yyyy format
-    const dateFrom = rangeFilter.from.toLocaleDateString('de');
-    const dateTo = rangeFilter.to?.toLocaleDateString('de') || dateFrom;
+  // has to be in dd.mm.yyyy format
+  const dateFrom = rangeFilter.from.toLocaleDateString('de');
+  const dateTo = rangeFilter.to?.toLocaleDateString('de') || dateFrom;
+  const queryParams = encodeURI(`date_from=${dateFrom}&date_to=${dateTo}&hour=${hourFilter}`);
 
-    return encodeURI(`date_from=${dateFrom}&date_to=${dateTo}&hour=${hourFilter}`);
-  };
-
-  const mapOnLoad = () => {
-    const queryParams = getQueryParams();
-
+  const mapOnLoad = useEffectEvent(() => {
     mapRef.current.addSource('trips_source', {
       type: 'vector',
       url: `/tiles/get_trips?${queryParams}`,
     });
-    layers.forEach(({ maplibreLayer }) => {
+    for (const { maplibreLayer } of layers) {
       mapRef.current.addLayer(maplibreLayer, 'place_town');
-    });
-  };
+    }
+  });
 
   const toggleLayer = (layerId: string) => {
-    layers.forEach(({ id }) => {
+    for (const { id } of layers) {
       if (layerId === id) {
         mapRef.current.setLayoutProperty(id, 'visibility', 'visible');
       } else {
         mapRef.current.setLayoutProperty(id, 'visibility', 'none');
       }
-    });
+    }
     setVisibleLayer(layerId);
   };
 
@@ -69,7 +64,7 @@ const MaplibreMap = () => {
 
     navRef.current = new NavigationControl();
     mapRef.current.addControl(navRef.current, 'top-right');
-    mapRef.current.on('load', mapOnLoad);
+    mapRef.current.on('load', () => mapOnLoad());
 
     // Cleanup function
     return () => {
@@ -77,7 +72,7 @@ const MaplibreMap = () => {
         mapRef.current.remove();
       }
     };
-  }, [mapOnLoad]);
+  }, []);
 
   // Update map when state changes (equivalent to componentDidUpdate)
   useEffect(() => {
@@ -85,10 +80,10 @@ const MaplibreMap = () => {
 
     const newStyle = mapRef.current.getStyle();
     if (newStyle?.sources?.trips_source) {
-      newStyle.sources.trips_source.url = `/tiles/get_trips?${getQueryParams()}`;
+      newStyle.sources.trips_source.url = `/tiles/get_trips?${queryParams}`;
       mapRef.current.setStyle(newStyle);
     }
-  }, [getQueryParams]);
+  }, [queryParams]);
 
   return (
     <Container>

@@ -199,8 +199,8 @@ pub(crate) fn is_planar<V: Vertex>(
         let end = end as usize;
         let ring_verts = &verts[start..end];
         let edges = u32::try_from(ring_verts.len().saturating_sub(1)).unwrap_or(u32::MAX);
-        for (edge, w) in (0..).zip(ring_verts.windows(2)) {
-            let (a, b) = (w[0].position(), w[1].position());
+        for (edge, [a, b]) in (0..).zip(ring_verts.array_windows()) {
+            let (a, b) = (a.position(), b.position());
             if a != b && (outside(a) || outside(b)) {
                 let at = u32::try_from(start).unwrap_or(u32::MAX).saturating_add(edge);
                 let synthetic = synthetic.binary_search(&at).is_ok();

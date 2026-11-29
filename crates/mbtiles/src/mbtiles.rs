@@ -626,16 +626,20 @@ impl Mbtiles {
             MbtType::Flat | MbtType::Cache => false,
             MbtType::FlatWithHash | MbtType::Normalized { .. } => true,
         };
-        let mut hashes = Vec::with_capacity(if needs_hash { batch.len() } else { 0 });
+        let hashes: Vec<_> = if needs_hash {
+            batch
+                .iter()
+                .map(|(_, _, _, tile_data)| algorithm.hash(tile_data.as_ref()))
+                .collect()
+        } else {
+            Vec::new()
+        };
         for sql2 in sql2 {
             let sql2 = tx.prepare(to_sql_str(sql2)).await?;
-            for (i, (_, _, _, tile_data)) in batch.iter().enumerate() {
-                if hashes.len() == i {
-                    hashes.push(algorithm.hash(tile_data.as_ref()));
-                }
+            for ((_, _, _, tile_data), hash) in batch.iter().zip(&hashes) {
                 sql2.query()
                     .bind(tile_data.as_ref())
-                    .bind(&hashes[i])
+                    .bind(hash)
                     .execute(&mut *tx)
                     .await?;
             }
@@ -648,11 +652,8 @@ impl Mbtiles {
                 .bind(x)
                 .bind(invert_y_value(*z, *y))
                 .bind(tile_data.as_ref());
-            if needs_hash {
-                if hashes.len() == i {
-                    hashes.push(algorithm.hash(tile_data.as_ref()));
-                }
-                query = query.bind(&hashes[i]);
+            if let Some(hash) = hashes.get(i) {
+                query = query.bind(hash);
             }
             query.execute(&mut *tx).await?;
         }

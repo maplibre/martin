@@ -141,9 +141,7 @@ pub fn generate<S: FeatureSource, K: TileSink>(
     );
     progress.set_records(batches.records().1);
     progress.enter(Stage::Write);
-    let [merge_thread] = progress.track(Role::Merge, 1)[..] else {
-        unreachable!("one merge thread is tracked")
-    };
+    let merge_thread = progress.track_one(Role::Merge)?;
     let ((sink, tiles), encoders) = pipeline::run(
         config.threads,
         config.window.max(1),

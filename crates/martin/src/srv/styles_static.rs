@@ -84,19 +84,19 @@ impl FromStr for CameraRequest {
             });
         }
         let parts: Vec<&str> = s.split(',').collect();
-        match parts.len() {
-            3 => Ok(Self::Center {
-                lon: parts[0].parse().map_err(|_err| "lon")?,
-                lat: parts[1].parse().map_err(|_err| "lat")?,
-                zoom: parts[2].parse().map_err(|_err| "zoom")?,
+        match parts.as_slice() {
+            [lon, lat, zoom] => Ok(Self::Center {
+                lon: lon.parse().map_err(|_err| "lon")?,
+                lat: lat.parse().map_err(|_err| "lat")?,
+                zoom: zoom.parse().map_err(|_err| "zoom")?,
                 bearing: 0.0,
                 pitch: 0.0,
             }),
-            4 => Ok(Self::BoundingBox {
-                min_lon: parts[0].parse().map_err(|_err| "min_lon")?,
-                min_lat: parts[1].parse().map_err(|_err| "min_lat")?,
-                max_lon: parts[2].parse().map_err(|_err| "max_lon")?,
-                max_lat: parts[3].parse().map_err(|_err| "max_lat")?,
+            [min_lon, min_lat, max_lon, max_lat] => Ok(Self::BoundingBox {
+                min_lon: min_lon.parse().map_err(|_err| "min_lon")?,
+                min_lat: min_lat.parse().map_err(|_err| "min_lat")?,
+                max_lon: max_lon.parse().map_err(|_err| "max_lon")?,
+                max_lat: max_lat.parse().map_err(|_err| "max_lat")?,
             }),
             _ => Err("expected lon,lat,zoom[@bearing[,pitch]] or minLon,minLat,maxLon,maxLat"),
         }

@@ -774,27 +774,26 @@ LIMIT 1;"
         );
 
         if let Some(row) = query(AssertSqlSafe(sql)).fetch_optional(&mut *conn).await? {
-            let mut res: Vec<String> = Vec::with_capacity(3);
-            for idx in (0..3).rev() {
+            let mut cells = <[String; 3]>::default();
+            for (idx, cell) in (0..3).rev().zip(&mut cells) {
                 use sqlx::ValueRef as _;
                 let raw = row.try_get_raw(idx)?;
                 if raw.is_null() {
-                    res.push("NULL".to_owned());
+                    "NULL".clone_into(cell);
                 } else if let Ok(v) = row.try_get::<String, _>(idx) {
-                    res.push(format!(r#""{v}" (TEXT)"#));
+                    *cell = format!(r#""{v}" (TEXT)"#);
                 } else if let Ok(v) = row.try_get::<Vec<u8>, _>(idx) {
-                    res.push(format!(r#""{}" (BLOB)"#, from_utf8(&v).unwrap_or("<non-utf8-data>")));
+                    *cell = format!(r#""{}" (BLOB)"#, from_utf8(&v).unwrap_or("<non-utf8-data>"));
                 } else if let Ok(v) = row.try_get::<i32, _>(idx) {
-                    res.push(format!("{v}"));
+                    *cell = format!("{v}");
                 } else if let Ok(v) = row.try_get::<f64, _>(idx) {
-                    res.push(format!("{v} (REAL)"));
+                    *cell = format!("{v} (REAL)");
                 } else {
-                    res.push(format!("{:?}", raw.type_info()));
+                    *cell = format!("{:?}", raw.type_info());
                 }
             }
 
-            let [tile_row, tile_column, zoom_level]: [String; 3] =
-                res.try_into().expect("res should contain exactly 3 items");
+            let [tile_row, tile_column, zoom_level] = cells;
             return Err(InvalidTileIndex {
                 filepath: self.filepath().to_owned(),
                 zoom_level,

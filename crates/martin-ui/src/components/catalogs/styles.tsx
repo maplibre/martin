@@ -49,7 +49,9 @@ function StylePreviewMap({ styleName }: { styleName: string }) {
         ref={mapRef}
         reuseMaps
         style={{ aspectRatio: 16 / 9, width: '100%' }}
-        transformRequest={mltAcceptTransformRequest(() => mapRef.current?.getMap())}
+        transformRequest={(url, type) =>
+          mltAcceptTransformRequest(() => mapRef.current?.getMap())(url, type)
+        }
       >
         <FullscreenControl />
       </MapLibreMap>
@@ -106,8 +108,8 @@ export function StylesCatalog({
   onRetry,
   isRetrying = false,
   onEditStyle,
-  selectedStyleForGuide = undefined,
-  onStyleGuide = () => {},
+  selectedStyleForGuide,
+  onStyleGuide = () => undefined,
 }: StylesCatalogProps) {
   if (isLoading) {
     return (

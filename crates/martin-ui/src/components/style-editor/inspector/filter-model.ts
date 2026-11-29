@@ -253,9 +253,9 @@ export function parseFilter(filter: unknown): FilterModel {
   if (filter === undefined || filter === null) return { conditions: [], mode: 'structured' };
   const items = Array.isArray(filter) && filter[0] === 'all' ? filter.slice(1) : [filter];
   const conditions = items.map(parseCondition);
-  const complete = conditions.filter((c): c is FilterCondition => c !== undefined);
-  if (complete.length !== conditions.length) return { expression: filter, mode: 'expression' };
-  return { conditions: complete, mode: 'structured' };
+  const parsed = conditions.filter((c): c is FilterCondition => c !== undefined);
+  if (parsed.length !== conditions.length) return { expression: filter, mode: 'expression' };
+  return { conditions: parsed, mode: 'structured' };
 }
 
 function reads(attribute: string): unknown[] {

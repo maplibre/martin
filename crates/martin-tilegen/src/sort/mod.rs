@@ -165,7 +165,12 @@ fn merge_group(config: &SortConfig, group: Vec<Run>, progress: &Progress) -> Til
 /// A new temp file starting with run `index`, spread over the configured directories.
 fn temp_file(config: &SortConfig, index: u32) -> TileGenResult<Arc<SpillFile>> {
     let dirs = &config.temp_dirs;
-    let file = tempfile::tempfile_in(&dirs[index as usize % dirs.len()])?;
+    let dir = dirs
+        .get((index as usize).checked_rem(dirs.len()).unwrap_or_default())
+        .ok_or(TileGenError::InvalidSortConfig(
+            "at least one temp directory is required",
+        ))?;
+    let file = tempfile::tempfile_in(dir)?;
     Ok(Arc::new(SpillFile::new(file)))
 }
 

@@ -208,9 +208,9 @@ impl Dashboard {
                 .checked_sub(first)
                 .and_then(|index| usize::try_from(index).ok())
                 .map(|index| index + offset)
-                && index < rate_history.len()
+                && let Some(slot) = rate_history.get_mut(index)
             {
-                rate_history[index] = count;
+                *slot = count;
             }
         }
         let recent: u64 = rate_history.iter().rev().take(usize::from(RATE_AVERAGE_SECONDS)).sum();
