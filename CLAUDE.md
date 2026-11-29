@@ -53,3 +53,9 @@ Workspace crates (all live under `crates/`):
 - **Clippy pedantic** enabled workspace-wide. Avoid `unwrap`/`panic` in non-test code; prefer `expect` with a clear message or proper error handling. `unwrap`/`panic` may be acceptable in tests/examples when appropriate.
 - **End-to-end tests**: `e2e-tests/` runs the built `martin`/`mbtiles` binaries and snapshots what they answer. `just bless-e2e` to update.
 - **Frontend-only changes** `martin-ui/` use `npm run dev` to view changes
+
+## Pull requests
+
+- **Title**: Conventional Commits in plain language, e.g. `fix(web): new threads no longer spike CPU`.
+- **Body**: the problem in a sentence or two, then how you fixed it. End with the model and harness that did the work, e.g. `Claude Opus 5.5 in Claude Code`.
+- **Evidence**: UI changes need before/after images, motion or timing changes need a short video. Upload them to the PR on GitHub, never commit PR-only screenshots or assets.
