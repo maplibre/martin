@@ -73,8 +73,8 @@ fn gaussian_kernel(sigma: f32) -> Vec<f32> {
     let reach = (3.0 * sigma).ceil() as usize;
     (0..=2 * reach)
         .map(|i| {
-            let d = i as f32 - reach as f32;
-            (-(d * d) / (2.0 * sigma * sigma)).exp()
+            let z = (i as f32 - reach as f32) / sigma;
+            (-0.5 * z * z).exp()
         })
         .collect()
 }
@@ -471,6 +471,13 @@ mod tests {
         for i in [0, 1, 2, 4, 5, 6] {
             assert_relative_eq!(blurred.values()[i], 100.0, epsilon = 1e-3);
         }
+    }
+
+    #[test]
+    fn a_vanishing_blur_leaves_the_grid_unchanged() {
+        let grid = HeightGrid::from_values(vec![1.0, 5.0, 2.0, 8.0], 2, 2);
+
+        assert_eq!(grid.blurred(1e-30), grid);
     }
 
     #[test]

@@ -370,6 +370,64 @@ fn distance_to_segment((px, py): (f64, f64), (ax, ay): (f64, f64), (bx, by): (f6
 }
 
 #[test]
+fn neighbouring_tiles_cross_their_shared_edge_at_the_same_points() {
+    let dir = fixtures_dir();
+    let east_neighbourhood = Neighbourhood::from_row_major(std::array::from_fn(|i| {
+        let (gx, gy) = (
+            i32::try_from(i % 3).expect("grid index"),
+            i32::try_from(i / 3).expect("grid index"),
+        );
+        let (x, y) = (CENTRE_X + gx, CENTRE_Y + gy - 1);
+        std::fs::read(dir.join(format!("{ZOOM}_{x}_{y}.png")))
+            .ok()
+            .map(TileData::from)
+    }));
+    let centre = trace_contours(
+        &fixture_neighbourhood(),
+        ZOOM,
+        AncestorWindow::NATIVE,
+        &ContourOptions::default(),
+    )
+    .expect("the centre tile traces");
+    let east = trace_contours(
+        &east_neighbourhood,
+        ZOOM,
+        AncestorWindow::NATIVE,
+        &ContourOptions::default(),
+    )
+    .expect("the east tile traces");
+    let crossings = |lines: Vec<(i64, Vec<(f64, f64)>)>, edge: f64| {
+        let mut found: Vec<(i64, f64)> = lines
+            .iter()
+            .flat_map(|(elevation, points)| {
+                points.windows(2).filter_map(move |pair| {
+                    let ((ax, ay), (bx, by)) = (pair[0], pair[1]);
+                    let crosses = (ax - edge) * (bx - edge) <= 0.0 && (ax - bx).abs() > f64::EPSILON;
+                    let y = ay + (edge - ax) / (bx - ax) * (by - ay);
+                    (crosses && (0.0..=4096.0).contains(&y)).then_some((*elevation, y))
+                })
+            })
+            .collect();
+        found.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+        found.dedup_by(|a, b| a.0 == b.0 && (a.1 - b.1).abs() < 0.5);
+        found
+    };
+
+    let leaving = crossings(lines_by_elevation(&centre), 4096.0);
+    let arriving = crossings(lines_by_elevation(&east), 0.0);
+
+    assert!(!leaving.is_empty(), "no line crosses the shared edge");
+    assert_eq!(leaving.len(), arriving.len());
+    for ((left_ele, left_y), (right_ele, right_y)) in leaving.iter().zip(&arriving) {
+        assert_eq!(left_ele, right_ele);
+        assert!(
+            (left_y - right_y).abs() <= 1.0,
+            "the {left_ele} line leaves at y={left_y:.1} but arrives at y={right_y:.1}"
+        );
+    }
+}
+
+#[test]
 fn each_child_traced_from_its_parent_stays_within_a_parent_pixel_of_its_contours() {
     let unsimplified = ContourOptions {
         simplification_tolerance: 0.0,

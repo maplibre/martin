@@ -130,13 +130,14 @@ Martin smooths them in two stages, both on by default:
   The cost is fine relief: a summit or gully only a few pixels across flattens.
 - `smoothing_iterations` runs Chaikin corner cutting on each line after simplification.
   Every pass replaces each corner with two points a quarter of the way along its segments, so the line rounds off and its vertex count doubles.
-  The ends of a line stay put, so lines still meet across tile edges.
 
 ![the same contours at z14.5 on the Matterhorn, without smoothing on the left and with the defaults on the right](../images/postprocess/contour-smoothing.webp)
 
+Martin cuts every line where it crosses the tile edge and keeps those points through simplification and smoothing, so a line leaves one tile exactly where it enters the next.
+
 With both on, tiles are about a quarter larger and tracing takes a few milliseconds longer per tile.
 Set either to `0` to switch that stage off.
-Setting both to `0` reproduces the contours of Martin before these settings existed.
+Setting both to `0` traces unsmoothed lines, which still meet exactly at tile edges.
 
 A tile [traced from an ancestor](#variable-depth-sources) is upsampled from coarser data, so Martin widens the blur by the same factor to cover the same ground as on a native tile.
 The blur never reaches past the `fetch_margin`: it is capped at a third of it, since the kernel reaches three standard deviations.
