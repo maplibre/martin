@@ -21,7 +21,7 @@ use tilejson::Bounds;
 use tracing::info;
 
 use crate::TileGenError;
-use crate::plan::{ColumnDef, GeometryType, Plan, TableDef, ValueKind};
+use crate::plan::{ColumnDef, GeometryType, Plan, PlanError, TableDef, ValueKind};
 use crate::props::{KeyId, KeyInterner, Prop, SourceStr};
 use crate::source::{
     Crs, FeatureBatch, FeatureReader, FeatureSource, Geometry, SourceError, SourceFeature, SourceResult,
@@ -571,7 +571,7 @@ impl ShapefileSource {
                         .expect("the plan scans only columns of the file")
                 })
                 .collect();
-            let index = u16::try_from(index).expect("the plan has fewer than 2^16 tables");
+            let index = u16::try_from(index).ok().ok_or(PlanError::TooManyTables(index))?;
             match table.records {
                 Records::All => {
                     let mut start = 0;
@@ -698,9 +698,17 @@ impl FeatureReader for ShapefileReader<'_> {
             .partitions
             .get(partition as usize)
             .ok_or(SourceError::UnknownPartition(partition))?;
-        let scan = &self.source.scans[usize::from(*index)];
+        let scan = self
+            .source
+            .scans
+            .get(usize::from(*index))
+            .ok_or(SourceError::UnknownPartition(partition))?;
         let opened = &scan.file.0;
-        let files = match &mut self.files[usize::from(*index)] {
+        let slot = self
+            .files
+            .get_mut(usize::from(*index))
+            .ok_or(SourceError::UnknownPartition(partition))?;
+        let files = match slot {
             Some(files) => files,
             empty => empty.insert(OpenFiles {
                 shp: File::open(&opened.shp).map_err(read_error(&opened.shp))?,
@@ -708,10 +716,13 @@ impl FeatureReader for ShapefileReader<'_> {
                 raw_dbf: File::open(&opened.dbf).map_err(read_error(&opened.dbf))?,
             }),
         };
-        let ranges = &opened.records[records.clone()];
+        let ranges = opened
+            .records
+            .get(records.clone())
+            .ok_or(SourceError::UnknownPartition(partition))?;
         let first = ranges.iter().map(|r| r.start).min().unwrap_or(0);
         let last = ranges.iter().map(|r| r.end).max().unwrap_or(first);
-        let mut bytes = vec![0u8; usize::try_from(last - first).expect("a partition fits in memory")];
+        let mut bytes = vec![0u8; usize::try_from(last - first).map_err(|error| SourceError::Other(Box::new(error)))?];
         files
             .shp
             .seek(SeekFrom::Start(first))
@@ -890,15 +901,14 @@ fn geometry(shape: Shape) -> Option<Geometry> {
 
 /// The parts of a polyline, as one line if it has one part.
 fn lines_of<P: HasXY>(parts: &[Vec<P>]) -> Geometry {
-    let mut lines: Vec<LineString> = parts
+    let lines: Vec<LineString> = parts
         .iter()
         .filter(|part| !part.is_empty())
         .map(|part| line(part))
         .collect();
-    if lines.len() == 1 {
-        Geometry::Line(lines.pop().expect("one line"))
-    } else {
-        Geometry::Lines(lines)
+    match <[_; 1]>::try_from(lines) {
+        Ok([line]) => Geometry::Line(line),
+        Err(lines) => Geometry::Lines(lines),
     }
 }
 
@@ -937,16 +947,15 @@ fn polygons_of<P: HasXY>(rings: &[PolygonRing<P>]) -> Geometry {
             None => polygons.push(Polygon::new(hole, Vec::new())),
         }
     }
-    if polygons.len() == 1 {
-        Geometry::Polygon(polygons.pop().expect("one polygon"))
-    } else {
-        Geometry::Polygons(polygons)
+    match <[_; 1]>::try_from(polygons) {
+        Ok([polygon]) => Geometry::Polygon(polygon),
+        Err(polygons) => Geometry::Polygons(polygons),
     }
 }
 
 /// The area enclosed by the closed `ring`, whatever its orientation.
 fn ring_area(ring: &LineString) -> f64 {
-    let twice: f64 = ring.0.windows(2).map(|w| w[0].x * w[1].y - w[1].x * w[0].y).sum();
+    let twice: f64 = ring.0.array_windows().map(|[a, b]| a.x * b.y - b.x * a.y).sum();
     twice.abs() / 2.0
 }
 

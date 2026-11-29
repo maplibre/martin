@@ -279,7 +279,9 @@ impl TileInfo {
                 Some(Format::Jxl)
             }
             v if v.starts_with(b"\x00\x00\x00\x0C\x4A\x58\x4C\x20\x0D\x0A\x87\x0A") => Some(Format::Jxl),
-            v if v.starts_with(b"RIFF") && v.len() > 8 && v[8..].starts_with(b"WEBP") => Some(Format::Webp),
+            v if v.starts_with(b"RIFF") && v.get(8..).is_some_and(|rest| rest.starts_with(b"WEBP")) => {
+                Some(Format::Webp)
+            }
             _ => None,
         }
     }

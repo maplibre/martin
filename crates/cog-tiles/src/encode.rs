@@ -175,7 +175,14 @@ fn encode_jpeg(pixels: &TilePixels, channels: Channels, quality: u8, background:
                 .as_chunks::<4>()
                 .0
                 .iter()
-                .flat_map(|p| [0, 1, 2].map(|band| over(p[band], p[3], background[band])))
+                .flat_map(|&[r, g, b, alpha]| {
+                    let [under_r, under_g, under_b] = background;
+                    [
+                        over(r, alpha, under_r),
+                        over(g, alpha, under_g),
+                        over(b, alpha, under_b),
+                    ]
+                })
                 .collect();
             (painted.as_slice(), ExtendedColorType::Rgb8)
         }

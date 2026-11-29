@@ -31,6 +31,10 @@ pub enum ConfigFileError {
     #[error("Unable to write config file {1}: {0}")]
     ConfigWriteError(#[source] std::io::Error, PathBuf),
 
+    /// The configuration could not be rendered as YAML.
+    #[error("Unable to serialize config: {0}")]
+    ConfigSerializeError(#[source] serde_saphyr::ser::Error),
+
     #[error(
         "No tile sources found. Set sources by giving a database connection string on command line or a config file."
     )]
@@ -318,6 +322,7 @@ impl Diagnostic for ConfigFileError {
             Self::IoError(..) => "martin::config::io",
             Self::ConfigLoadError(..) => "martin::config::io::load",
             Self::ConfigWriteError(..) => "martin::config::io::write",
+            Self::ConfigSerializeError(..) => "martin::config::serialize",
             Self::YamlParseError { .. } => "martin::config::yaml",
             Self::NoSources => "martin::config::no_sources",
             Self::InvalidFilePath(_) => "martin::config::invalid_file_path",
@@ -389,6 +394,7 @@ impl Diagnostic for ConfigFileError {
             Self::IoError(..)
             | Self::ConfigLoadError(..)
             | Self::ConfigWriteError(..)
+            | Self::ConfigSerializeError(..)
             | Self::InvalidFilePath(_)
             | Self::InvalidSourceUrl(..)
             | Self::PathNotConvertibleToUrl(_)

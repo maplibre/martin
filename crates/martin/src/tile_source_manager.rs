@@ -125,7 +125,9 @@ impl TileSourceManager {
                 grids.push(grid.clone());
             }
         }
-        grids[1..].sort_by(|a, b| a.id().cmp(b.id()));
+        if let [_, rest @ ..] = grids.as_mut_slice() {
+            rest.sort_by(|a, b| a.id().cmp(b.id()));
+        }
         grids
     }
 

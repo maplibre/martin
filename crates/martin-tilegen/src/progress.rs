@@ -342,6 +342,11 @@ impl Progress {
             .collect()
     }
 
+    /// The tracker of the one thread of `role`.
+    pub(crate) fn track_one(&self, role: Role) -> TileGenResult<Tracker<'_>> {
+        self.track(role, 1).first().copied().ok_or(TileGenError::ProgressReused)
+    }
+
     /// Sets how many partitions the source has.
     pub(crate) fn set_partitions(&self, partitions: u32) {
         self.partitions.store(partitions, Ordering::Relaxed);

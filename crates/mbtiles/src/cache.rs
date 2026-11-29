@@ -290,8 +290,8 @@ async fn db_live_size(conn: &mut SqliteConnection) -> MbtResult<u64> {
     let page_count: i64 = query_scalar("PRAGMA page_count").fetch_one(&mut *conn).await?;
     let freelist: i64 = query_scalar("PRAGMA freelist_count").fetch_one(&mut *conn).await?;
     let page_size: i64 = query_scalar("PRAGMA page_size").fetch_one(&mut *conn).await?;
-    let live_pages = u64::try_from((page_count - freelist).max(0)).expect("value is non-negative");
-    let page_size = u64::try_from(page_size.max(0)).expect("value is non-negative");
+    let live_pages = (page_count - freelist).max(0).cast_unsigned();
+    let page_size = page_size.max(0).cast_unsigned();
     Ok(live_pages * page_size)
 }
 

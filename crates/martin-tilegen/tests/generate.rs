@@ -1097,7 +1097,7 @@ impl TileSink for Discard {
 }
 
 fn generate_into_discard(source: &impl FeatureSource, threads: usize) -> TileGenResult<Summary> {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir()?;
     let config = GenerateConfig {
         threads,
         sort: SortConfig {

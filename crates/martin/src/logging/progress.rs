@@ -1,5 +1,5 @@
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use indicatif::{ProgressBar, ProgressStyle};
@@ -88,7 +88,7 @@ impl MaybeInteractiveProgressBar {
                 let current = current_size.load(Ordering::Relaxed);
                 let total = *total_size;
 
-                let mut backoff = log_backoff.lock().expect("lock to not be poisoned");
+                let mut backoff = log_backoff.lock().unwrap_or_else(PoisonError::into_inner);
                 if backoff.should_log() {
                     // Percent as integer [0..=100]
                     let percent = (current.saturating_mul(100)) / total;

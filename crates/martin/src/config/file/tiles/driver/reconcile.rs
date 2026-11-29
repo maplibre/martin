@@ -60,12 +60,9 @@ impl<D: Discovery, S: Sink> ReloadDriver<D, S> {
         let discovered = self.discovery.discover().await?;
         let mut failed = BTreeSet::new();
         // Published a chunk at a time, so a request for an early source does not wait for all of them.
-        let ids: Vec<&String> = discovered.sources.keys().collect();
-        for chunk in ids.chunks(MAX_CONCURRENT_SOURCE_INITS) {
-            let next = chunk
-                .iter()
-                .map(|&id| (id.clone(), discovered.sources[id].clone()))
-                .collect();
+        let entries: Vec<_> = discovered.sources.iter().collect();
+        for chunk in entries.chunks(MAX_CONCURRENT_SOURCE_INITS) {
+            let next = chunk.iter().map(|&(id, source)| (id.clone(), source.clone())).collect();
             let advisory = Self::advisory(&self.discovery, &BTreeMap::new(), &next).await;
             failed.extend(self.sink.apply_changes(advisory).await?.failed);
             // Lets the tasks queued on this worker run, since building never waits on anything.

@@ -311,11 +311,9 @@ impl Plan {
         out: &'o mut Vec<u8>,
     ) -> Option<&'o [u8]> {
         out.clear();
-        if !layer.sort_by.is_empty() {
-            let view = view.expect("a table whose layers have expressions binds a view of each feature");
-            for expr in &layer.sort_by {
-                self.eval(expr, view, errors).encode(expr.role.descending, out);
-            }
+        for expr in &layer.sort_by {
+            let value = view.map_or_else(Default::default, |view| self.eval(expr, view, errors));
+            value.encode(expr.role.descending, out);
         }
         if let Some(order) = layer.id_order {
             let ascending = id.map(|id| (id.cast_unsigned() ^ (1 << 63)).to_be_bytes());

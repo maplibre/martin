@@ -718,7 +718,7 @@ pub(crate) struct PlannedLayer {
 impl PlannedLayer {
     /// The type of the geometry the layer draws, if it has only one.
     pub(crate) fn output_geometry(&self) -> Option<GeometryType> {
-        self.geometry[0].draws()
+        self.geometry.first()?.draws()
     }
 
     /// The entry of the layer's `geometry` that draws a feature with `geometry`, projected as `geom`, or `None` when
@@ -838,7 +838,9 @@ impl Plan {
                         zoom: *def.zooms.end(),
                     });
                 }
-                let index = u8::try_from(layers.len()).expect("at most 256 layers");
+                let index = u8::try_from(layers.len())
+                    .ok()
+                    .ok_or(PlanError::TooManyLayers(layers.len() + 1))?;
                 let output = drafts
                     .iter()
                     .position(|draft| draft.layers.contains(&layers.len()))
@@ -1171,7 +1173,7 @@ impl OutputDraft {
         for (index, def) in tables.iter().flat_map(|table| &table.layers).enumerate() {
             let name = def.output.as_ref().unwrap_or(&def.name);
             let Some(draft) = drafts.iter_mut().find(|draft| draft.name == *name) else {
-                drafts.push(Self {
+                let mut draft = Self {
                     name: name.clone(),
                     first: def.name.clone(),
                     layers: vec![index],
@@ -1186,8 +1188,9 @@ impl OutputDraft {
                         .map(|op| (op.clone(), def.name.clone(), index))
                         .collect(),
                     hidden: Vec::new(),
-                });
-                drafts.last_mut().expect("just pushed").add_hidden(def);
+                };
+                draft.add_hidden(def);
+                drafts.push(draft);
                 continue;
             };
             draft.add(index, def)?;
@@ -1331,7 +1334,9 @@ fn plan_layer(
     } else {
         def.geometry.clone()
     };
-    if geometry.iter().any(|entry| entry.draws() != geometry[0].draws()) {
+    if let Some(first) = geometry.first()
+        && geometry.iter().any(|entry| entry.draws() != first.draws())
+    {
         return Err(PlanError::MixedGeometry { layer: def.name });
     }
     let (mut keys, mut copy) = layer_keys(&def, compiler)?;

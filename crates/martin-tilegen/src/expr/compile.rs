@@ -358,18 +358,21 @@ impl Analyzer<'_> {
     fn walk_call(&mut self, call: &mut CallExpr) -> Result<(), WalkError> {
         let name = call.func_name.as_str();
         let is_index = name == operators::INDEX || name == operators::OPT_INDEX;
-        if is_index && call.args.len() == 2 && self.is_feature(&call.args[0]) {
-            if let Expr::Literal(LiteralValue::String(key)) = &call.args[1].expr {
+        if is_index
+            && let [feature, index] = call.args.as_mut_slice()
+            && self.is_feature(feature)
+        {
+            if let Expr::Literal(LiteralValue::String(key)) = &index.expr {
                 let key = key.inner().to_owned();
                 return self.key(&key);
             }
             self.needs_all_keys = true;
-            return self.walk(&mut call.args[1]);
+            return self.walk(index);
         }
         if name == operators::IN
-            && call.args.len() == 2
-            && self.is_feature(&call.args[1])
-            && let Expr::Literal(LiteralValue::String(key)) = &call.args[0].expr
+            && let [item, feature] = call.args.as_slice()
+            && self.is_feature(feature)
+            && let Expr::Literal(LiteralValue::String(key)) = &item.expr
         {
             let key = key.inner().to_owned();
             return self.key(&key);
