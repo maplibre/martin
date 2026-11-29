@@ -24,6 +24,7 @@ macro_rules! create_app {
                     ::martin::srv::Catalog::new(
                         #[cfg(feature = "resources")]
                         &state,
+                        &::martin::config::file::srv::SrvConfig::default(),
                     )
                     .unwrap(),
                 ))

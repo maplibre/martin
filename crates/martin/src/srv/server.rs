@@ -208,11 +208,7 @@ fn register_services(
         // Register /tiles/ prefix redirect after main tile route
         cfg.service(tiles::content::redirect_tiles);
 
-        if usr_cfg
-            .endpoints
-            .as_ref()
-            .is_some_and(|endpoints| endpoints.purge_cache.unwrap_or(false))
-        {
+        if usr_cfg.serves_purge_cache() {
             cfg.service(super::cache::purge_source);
         }
     }
@@ -319,6 +315,7 @@ pub fn new_server(
     let catalog = Catalog::new(
         #[cfg(feature = "resources")]
         &state,
+        &config,
     )?;
 
     let keep_alive = Duration::from_secs(config.keep_alive.unwrap_or(DEFAULT_KEEP_ALIVE));

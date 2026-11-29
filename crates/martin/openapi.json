@@ -57,14 +57,33 @@
             "type": "object"
           },
           "settings": {
-            "description": "Server-wide capability flags",
+            "description": "Optional server features, so a client offers only what this server serves.",
             "properties": {
-              "rendering": {
-                "description": "Whether server-side style rendering endpoints are enabled.",
+              "metrics": {
+                "description": "Whether Prometheus metrics are served at `/_/metrics`.",
                 "type": "boolean"
+              },
+              "ogc_api": {
+                "description": "Whether the OGC API is served under `/ogc`.",
+                "type": "boolean"
+              },
+              "purge_cache": {
+                "description": "Whether `DELETE /cache/{source_id}` drops a source's cached tiles.",
+                "type": "boolean"
+              },
+              "rendering": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/RenderingSettings",
+                    "description": "Limits of the rendered tile and static image endpoints, or `null` when this server does not render."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
-            "required": ["rendering"],
+            "required": ["rendering", "purge_cache", "ogc_api", "metrics"],
             "type": "object"
           },
           "sprites": {
@@ -361,6 +380,40 @@
           }
         },
         "required": ["href", "rel", "type", "title"],
+        "type": "object"
+      },
+      "RenderingSettings": {
+        "description": "Limits of the rendered tile and static image endpoints.",
+        "properties": {
+          "max_static_height": {
+            "description": "Largest height of a static image in pixels, before the pixel ratio.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "max_static_width": {
+            "description": "Largest width of a static image in pixels, before the pixel ratio.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "pixel_ratios": {
+            "description": "The `@{n}x` pixel ratios rendered tiles and static images are served at.",
+            "items": {
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "tile_size": {
+            "description": "Width and height of a rendered XYZ tile in pixels, before the pixel ratio.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": ["tile_size", "pixel_ratios", "max_static_width", "max_static_height"],
         "type": "object"
       },
       "SpatialExtent": {
