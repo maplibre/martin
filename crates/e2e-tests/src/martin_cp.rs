@@ -81,6 +81,7 @@ impl MartinCp {
     /// Run the copy, send it `SIGTERM` once `path` exists, require it to fail, and return what it logged.
     #[cfg(unix)]
     pub async fn run_until_terminated_once_created(self, path: &std::path::Path) -> String {
+        use rustix::process::{Pid, Signal, kill_process};
         let (mut cmd, described) = self.command();
         let child = cmd
             .stdout(Stdio::piped())
@@ -96,12 +97,9 @@ impl MartinCp {
         .unwrap_or_else(|_| panic!("`martin {described}` never created {}", path.display()));
         let pid = child
             .id()
-            .and_then(|pid| i32::try_from(pid).ok())
+            .and_then(|pid| Pid::from_raw(pid.try_into().ok()?))
             .expect("martin exited before it was terminated");
-        // SAFETY: sending SIGTERM to the child we spawned and have not yet waited for.
-        unsafe {
-            libc::kill(pid, libc::SIGTERM);
-        }
+        kill_process(pid, Signal::TERM).expect("failed to send SIGTERM to martin");
         let output = child
             .wait_with_output()
             .await

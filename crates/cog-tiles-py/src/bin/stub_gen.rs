@@ -1,5 +1,7 @@
 //! Writes `cog_tiles.pyi` from the bindings, run by `just sync-cog-py-stubs`.
 
+#![forbid(unsafe_code)]
+
 use std::fs;
 
 fn main() -> pyo3_stub_gen::Result<()> {

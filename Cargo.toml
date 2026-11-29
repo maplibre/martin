@@ -24,9 +24,8 @@ homepage = "https://martin.maplibre.org/"
 
 [workspace.lints.rust]
 unused_qualifications = "warn"
-# Lint inheritance from workspace is not yet supported
-# Crate mbtiles uses unsafe code, so we can't forbid it here
-# unsafe_code = "forbid"
+# Crate roots without any unsafe code raise this to `forbid`
+unsafe_code = "deny"
 
 [workspace.lints.clippy]
 # Restrictions

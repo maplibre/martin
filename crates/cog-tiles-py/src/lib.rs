@@ -1,5 +1,7 @@
 //! Python bindings for [`cog_tiles`]: web map tiles and stitched rasters from tile-aligned COGs.
 
+#![forbid(unsafe_code)]
+
 mod error;
 mod location;
 mod py;
