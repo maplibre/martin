@@ -4,12 +4,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import type { SpriteMeta } from './SpriteCache';
 
-type SpriteCanvasProps = {
+interface SpriteCanvasProps {
   meta?: SpriteMeta;
   image?: HTMLImageElement;
   label: string;
   previewMode?: boolean;
-};
+}
 
 const SpriteCanvas = ({ meta, image, label, previewMode = false }: SpriteCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -36,7 +36,7 @@ const SpriteCanvas = ({ meta, image, label, previewMode = false }: SpriteCanvasP
     return (
       <div className="flex size-11 flex-col items-center justify-center">
         {!meta || !image ? (
-          <div className="size-9 animate-pulse rounded-sm bg-paper-foreground/15"></div>
+          <div className="size-9 animate-pulse rounded-sm bg-paper-foreground/15" />
         ) : (
           <Tooltip>
             <TooltipTrigger asChild>
@@ -72,7 +72,7 @@ const SpriteCanvas = ({ meta, image, label, previewMode = false }: SpriteCanvasP
         >
           <div className="flex size-16 items-center justify-center">
             {!meta || !image ? (
-              <div className="size-14 animate-pulse rounded-sm bg-paper-foreground/15"></div>
+              <div className="size-14 animate-pulse rounded-sm bg-paper-foreground/15" />
             ) : (
               <canvas
                 aria-label={`Icon for ${label}`}

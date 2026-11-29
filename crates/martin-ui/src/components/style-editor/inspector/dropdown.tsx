@@ -40,7 +40,7 @@ function Panel({
   const searchable = allowCustom === true || options.length > SEARCH_THRESHOLD;
   const needle = query.trim().toLowerCase();
   const shown = options.filter((o) => o.value.toLowerCase().includes(needle));
-  const custom = allowCustom && needle !== '' && !options.some((o) => o.value === query.trim());
+  const custom = allowCustom && needle !== '' && options.every((o) => o.value !== query.trim());
   const choices = custom ? [{ badge: 'custom', value: query.trim() }, ...shown] : shown;
   const [cursor, setCursor] = useState(() =>
     Math.max(

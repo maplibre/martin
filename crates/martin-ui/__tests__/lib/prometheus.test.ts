@@ -29,7 +29,7 @@ describe('parsePrometheusMetrics', () => {
     expect(sum['/font/{fontstack}/{start}-{end}']).toBe(3.2);
     expect(count['/font/{fontstack}/{start}-{end}']).toBe(8);
 
-    expect(sum['/style/{style_id}']).toBe(7.0);
+    expect(sum['/style/{style_id}']).toBe(7);
     expect(count['/style/{style_id}']).toBe(14);
   });
 
@@ -472,7 +472,7 @@ describe('parsePrometheusMetrics', () => {
       // This tests that bucket differences are calculated correctly:
       // Bucket diffs: 150-0=150, 230-150=80, 300-230=70
       // Max diff: 150, so heights: 150/150=100%, 80/150=53%, 70/150=47%
-      const bucketDifferences = [];
+      const bucketDifferences: number[] = [];
       for (let i = 0; i < spritesHist.length; i++) {
         const bucket = spritesHist[i];
         const prevCount = i > 0 ? spritesHist[i - 1].count : 0;

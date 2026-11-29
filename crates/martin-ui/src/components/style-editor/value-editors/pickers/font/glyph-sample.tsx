@@ -8,7 +8,7 @@ const glyphCache = new Map<string, Promise<Map<number, Glyph> | null>>();
 
 function loadGlyphs(url: string): Promise<Map<number, Glyph> | null> {
   const cached = glyphCache.get(url);
-  if (cached) return cached;
+  if (cached !== undefined) return cached;
   const pending = fetch(url)
     .then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -16,7 +16,7 @@ function loadGlyphs(url: string): Promise<Map<number, Glyph> | null> {
     })
     .then((buf) => {
       const glyphs = parseGlyphs(buf);
-      return glyphs.size ? glyphs : null;
+      return glyphs.size > 0 ? glyphs : null;
     })
     .catch(() => null);
   glyphCache.set(url, pending);
@@ -32,16 +32,17 @@ function draw(canvas: HTMLCanvasElement, glyphs: Map<number, Glyph>) {
   const tmp = document.createElement('canvas');
   const tc = tmp.getContext('2d');
   if (!ctx || !tc) return;
-  let minY = Infinity;
-  let maxY = -Infinity;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
   let width = 4;
   for (const c of SAMPLE) {
     const g = glyphs.get(c.charCodeAt(0));
     width += (g?.advance ?? 8) * SCALE;
-    if (g?.width) {
-      minY = Math.min(minY, (-g.top - BORDER) * SCALE);
-      maxY = Math.max(maxY, (-g.top + g.height + BORDER) * SCALE);
+    if (!g?.width) {
+      continue;
     }
+    minY = Math.min(minY, (-g.top - BORDER) * SCALE);
+    maxY = Math.max(maxY, (-g.top + g.height + BORDER) * SCALE);
   }
   if (!Number.isFinite(minY)) return;
   const w = Math.ceil(width);
@@ -93,8 +94,9 @@ export function GlyphSample({ name, glyphsUrl }: { name: string; glyphsUrl: stri
   const wrapRef = useRef<HTMLSpanElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [visible, setVisible] = useState(typeof IntersectionObserver === 'undefined');
-  const [glyphs, setGlyphs] = useState<Map<number, Glyph> | null | undefined>(undefined);
+  const [loaded, setLoaded] = useState<Map<number, Glyph> | null | undefined>(undefined);
   const { resolvedTheme } = useTheme();
+  const glyphs = visible && !glyphsUrl ? null : loaded;
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -105,6 +107,7 @@ export function GlyphSample({ name, glyphsUrl }: { name: string; glyphsUrl: stri
         if (entries.some((e) => e.isIntersecting)) setVisible(true);
       });
     } catch {
+      // biome-ignore lint/nursery/useReactCompiler: fallback when IntersectionObserver cannot be constructed
       setVisible(true);
       return;
     }
@@ -113,23 +116,20 @@ export function GlyphSample({ name, glyphsUrl }: { name: string; glyphsUrl: stri
   }, [visible]);
 
   useEffect(() => {
-    if (!visible) return;
-    if (!glyphsUrl) {
-      setGlyphs(null);
-      return;
-    }
+    if (!(visible && glyphsUrl)) return;
     let cancelled = false;
     const url = glyphsUrl
       .replace('{fontstack}', encodeURIComponent(name))
       .replace('{range}', '0-255');
     void loadGlyphs(url).then((g) => {
-      if (!cancelled) setGlyphs(g);
+      if (!cancelled) setLoaded(g);
     });
     return () => {
       cancelled = true;
     };
   }, [visible, glyphsUrl, name]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: redraw on theme change because the text colour is read from the canvas
   useEffect(() => {
     if (glyphs && canvasRef.current) draw(canvasRef.current, glyphs);
   }, [glyphs, resolvedTheme]);

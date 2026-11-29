@@ -100,7 +100,7 @@ function Group({
   inStack: string[];
   onPick: (name: string) => void;
 }) {
-  if (!families.length) return null;
+  if (families.length === 0) return null;
   return (
     <section aria-label={title}>
       <h3 className="px-1.5 pt-2 pb-1 text-[11px] font-medium text-muted-foreground uppercase">
@@ -140,6 +140,7 @@ export function FontPopup({
   const listable = pointsAtMartin(glyphs);
 
   useLayoutEffect(() => {
+    // biome-ignore lint/nursery/useReactCompiler: placement is measured from the anchor's DOM rect after layout
     setPlacement(place(anchor));
   }, [anchor]);
 
@@ -171,7 +172,7 @@ export function FontPopup({
         return r.json() as Promise<Catalog>;
       })
       .then((c) => {
-        if (!cancelled) setServer(Object.keys(c.fonts ?? {}).sort());
+        if (!cancelled) setServer(Object.keys(c.fonts ?? {}).sort((a, b) => a.localeCompare(b)));
       })
       .catch(() => {
         if (!cancelled) setServer([]);

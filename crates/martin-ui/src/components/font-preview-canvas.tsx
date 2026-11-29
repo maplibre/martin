@@ -14,15 +14,14 @@ function render(canvas: HTMLCanvasElement, glyphs: Map<number, Glyph>) {
   const advanceOf = (c: string) => (glyphs.get(c.charCodeAt(0))?.advance ?? 8) * s;
 
   // Vertical extent of the text, so every line shares the same box
-  let minY = Infinity,
-    maxY = -Infinity;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
   for (const c of PREVIEW) {
     const g = glyphs.get(c.charCodeAt(0));
-    if (g?.width) {
-      const y = (-g.top - BORDER) * s;
-      minY = Math.min(minY, y);
-      maxY = Math.max(maxY, y + (g.height + 2 * BORDER) * s);
-    }
+    if (!g?.width) continue;
+    const y = (-g.top - BORDER) * s;
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y + (g.height + 2 * BORDER) * s);
   }
   if (!Number.isFinite(minY)) return;
   const lineHeight = Math.ceil(maxY - minY) + 6;
@@ -62,8 +61,8 @@ function render(canvas: HTMLCanvasElement, glyphs: Map<number, Glyph>) {
         continue;
       }
       if (g.width > 0 && g.height > 0) {
-        const bw = g.width + 6,
-          bh = g.height + 6;
+        const bw = g.width + 6;
+        const bh = g.height + 6;
         const id = ctx.createImageData(bw, bh);
         for (let k = 0; k < g.bitmap.length; k++) {
           const a = Math.max(0, Math.min(255, ((g.bitmap[k] - 172) / 40) * 255));
@@ -87,30 +86,35 @@ function render(canvas: HTMLCanvasElement, glyphs: Map<number, Glyph>) {
 
 export function FontPreviewCanvas({ fontName }: { fontName: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const [error, setError] = useState(false);
-  const [glyphs, setGlyphs] = useState<Map<number, Glyph> | null>(null);
+  const [result, setResult] = useState<{
+    fontName: string;
+    glyphs: Map<number, Glyph> | null;
+    error: boolean;
+  }>();
   const { resolvedTheme } = useTheme();
+  const current = result?.fontName === fontName ? result : undefined;
+  const glyphs = current?.glyphs ?? null;
+  const error = current?.error ?? false;
 
   useEffect(() => {
     let cancelled = false;
-    setGlyphs(null);
-    setError(false);
     fetch(buildMartinUrl(`/font/${fontName}/0-255`))
       .then((r) => {
         if (!r.ok) throw r;
         return r.arrayBuffer();
       })
       .then((buf) => {
-        if (!cancelled) setGlyphs(parseGlyphs(buf));
+        if (!cancelled) setResult({ error: false, fontName, glyphs: parseGlyphs(buf) });
       })
       .catch(() => {
-        if (!cancelled) setError(true);
+        if (!cancelled) setResult({ error: true, fontName, glyphs: null });
       });
     return () => {
       cancelled = true;
     };
   }, [fontName]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: redraw on theme change because the text colour is read from the canvas
   useEffect(() => {
     if (!glyphs || !ref.current) return;
     const canvas = ref.current;

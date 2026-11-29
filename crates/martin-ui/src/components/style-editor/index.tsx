@@ -82,6 +82,8 @@ import { StyleSettings } from './style-settings/style-settings';
 import { validateStyle } from './style-spec';
 import { type StyleDocument, useStyleDocument } from './use-style-document';
 
+const PATH_SEPARATOR = /[\\/]/;
+
 interface StyleEditorProps {
   /** Catalog id of the style. */
   styleName: string;
@@ -176,30 +178,20 @@ function Workspace({ doc, style }: { doc: StyleDocument; style: StyleSpecificati
     return preview;
   })();
 
-  // schema.version changes whenever schema.sourceLayers would return something new.
-  const entries = useMemo(() => xrayEntries(style, schema.sourceLayers), [style, schema.version]);
+  const entries = useMemo(() => xrayEntries(style, schema.sourceLayers), [style, schema]);
   const focus = layer && entryKeyOf(layer) ? layer : undefined;
   const emphasis = xrayHover ?? (focus && entryKeyOf(focus));
-  const xray = useMemo(
-    () =>
-      mode === 'xray'
-        ? xrayStyle(style, entries, { accent, emphasis, focus, hidden: xrayHidden })
-        : null,
-    [mode, style, entries, accent, emphasis, focus, xrayHidden],
-  );
+  const xray =
+    mode === 'xray'
+      ? xrayStyle(style, entries, { accent, emphasis, focus, hidden: xrayHidden })
+      : null;
   const drawn = mode === 'compare' ? style : (xray ?? paletteStyle);
   const outlined = inspected?.find((f) => f.key === activeFeature)?.geometry;
-  const mapStyle = useMemo(
-    () => (outlined ? withOutline(drawn, outlined, accent) : drawn),
-    [drawn, outlined, accent],
-  );
+  const mapStyle = outlined ? withOutline(drawn, outlined, accent) : drawn;
 
   const compare =
     mode === 'compare' && doc.original ? baseStyle(compareBase, doc.original, doc.versions) : null;
-  const diff = useMemo(
-    () => (compare ? diffStyles(compare.style, style) : null),
-    [compare?.style, style],
-  );
+  const diff = useMemo(() => (compare ? diffStyles(compare.style, style) : null), [compare, style]);
   const listHighlight: LayerHighlight = diff
     ? { layers: diff.changed, reason: 'Changed since the compared version' }
     : {
@@ -279,7 +271,7 @@ function Workspace({ doc, style }: { doc: StyleDocument; style: StyleSpecificati
     }
     const ids = [...new Set(hits.map((f) => f.layer.id))];
     if (ids.length === 1) selectLayer(ids[0]);
-    else setPick(ids.length ? { layers: ids, x, y } : null);
+    else setPick(ids.length > 0 ? { layers: ids, x, y } : null);
   });
   useMapEvent(map, 'mousemove', (e) => {
     const hit = e.target.queryRenderedFeatures(e.point).length > 0;
@@ -358,7 +350,9 @@ function Workspace({ doc, style }: { doc: StyleDocument; style: StyleSpecificati
           onSelect={selectLayer}
           onVisibility={(ids, visible) =>
             doc.apply(
-              `${visible ? 'Show' : 'Hide'} ${ids.length === 1 ? ids[0] : `${ids.length} layers`}`,
+              [visible ? 'Show' : 'Hide', ids.length === 1 ? ids[0] : `${ids.length} layers`].join(
+                ' ',
+              ),
               (s) => setVisibility(s, ids, visible),
             )
           }
@@ -491,10 +485,10 @@ function Workspace({ doc, style }: { doc: StyleDocument; style: StyleSpecificati
                     attributes={attributes}
                     key={layer.id}
                     layer={layer}
-                    onFilter={(filter) =>
+                    onFilter={(layerFilter) =>
                       doc.apply(
                         `${layer.id} · filter`,
-                        (s) => setFilter(s, layer.id, filter),
+                        (s) => setFilter(s, layer.id, layerFilter),
                         `${layer.id}:filter`,
                       )
                     }
@@ -516,7 +510,7 @@ function Workspace({ doc, style }: { doc: StyleDocument; style: StyleSpecificati
                     }
                     onSource={(source, sourceLayer) =>
                       doc.apply(
-                        `${layer.id} · source ${source}${sourceLayer ? ` / ${sourceLayer}` : ''}`,
+                        `${layer.id} · source ${[source, sourceLayer].filter(Boolean).join(' / ')}`,
                         (s) => setLayerSource(s, layer.id, source, sourceLayer),
                       )
                     }
@@ -679,7 +673,7 @@ function Header({ doc, styleName, path, maputnikUrl, onClose }: HeaderProps) {
           className="hidden truncate font-mono text-[11px] text-muted-foreground lg:inline"
           title={path}
         >
-          {path.split(/[\\/]/).pop()}
+          {path.split(PATH_SEPARATOR).pop()}
         </span>
       </div>
       <button

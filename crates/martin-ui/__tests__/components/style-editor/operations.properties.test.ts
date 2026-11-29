@@ -184,7 +184,11 @@ describe('style operation properties', () => {
 
         moveLayer(style, before[index].id, to);
 
-        expect(style.layers.map((l) => l.id).sort()).toEqual(['areas', 'background', 'lines']);
+        expect(style.layers.map((l) => l.id).sort((a, b) => a.localeCompare(b))).toEqual([
+          'areas',
+          'background',
+          'lines',
+        ]);
         expect(style.layers.find((l) => l.id === before[index].id)).toEqual(before[index]);
       }),
     );

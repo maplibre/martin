@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 
 /** Outcome of a probe request. */
 export type ProbeState =
@@ -40,11 +40,12 @@ export function useProbe(
   delayMs = 400,
 ): ProbeState {
   const [result, setResult] = useState<{ key: string; state: ProbeState }>();
+  const runProbe = useEffectEvent(run);
   useEffect(() => {
     if (key === undefined || cache.has(key)) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      run(controller.signal)
+      void runProbe(controller.signal)
         .then((text): ProbeState => ({ status: 'ok', text }))
         .catch((e: unknown): ProbeState | undefined =>
           controller.signal.aborted ? undefined : { status: 'error', text: failure(e) },

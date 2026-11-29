@@ -9,7 +9,7 @@ describe('formatFileSize', () => {
   it("returns 'Unknown size' for undefined, null, NaN, or negative", () => {
     expect(formatFileSize(undefined as unknown as number)).toBe('Unknown size');
     expect(formatFileSize(null as unknown as number)).toBe('Unknown size');
-    expect(formatFileSize(NaN)).toBe('Unknown size');
+    expect(formatFileSize(Number.NaN)).toBe('Unknown size');
     expect(formatFileSize(-1)).toBe('Unknown size');
   });
 

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { fetchSpriteImage, fetchSpriteIndex, type SpriteMeta } from './SpriteCache';
 import SpriteCanvas from './SpriteCanvas';
 
-type SpritePreviewProps = {
+interface SpritePreviewProps {
   /**
    * Base URL for the sprite (without .json/.png or @2x).
    * Example: "https://example.com/sprite"
@@ -23,7 +23,7 @@ type SpritePreviewProps = {
    * Optional className for the container.
    */
   className?: string;
-};
+}
 
 type SpriteState =
   | { status: 'loading' }
@@ -73,7 +73,7 @@ export const SpritePreview: React.FC<SpritePreviewProps> = ({
       }
     }
 
-    load();
+    void load();
     return () => {
       cancelled = true;
     };
