@@ -78,7 +78,7 @@ export function ZoomRange({ min, max, zoom, onZoomRange }: ZoomRangeProps) {
 
   const zoomAt = (clientX: number) => {
     const rect = track.current?.getBoundingClientRect();
-    if (!rect || rect.width === 0) return undefined;
+    if (!rect || rect.width === 0) return;
     return ((clientX - rect.left) / rect.width) * MAX_ZOOM;
   };
 

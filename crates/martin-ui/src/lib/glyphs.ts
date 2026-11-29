@@ -4,14 +4,14 @@ import { PbfReader } from 'pbf';
 export const BORDER = 3;
 
 /** One glyph of an SDF glyph PBF: its distance-field bitmap and metrics. */
-export type Glyph = {
+export interface Glyph {
   bitmap: Uint8Array;
   width: number;
   height: number;
   left: number;
   top: number;
   advance: number;
-};
+}
 
 /** Decodes a glyph PBF range into its glyphs keyed by code point. */
 export function parseGlyphs(data: ArrayBuffer) {

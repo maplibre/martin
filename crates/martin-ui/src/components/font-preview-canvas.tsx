@@ -14,15 +14,14 @@ function render(canvas: HTMLCanvasElement, glyphs: Map<number, Glyph>) {
   const advanceOf = (c: string) => (glyphs.get(c.charCodeAt(0))?.advance ?? 8) * s;
 
   // Vertical extent of the text, so every line shares the same box
-  let minY = Infinity,
-    maxY = -Infinity;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
   for (const c of PREVIEW) {
     const g = glyphs.get(c.charCodeAt(0));
-    if (g?.width) {
-      const y = (-g.top - BORDER) * s;
-      minY = Math.min(minY, y);
-      maxY = Math.max(maxY, y + (g.height + 2 * BORDER) * s);
-    }
+    if (!g?.width) continue;
+    const y = (-g.top - BORDER) * s;
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y + (g.height + 2 * BORDER) * s);
   }
   if (!Number.isFinite(minY)) return;
   const lineHeight = Math.ceil(maxY - minY) + 6;
@@ -62,8 +61,8 @@ function render(canvas: HTMLCanvasElement, glyphs: Map<number, Glyph>) {
         continue;
       }
       if (g.width > 0 && g.height > 0) {
-        const bw = g.width + 6,
-          bh = g.height + 6;
+        const bw = g.width + 6;
+        const bh = g.height + 6;
         const id = ctx.createImageData(bw, bh);
         for (let k = 0; k < g.bitmap.length; k++) {
           const a = Math.max(0, Math.min(255, ((g.bitmap[k] - 172) / 40) * 255));

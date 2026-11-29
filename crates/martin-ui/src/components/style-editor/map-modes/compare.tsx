@@ -89,13 +89,13 @@ export interface VersionPickerProps {
 /** Chip on the earlier map that picks the state to compare against and sums up what changed since. */
 export function VersionPicker({ base, versions, onBase, diff, onSelectLayer }: VersionPickerProps) {
   const changes = [
-    diff.layers.length
+    diff.layers.length > 0
       ? `${diff.layers.length} layer${diff.layers.length === 1 ? '' : 's'} changed`
       : null,
-    diff.removed.length ? `${diff.removed.length} removed` : null,
+    diff.removed.length > 0 ? `${diff.removed.length} removed` : null,
     diff.root ? 'style settings changed' : null,
   ].filter((x) => x !== null);
-  const summary = changes.length ? changes.join(' · ') : 'Same as current';
+  const summary = changes.length > 0 ? changes.join(' · ') : 'Same as current';
   return (
     <div className="pointer-events-auto flex max-w-full items-center gap-2 rounded-lg border bg-card/95 py-1 pr-2.5 pl-1 text-xs shadow-sm backdrop-blur">
       <select
@@ -117,7 +117,7 @@ export function VersionPicker({ base, versions, onBase, diff, onSelectLayer }: V
           </option>
         ))}
       </select>
-      {diff.layers.length || diff.removed.length ? (
+      {diff.layers.length > 0 || diff.removed.length > 0 ? (
         <Popover
           className="min-w-0"
           panelClassName="left-0 top-full mt-2 max-h-80 w-80 overflow-y-auto p-1"

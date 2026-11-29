@@ -35,7 +35,7 @@ export function IconPopup({ sprite, current, onPick }: IconPopupProps) {
   const needle = query.trim().toLowerCase();
   const matches = sprite.icons.filter((i) => i.name.toLowerCase().includes(needle));
   const typed = query.trim();
-  const offerCustom = typed !== '' && !sprite.icons.some((i) => i.name === typed);
+  const offerCustom = typed !== '' && sprite.icons.every((i) => i.name !== typed);
   const total = matches.length + (offerCustom ? 1 : 0);
   const cursor = Math.min(active, Math.max(total - 1, 0));
   const currentIcon = sprite.icons.find((i) => i.name === current);

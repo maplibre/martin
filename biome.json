@@ -25,13 +25,22 @@
     "enabled": true,
     "includes": ["**"],
     "rules": {
+      "complexity": {
+        "noForEach": "error",
+        "noUselessCatchBinding": "error",
+        "noUselessUndefined": "error"
+      },
       "correctness": {
         "useExhaustiveDependencies": "error"
       },
       "nursery": {
         "noFloatingPromises": "error",
         "noMisusedPromises": "error",
+        "noNegatedArrayPredicate": "error",
+        "noNestedTemplateLiterals": "error",
         "noPromiseExecutorReturn": "error",
+        "noZeroFractions": "error",
+        "useEarlyContinue": "error",
         "useReactCompiler": "error"
       },
       "performance": {
@@ -39,6 +48,17 @@
         "useTopLevelRegex": "error"
       },
       "preset": "recommended",
+      "style": {
+        "noNegationElse": "error",
+        "useAtIndex": "error",
+        "useCollapsedIf": "error",
+        "useConsistentTestIt": "error",
+        "useConsistentTypeDefinitions": "error",
+        "useExplicitLengthCheck": "error",
+        "useNumberNamespace": "error",
+        "useSelfClosingElements": "error",
+        "useSingleVarDeclarator": "error"
+      },
       "suspicious": {
         "noConditionalExpect": "error",
         "noEmptyBlockStatements": "error",

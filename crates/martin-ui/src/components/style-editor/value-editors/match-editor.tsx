@@ -98,9 +98,9 @@ function LabelAdder({ kind, suggestions, isTaken, onAdd }: LabelAdderProps) {
           <option key={String(s)} value={String(s)} />
         ))}
       </datalist>
-      {problem !== undefined ? (
+      {problem === undefined ? null : (
         <span className="text-[11px] text-muted-foreground">{problem}</span>
-      ) : null}
+      )}
       {suggestions.length > 0 && (
         <div className="flex max-h-20 flex-wrap gap-1 overflow-y-auto">
           {suggestions.slice(0, 12).map((s) => (

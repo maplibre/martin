@@ -66,5 +66,5 @@ export function formatFileSize(bytes: number): string {
   // Handle potential overflow or incorrect values
   if (i >= sizes.length) return 'File too large';
 
-  return `${parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
+  return `${Number.parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
 }

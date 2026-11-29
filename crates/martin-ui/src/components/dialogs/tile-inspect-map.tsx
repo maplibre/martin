@@ -360,7 +360,7 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
               transformRequest={(url, type) =>
                 mltAcceptTransformRequest(() => mapRef.current?.getMap())(url, type)
               }
-            ></MapLibreMap>
+            />
           )}
           {mapReady && noFeatures && !tileJsonOperation.error ? (
             <div

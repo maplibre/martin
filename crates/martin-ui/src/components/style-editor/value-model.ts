@@ -128,11 +128,11 @@ function parseMatch(v: unknown[]): MatchValue | undefined {
   for (let i = 2; i + 1 < v.length - 1; i += 2) {
     const label = v[i];
     const labels = Array.isArray(label) ? label : [label];
-    if (!labels.every((l) => typeof l === 'string' || typeof l === 'number')) return undefined;
+    if (labels.some((l) => typeof l !== 'string' && typeof l !== 'number')) return undefined;
     if (!isLiteral(unwrapLiteral(v[i + 1]))) return undefined;
     cases.push({ labels: labels as (string | number)[], output: unwrapLiteral(v[i + 1]) });
   }
-  const fallback = unwrapLiteral(v[v.length - 1]);
+  const fallback = unwrapLiteral(v.at(-1));
   if (!isLiteral(fallback)) return undefined;
   return { attribute, cases, fallback, mode: 'match' };
 }
@@ -352,7 +352,7 @@ export function allowedModes(spec: PropertySpec): ValueMode[] {
 /** Evaluates a numeric curve at an input, honouring exponential bases and steps; non-numeric outputs return `undefined`. */
 export function evaluateCurve(v: CurveValue, input: number): number | undefined {
   const s = v.stops;
-  if (s.length === 0 || !s.every((x) => typeof x.output === 'number')) return undefined;
+  if (s.length === 0 || s.some((x) => typeof x.output !== 'number')) return undefined;
   const out = (i: number) => s[i].output as number;
   if (input <= s[0].input) return out(0);
   for (let i = 1; i < s.length; i++) {

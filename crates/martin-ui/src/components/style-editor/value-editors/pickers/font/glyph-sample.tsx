@@ -16,7 +16,7 @@ function loadGlyphs(url: string): Promise<Map<number, Glyph> | null> {
     })
     .then((buf) => {
       const glyphs = parseGlyphs(buf);
-      return glyphs.size ? glyphs : null;
+      return glyphs.size > 0 ? glyphs : null;
     })
     .catch(() => null);
   glyphCache.set(url, pending);
@@ -32,16 +32,17 @@ function draw(canvas: HTMLCanvasElement, glyphs: Map<number, Glyph>) {
   const tmp = document.createElement('canvas');
   const tc = tmp.getContext('2d');
   if (!ctx || !tc) return;
-  let minY = Infinity;
-  let maxY = -Infinity;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
   let width = 4;
   for (const c of SAMPLE) {
     const g = glyphs.get(c.charCodeAt(0));
     width += (g?.advance ?? 8) * SCALE;
-    if (g?.width) {
-      minY = Math.min(minY, (-g.top - BORDER) * SCALE);
-      maxY = Math.max(maxY, (-g.top + g.height + BORDER) * SCALE);
+    if (!g?.width) {
+      continue;
     }
+    minY = Math.min(minY, (-g.top - BORDER) * SCALE);
+    maxY = Math.max(maxY, (-g.top + g.height + BORDER) * SCALE);
   }
   if (!Number.isFinite(minY)) return;
   const w = Math.ceil(width);
