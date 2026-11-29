@@ -105,10 +105,12 @@ convert_to_contour:
     8: 150
     10: 100
     12: 50
+    13: 20
+    14: 10
 ```
 
 That is the default for `elevation_units: meters`.
-For `feet` the default is `0` below z5, then `1000`, `500`, `400`, `250`, and `100` from z13.
+For `feet` the default is `0` below z5, then `1000`, `500`, `400`, `250`, `100`, and `40` from z14.
 
 ### Filtering a threshold
 
