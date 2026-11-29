@@ -52,7 +52,7 @@ export function ChecksPanel({ style, onFix, onSelectLayer }: ChecksPanelProps) {
                     className="flex h-7 min-w-0 items-center gap-1.5 rounded-md border bg-background px-1.5 text-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
                     key={fix.label}
                     onClick={() => onFix(issue, fix)}
-                    title={`Sets ${fix.changes.map((c) => `${c.name} to ${c.value}`).join(' and ')}. Undo with Ctrl+Z.`}
+                    title={`Sets ${fix.changes.map((c) => [c.name, 'to', c.value].join(' ')).join(' and ')}. Undo with Ctrl+Z.`}
                     type="button"
                   >
                     <Sample against={fix.against} small text={fix.text} />

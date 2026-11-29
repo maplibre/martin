@@ -10,7 +10,9 @@ export function isMltContentType(contentType: string): boolean {
 function servesMlt(map: MapLibre | undefined, url: string): boolean {
   if (!map?.isStyleLoaded()) return false;
   return Object.keys(map.getStyle().sources).some((id) => {
-    const source = map.getSource(id) as VectorTileSource | undefined;
+    const source = map.getSource(id) as
+      | (Omit<VectorTileSource, 'tiles'> & { tiles?: string[] })
+      | undefined;
     return (
       source?.type === 'vector' &&
       source.encoding === 'mlt' &&

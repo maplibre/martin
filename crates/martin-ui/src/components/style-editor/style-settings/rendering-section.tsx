@@ -132,7 +132,7 @@ function Projection({ style, apply }: StyleSectionProps) {
       isSet={isSet}
       onAdd={() => write('mercator')}
       onRemove={() => apply('Remove projection', (d) => setRoot(d, 'projection', undefined))}
-      state={!isSet ? 'Not set' : typeof type === 'string' ? capitalize(type) : 'Expression'}
+      state={isSet ? (typeof type === 'string' ? capitalize(type) : 'Expression') : 'Not set'}
       title="Projection"
     >
       <FieldRow hint="The projection type." label="Type">

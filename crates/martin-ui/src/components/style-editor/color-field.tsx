@@ -37,6 +37,7 @@ export function ColorField({ value, onChange, isDefault, compact }: ColorFieldPr
   const percent = Math.round(value.rgb[3] * 100);
   const palette = useStylePalette();
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   const pickerOpen = anchor !== null;
   const swatchRef = useRef<HTMLButtonElement>(null);
   const nativeRef = useRef<HTMLInputElement>(null);
@@ -64,7 +65,10 @@ export function ColorField({ value, onChange, isDefault, compact }: ColorFieldPr
           CHECKERBOARD,
           'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent',
         )}
-        onClick={(e) => setAnchor(pickerOpen ? null : e.currentTarget.getBoundingClientRect())}
+        onClick={(e) => {
+          setTrigger(e.currentTarget);
+          setAnchor(pickerOpen ? null : e.currentTarget.getBoundingClientRect());
+        }}
         ref={swatchRef}
         title="Choose from this style's colors"
         type="button"
@@ -100,7 +104,7 @@ export function ColorField({ value, onChange, isDefault, compact }: ColorFieldPr
                 setAnchor(null);
                 swatchRef.current?.focus();
               }}
-              trigger={swatchRef.current}
+              trigger={trigger}
             />,
             document.body,
           )

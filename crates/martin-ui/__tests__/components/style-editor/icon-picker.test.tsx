@@ -6,15 +6,17 @@ import { IconPicker } from '@/components/style-editor/value-editors/pickers/icon
 function stubSprite() {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (url: string) => {
-      if (url.endsWith('@2x.json')) return new Response('', { status: 404 });
-      return new Response(
-        JSON.stringify({
-          airport_11: { height: 17, pixelRatio: 1, width: 17, x: 0, y: 0 },
-          bank_11: { height: 17, pixelRatio: 1, sdf: true, width: 17, x: 34, y: 0 },
-          bus_11: { height: 17, pixelRatio: 1, width: 17, x: 17, y: 0 },
-        }),
-        { status: 200 },
+    vi.fn((url: string) => {
+      if (url.endsWith('@2x.json')) return Promise.resolve(new Response('', { status: 404 }));
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            airport_11: { height: 17, pixelRatio: 1, width: 17, x: 0, y: 0 },
+            bank_11: { height: 17, pixelRatio: 1, sdf: true, width: 17, x: 34, y: 0 },
+            bus_11: { height: 17, pixelRatio: 1, width: 17, x: 17, y: 0 },
+          }),
+          { status: 200 },
+        ),
       );
     }),
   );

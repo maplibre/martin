@@ -348,9 +348,7 @@ function JsonControl({ value, isDefault, onChange }: LiteralEditorProps) {
         isDefault && 'opacity-60',
       )}
       onBlur={() => {
-        if (draft !== null && !invalid) {
-          if (draft !== text) onChange(JSON.parse(draft));
-        }
+        if (draft !== null && !invalid && draft !== text) onChange(JSON.parse(draft));
         setDraft(null);
       }}
       onChange={(e) => setDraft(e.target.value)}

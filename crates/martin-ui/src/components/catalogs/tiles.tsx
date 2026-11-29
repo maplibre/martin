@@ -1,6 +1,6 @@
 import { Eye, Layers } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { CatalogEmpty } from '@/components/catalogs/catalog-empty';
 import { CatalogHeader } from '@/components/catalogs/catalog-header';
 import { TileInspectDialog } from '@/components/dialogs/tile-inspect';
@@ -14,6 +14,8 @@ import { TooltipCopyText } from '@/components/ui/tooltip-copy-text';
 import { buildMartinUrl } from '@/lib/api';
 import { decodeVectorTile, drawVectorTile } from '@/lib/tile-preview';
 import type { Catalog } from '@/lib/types.gen';
+
+const WHITESPACE = /\s/;
 
 const THUMB_PX = 128;
 
@@ -187,6 +189,7 @@ function TileThumb({
   const [visible, setVisible] = useState(false);
   const isRaster = contentType.startsWith('image/');
   const isVector = contentType === 'application/x-protobuf';
+  const reportZooms = useEffectEvent((zooms: ZoomRange) => onZooms?.(zooms));
 
   useEffect(() => {
     const el = containerRef.current;
@@ -211,13 +214,13 @@ function TileThumb({
     let objectUrl: string | null = null;
     let release: (() => void) | null = null;
     let deadline: ReturnType<typeof setTimeout> | undefined;
-    (async () => {
+    void (async () => {
       release = await acquireThumbSlot(controller.signal);
       if (!release) return;
       // Started once a slot is held, so queue time does not count; a stalled source must not hold its slot forever
       deadline = setTimeout(() => controller.abort(), THUMB_DEADLINE_MS);
       const { candidates, zooms } = await thumbCandidates(name, controller.signal);
-      if (zooms) onZooms?.(zooms);
+      if (zooms) reportZooms(zooms);
       for (const tile of candidates) {
         try {
           const response = await fetch(buildMartinUrl(`/${name}/${tile}`), {
@@ -316,7 +319,7 @@ function TileCard({
   // Sources that share a title and description with an earlier card add nothing but noise
   const isRepeat = repeatOf !== undefined;
   const title =
-    !isRepeat && source.name && source.name !== name && /\s/.test(source.name.trim())
+    !isRepeat && source.name && source.name !== name && WHITESPACE.test(source.name.trim())
       ? source.name
       : undefined;
   const description =
@@ -324,7 +327,7 @@ function TileCard({
     source.description &&
     source.description !== title &&
     source.description !== name &&
-    /\s/.test(source.description.trim())
+    WHITESPACE.test(source.description.trim())
       ? source.description
       : undefined;
   return (
@@ -402,7 +405,7 @@ export function TilesCatalog({
   onRetry,
   isRetrying = false,
   selectedTileForInspection = null,
-  onInspectTile = () => {},
+  onInspectTile = () => undefined,
 }: TilesCatalogProps) {
   if (isLoading) {
     return (

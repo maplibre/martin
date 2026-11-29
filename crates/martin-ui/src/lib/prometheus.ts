@@ -1,3 +1,12 @@
+const DURATION_SUM_RE = /^martin_http_requests_duration_seconds_sum\{(.*)\}\s+([0-9.eE+-]+)$/;
+const DURATION_COUNT_RE = /^martin_http_requests_duration_seconds_count\{(.*)\}\s+([0-9.eE+-]+)$/;
+const DURATION_BUCKET_RE = /^martin_http_requests_duration_seconds_bucket\{(.*)\}\s+([0-9.eE+-]+)$/;
+const ENDPOINT_LABEL_RE = /endpoint="([^"]+)"/;
+const LE_LABEL_RE = /le="([^"]+)"/;
+const CACHE_LABEL_RE = /cache="([^"]+)"/;
+const RESULT_LABEL_RE = /result="([^"]+)"/;
+const ZOOM_LABEL_RE = /zoom="([^"]*)"/;
+
 export interface HistogramBucket {
   le: number;
   count: number;
@@ -18,24 +27,21 @@ export function parsePrometheusMetrics(text: string): {
   for (const line of lines) {
     const trimmed = line.trim();
     // Example: martin_http_requests_duration_seconds_sum{endpoint="/sprite/{source_ids}.json",method="GET",status="200"} 123.456
-    let match = trimmed.match(
-      /^martin_http_requests_duration_seconds_sum\{(.*)\}\s+([0-9.eE+-]+)$/,
-    );
+    let match = trimmed.match(DURATION_SUM_RE);
     if (match) {
       const labels = match[1];
-      const value = parseFloat(match[2]);
-      const endpoint = /endpoint="([^"]+)"/.exec(labels)?.[1];
+      const value = Number.parseFloat(match[2]);
+      const endpoint = ENDPOINT_LABEL_RE.exec(labels)?.[1];
 
       if (endpoint) sum[endpoint] = (sum[endpoint] || 0) + value;
       continue;
     }
-    match = trimmed.match(/^martin_http_requests_duration_seconds_count\{(.*)\}\s+([0-9.eE+-]+)$/);
-    if (match) {
-      const labels = match[1];
-      const value = parseFloat(match[2]);
-      const endpoint = /endpoint="([^"]+)"/.exec(labels)?.[1];
-      if (endpoint) count[endpoint] = (count[endpoint] || 0) + value;
-    }
+    match = trimmed.match(DURATION_COUNT_RE);
+    if (!match) continue;
+    const labels = match[1];
+    const value = Number.parseFloat(match[2]);
+    const endpoint = ENDPOINT_LABEL_RE.exec(labels)?.[1];
+    if (endpoint) count[endpoint] = (count[endpoint] || 0) + value;
   }
   return { count, sum };
 }
@@ -100,27 +106,23 @@ export function parsePrometheusHistogram(text: string): Record<string, Histogram
     const trimmed = line.trim();
 
     // Parse bucket lines: martin_http_requests_duration_seconds_bucket{...le="0.1"} 123
-    const match = trimmed.match(
-      /^martin_http_requests_duration_seconds_bucket\{(.*)\}\s+([0-9.eE+-]+)$/,
-    );
-    if (match) {
-      const labels = match[1];
-      const count = parseFloat(match[2]);
-      const endpoint = /endpoint="([^"]+)"/.exec(labels)?.[1];
-      const leMatch = /le="([^"]+)"/.exec(labels);
+    const match = trimmed.match(DURATION_BUCKET_RE);
+    if (!match) continue;
+    const labels = match[1];
+    const count = Number.parseFloat(match[2]);
+    const endpoint = ENDPOINT_LABEL_RE.exec(labels)?.[1];
+    const leMatch = LE_LABEL_RE.exec(labels);
 
-      if (endpoint && leMatch) {
-        const le = leMatch[1] === '+Inf' ? Infinity : parseFloat(leMatch[1]);
+    if (!endpoint || !leMatch) continue;
+    const le = leMatch[1] === '+Inf' ? Number.POSITIVE_INFINITY : Number.parseFloat(leMatch[1]);
 
-        if (!histograms[endpoint]) {
-          histograms[endpoint] = [];
-        }
+    if (!histograms[endpoint]) {
+      histograms[endpoint] = [];
+    }
 
-        // Skip +Inf bucket as it's redundant with count
-        if (le !== Infinity) {
-          histograms[endpoint].push({ count, le });
-        }
-      }
+    // Skip +Inf bucket as it's redundant with count
+    if (le !== Number.POSITIVE_INFINITY) {
+      histograms[endpoint].push({ count, le });
     }
   }
 
@@ -236,13 +238,13 @@ export function parseCacheMetrics(text: string): Record<string, CacheMetrics> {
     if (!match) continue;
 
     const labels = match[1];
-    const value = parseFloat(match[2]);
+    const value = Number.parseFloat(match[2]);
     if (!Number.isFinite(value)) continue;
 
-    const cache = /cache="([^"]+)"/.exec(labels)?.[1];
-    const result = /result="([^"]+)"/.exec(labels)?.[1];
+    const cache = CACHE_LABEL_RE.exec(labels)?.[1];
+    const result = RESULT_LABEL_RE.exec(labels)?.[1];
     if (!cache || (result !== 'hit' && result !== 'miss')) continue;
-    const zoom = /zoom="([^"]*)"/.exec(labels)?.[1] ?? '';
+    const zoom = ZOOM_LABEL_RE.exec(labels)?.[1] ?? '';
 
     if (!buckets[cache]) buckets[cache] = {};
     const perCache = buckets[cache];

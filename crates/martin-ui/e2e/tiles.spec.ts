@@ -31,7 +31,7 @@ test('zoom to data moves a closer view out to the tiles around the source', asyn
 
   await page.getByRole('button', { name: 'Zoom to data' }).click();
 
-  await around;
+  expect((await around).status()).toBe(200);
 });
 
 test('the tilejson url in the inspect dialog is the one martin serves', async ({

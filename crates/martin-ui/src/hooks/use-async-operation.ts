@@ -4,7 +4,10 @@ import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 
 // A helper function to introduce a delay, which is useful for backoff strategies.
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 interface AsyncOperationState<T> {
   data?: T;

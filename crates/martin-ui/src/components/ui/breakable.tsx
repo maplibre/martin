@@ -1,8 +1,10 @@
 import { Fragment } from 'react';
 
+const BREAK_POINTS = /(?<=[/_-])(?![{/])|(?=\/\{z\})/;
+
 /** Renders an identifier or URL that may only wrap after `/`, `_` or `-` (and keeps `{z}/{x}/{y}` together). */
 export function Breakable({ text }: { text: string }) {
-  const parts = text.split(/(?<=[/_-])(?![{/])|(?=\/\{z\})/);
+  const parts = text.split(BREAK_POINTS);
   return (
     <>
       {parts.map((part, i) => (

@@ -81,9 +81,9 @@ export const reducer = (state: State, action: Action): State => {
       if (toastId) {
         addToRemoveQueue(toastId);
       } else {
-        state.toasts.forEach((toast) => {
-          addToRemoveQueue(toast.id);
-        });
+        for (const existing of state.toasts) {
+          addToRemoveQueue(existing.id);
+        }
       }
 
       return {
@@ -118,9 +118,9 @@ let memoryState: State = { toasts: [] };
 
 function dispatch(action: Action) {
   memoryState = reducer(memoryState, action);
-  listeners.forEach((listener) => {
+  for (const listener of listeners) {
     listener(memoryState);
-  });
+  }
 }
 
 type Toast = Omit<ToasterToast, 'id'>;
@@ -128,9 +128,9 @@ type Toast = Omit<ToasterToast, 'id'>;
 function toast({ ...props }: Toast) {
   const id = genId();
 
-  const update = (props: ToasterToast) =>
+  const update = (next: ToasterToast) =>
     dispatch({
-      toast: { ...props, id },
+      toast: { ...next, id },
       type: 'UPDATE_TOAST',
     });
   const dismiss = () => dispatch({ toastId: id, type: 'DISMISS_TOAST' });
@@ -165,7 +165,7 @@ function useToast() {
         listeners.splice(index, 1);
       }
     };
-  }, [state]);
+  }, []);
 
   return {
     ...state,

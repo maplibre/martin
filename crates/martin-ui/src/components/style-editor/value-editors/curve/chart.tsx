@@ -110,7 +110,7 @@ export function CurveChart({
     const prev = stops[i - 1]?.input;
     const next = stops[i + 1]?.input;
     const lo = prev !== undefined && isPosition(prev) ? prev + unitX : d.x0;
-    const hi = next !== undefined ? next - unitX : d.x1;
+    const hi = next === undefined ? d.x1 : next - unitX;
     if (isPosition(stops[i].input)) stops[i].input = Math.min(hi, Math.max(lo, snap(x, unitX)));
     stops[i].output = clampSpec(snap(y, unitY), spec);
     onChange({ ...value, stops }, drag.key);

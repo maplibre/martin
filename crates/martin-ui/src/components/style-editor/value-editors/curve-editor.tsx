@@ -68,7 +68,9 @@ export function CurveEditor({ spec, value, attributes, zoom, onChange }: CurveEd
       const second = stops[1]?.input;
       const gap = value.mode === 'zoom' ? 2 : (x1 - x0) * 0.1;
       const input =
-        second === undefined ? x0 : Math.max(value.mode === 'zoom' ? 0 : -Infinity, second - gap);
+        second === undefined
+          ? x0
+          : Math.max(value.mode === 'zoom' ? 0 : Number.NEGATIVE_INFINITY, second - gap);
       stops = [{ ...stops[0], input }, ...stops.slice(1)];
     }
     onChange({ ...value, interpolation, stops });

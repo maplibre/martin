@@ -25,6 +25,11 @@
       "linter": {
         "domains": {
           "playwright": "all"
+        },
+        "rules": {
+          "style": {
+            "useConsistentTestIt": "off"
+          }
         }
       }
     }

@@ -53,6 +53,6 @@ export function filterFamilies(families: FontFamily[], query: string): FontFamil
   return families.flatMap((f) => {
     if (f.family.toLowerCase().includes(q)) return [f];
     const variants = f.variants.filter((v) => v.name.toLowerCase().includes(q));
-    return variants.length ? [{ ...f, variants }] : [];
+    return variants.length > 0 ? [{ ...f, variants }] : [];
   });
 }
