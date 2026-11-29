@@ -201,6 +201,7 @@ const PHOTOMETRIC_YCBCR: f64 = 6.0;
 #[tokio::test]
 async fn rgb_jpeg_tiles_pass_through_too() {
     // The same tiles, labelled RGB instead of YCbCr.
+    #[expect(clippy::float_cmp_const, reason = "TIFF tag values are whole numbers stored as f64")]
     let rgb = patched("rgb_jpeg.tif", |bytes| {
         patch_tag(bytes, PHOTOMETRIC, 0, |v| {
             if v == PHOTOMETRIC_YCBCR { PHOTOMETRIC_RGB } else { v }

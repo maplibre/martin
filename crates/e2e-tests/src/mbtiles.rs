@@ -48,7 +48,7 @@ impl MbtilesCli {
     /// Run the command, require it to succeed, and return its output.
     pub async fn run(self) -> String {
         let (status, stdout, stderr) = self.output().await;
-        let output = stdout + &stderr;
+        let output = format!("{stdout}{stderr}");
         assert!(
             status.success(),
             "`mbtiles {}` failed with {status}; output:\n{output}",
@@ -80,7 +80,7 @@ impl MbtilesCli {
     /// Run the command, require it to fail, and return its output.
     pub async fn run_failing(self) -> String {
         let (status, stdout, stderr) = self.output().await;
-        let output = stdout + &stderr;
+        let output = format!("{stdout}{stderr}");
         assert!(
             !status.success(),
             "`mbtiles {}` succeeded; output:\n{output}",

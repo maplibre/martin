@@ -90,7 +90,7 @@ async fn populate_tables(connection_string: &str, count: usize) {
 
         // Some tables get additional indexes
         if i % 2 == 0 {
-            client
+            let _ = client
                 .execute(
                     &format!("CREATE INDEX bench_table_{i}_category_idx ON bench_table_{i} (category)"),
                     &[],
@@ -122,7 +122,7 @@ async fn populate_tables(connection_string: &str, count: usize) {
                 .expect("Failed to insert sample data");
     }
 
-    client.execute("ANALYZE", &[]).await.ok();
+    let _ = client.execute("ANALYZE", &[]).await;
 }
 
 /// Create test MVT functions
@@ -228,7 +228,7 @@ async fn populate_functions(connection_string: &str, count: usize) {
             let comment = format!(
                 "COMMENT ON FUNCTION bench_func_{i}({params}) IS 'Benchmark test function bench_func_{i} - returns MVT tiles'",
             );
-            client.execute(&comment, &[]).await.ok();
+            let _ = client.execute(&comment, &[]).await;
         }
     }
 }
@@ -264,7 +264,7 @@ fn bench_table_discovery(c: &mut Criterion) {
         runtime.block_on(populate_tables(&connection_string, *size));
 
         let config = PostgresConfig {
-            connection_string: Some(connection_string.clone()),
+            connection_string: Some(connection_string),
             ..Default::default()
         };
         let builder = runtime.block_on(build_discovery(&config));
@@ -290,7 +290,7 @@ fn bench_function_discovery(c: &mut Criterion) {
         runtime.block_on(populate_functions(&connection_string, *size));
 
         let config = PostgresConfig {
-            connection_string: Some(connection_string.clone()),
+            connection_string: Some(connection_string),
             ..Default::default()
         };
         let builder = runtime.block_on(build_discovery(&config));

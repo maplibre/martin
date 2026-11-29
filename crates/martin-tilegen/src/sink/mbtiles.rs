@@ -137,7 +137,7 @@ impl TileSink for MbtilesSink {
                         let dedup = tile.dedup_key.map_or(TileDedup::Unique, TileDedup::Key);
                         writer.write(tile.coord, &tile.data, dedup)?;
                     }
-                    tx.send(batch).ok();
+                    let _ = tx.send(batch);
                 }
                 Ok(())
             });

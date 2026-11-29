@@ -665,9 +665,8 @@ mod tests {
             ("secret_access_key", json!("shared-key")),
         ]);
         let mut own = ObjectStoreConfig::default();
-        let mut unrecognized = [("container_credentials_relative_uri", json!("/v2/credentials"))]
-            .into_iter()
-            .collect();
+        let mut unrecognized =
+            std::iter::once(("container_credentials_relative_uri", json!("/v2/credentials"))).collect();
 
         own.finalize_source(&mut unrecognized, "duckdb.sources", &shared).await;
 
