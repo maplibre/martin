@@ -176,30 +176,20 @@ function Workspace({ doc, style }: { doc: StyleDocument; style: StyleSpecificati
     return preview;
   })();
 
-  // schema.version changes whenever schema.sourceLayers would return something new.
-  const entries = useMemo(() => xrayEntries(style, schema.sourceLayers), [style, schema.version]);
+  const entries = useMemo(() => xrayEntries(style, schema.sourceLayers), [style, schema]);
   const focus = layer && entryKeyOf(layer) ? layer : undefined;
   const emphasis = xrayHover ?? (focus && entryKeyOf(focus));
-  const xray = useMemo(
-    () =>
-      mode === 'xray'
-        ? xrayStyle(style, entries, { accent, emphasis, focus, hidden: xrayHidden })
-        : null,
-    [mode, style, entries, accent, emphasis, focus, xrayHidden],
-  );
+  const xray =
+    mode === 'xray'
+      ? xrayStyle(style, entries, { accent, emphasis, focus, hidden: xrayHidden })
+      : null;
   const drawn = mode === 'compare' ? style : (xray ?? paletteStyle);
   const outlined = inspected?.find((f) => f.key === activeFeature)?.geometry;
-  const mapStyle = useMemo(
-    () => (outlined ? withOutline(drawn, outlined, accent) : drawn),
-    [drawn, outlined, accent],
-  );
+  const mapStyle = outlined ? withOutline(drawn, outlined, accent) : drawn;
 
   const compare =
     mode === 'compare' && doc.original ? baseStyle(compareBase, doc.original, doc.versions) : null;
-  const diff = useMemo(
-    () => (compare ? diffStyles(compare.style, style) : null),
-    [compare?.style, style],
-  );
+  const diff = useMemo(() => (compare ? diffStyles(compare.style, style) : null), [compare, style]);
   const listHighlight: LayerHighlight = diff
     ? { layers: diff.changed, reason: 'Changed since the compared version' }
     : {

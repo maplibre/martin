@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useEffectEvent, useState } from 'react';
 import type { CatalogCounts } from '@/components/analytics-section';
 import { AnalyticsSection } from '@/components/analytics-section';
 import { DashboardContent } from '@/components/dashboard-content';
@@ -79,26 +79,26 @@ export default function MartinTileserverDashboard() {
   });
 
   // Load analytics data and set up auto-refresh
+  const refresh = useEffectEvent(() => {
+    analyticsOperation.execute().catch(() => undefined);
+    // Retried with every refresh, so one failed request does not leave the summary loading forever
+    void fetchCounts().then(
+      (next) => {
+        setCounts(next);
+        setCountsFailed(false);
+      },
+      (error) => {
+        console.error('Catalog count failed:', error);
+        setCountsFailed(true);
+      },
+    );
+  });
+
   useEffect(() => {
-    // Initial load
-    const refresh = () => {
-      analyticsOperation.execute().catch(() => undefined);
-      // Retried with every refresh, so one failed request does not leave the summary loading forever
-      void fetchCounts().then(
-        (next) => {
-          setCounts(next);
-          setCountsFailed(false);
-        },
-        (error) => {
-          console.error('Catalog count failed:', error);
-          setCountsFailed(true);
-        },
-      );
-    };
     refresh();
 
     // 15-second refresh interval
-    const interval = setInterval(refresh, 15 * 1000);
+    const interval = setInterval(() => refresh(), 15 * 1000);
 
     return () => clearInterval(interval);
   }, []);

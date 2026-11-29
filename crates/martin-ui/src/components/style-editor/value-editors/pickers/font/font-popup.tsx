@@ -140,6 +140,7 @@ export function FontPopup({
   const listable = pointsAtMartin(glyphs);
 
   useLayoutEffect(() => {
+    // biome-ignore lint/nursery/useReactCompiler: placement is measured from the anchor's DOM rect after layout
     setPlacement(place(anchor));
   }, [anchor]);
 
