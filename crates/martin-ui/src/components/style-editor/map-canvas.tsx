@@ -4,6 +4,8 @@ import { type CSSProperties, useEffect, useEffectEvent, useRef } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { mltAcceptTransformRequest } from '@/lib/mlt';
 
+const HASH_CAMERA = /map=([\d.]+)\/(-?[\d.]+)\/(-?[\d.]+)/;
+
 interface MapCanvasProps {
   /** Style to render; changes are applied as a diff. */
   style: StyleSpecification;
@@ -14,7 +16,7 @@ interface MapCanvasProps {
 }
 
 function cameraFromHash(): { zoom: number; center: [number, number] } | undefined {
-  const m = /map=([\d.]+)\/(-?[\d.]+)\/(-?[\d.]+)/.exec(window.location.hash);
+  const m = HASH_CAMERA.exec(window.location.hash);
   return m ? { center: [Number(m[3]), Number(m[2])], zoom: Number(m[1]) } : undefined;
 }
 

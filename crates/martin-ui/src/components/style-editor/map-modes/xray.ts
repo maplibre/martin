@@ -247,6 +247,7 @@ export interface XrayOptions {
 }
 
 /** Draw order: areas under lines under points, so no geometry hides another kind. */
+const PART_SUFFIX = /:(fill|outline|line|point)$/;
 const PARTS: readonly Part[] = ['raster', 'fill', 'outline', 'line', 'point'];
 
 /** Replaces the style's layers with an unstyled drawing of every entry, keeping sources, sprite and glyphs. */
@@ -285,7 +286,7 @@ export function entryKeyOfXrayLayer(layerId: string): string | undefined {
   if (!layerId.startsWith(XRAY_PREFIX)) return undefined;
   const rest = layerId.slice(XRAY_PREFIX.length);
   if (rest === 'background' || rest.startsWith('focus')) return undefined;
-  return rest.replace(/:(fill|outline|line|point)$/, '');
+  return rest.replace(PART_SUFFIX, '');
 }
 
 /** A rendered feature as far as {@link countXrayFeatures} needs it. */

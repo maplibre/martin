@@ -4,6 +4,8 @@ import { buildMartinUrl } from '@/lib/api';
 import { isMltContentType } from '@/lib/mlt';
 import { isExpression } from './style-spec';
 
+const VECTOR_CONTENT_TYPE = /protobuf|mvt/;
+
 /** Style-level resources the icon and font pickers browse. */
 export interface StyleResources {
   /** The style's `sprite`: one base URL or a list of `{id, url}` sheets (non-default ids prefix icon names as `id:name`). */
@@ -72,7 +74,7 @@ export function useMartinCatalog(): MartinCatalog {
         const tiles = Object.entries(c?.tiles ?? {}).flatMap(([id, t]): MartinTileSource[] => {
           const url = buildMartinUrl(`/${id}`);
           const mlt = isMltContentType(t.content_type);
-          const vector = mlt || /protobuf|mvt/.test(t.content_type);
+          const vector = mlt || VECTOR_CONTENT_TYPE.test(t.content_type);
           const raster = t.content_type.startsWith('image/');
           if (!vector && !raster) return [];
           const spec: SourceSpecification = vector

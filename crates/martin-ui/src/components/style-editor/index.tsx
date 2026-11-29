@@ -82,6 +82,8 @@ import { StyleSettings } from './style-settings/style-settings';
 import { validateStyle } from './style-spec';
 import { type StyleDocument, useStyleDocument } from './use-style-document';
 
+const PATH_SEPARATOR = /[\\/]/;
+
 interface StyleEditorProps {
   /** Catalog id of the style. */
   styleName: string;
@@ -669,7 +671,7 @@ function Header({ doc, styleName, path, maputnikUrl, onClose }: HeaderProps) {
           className="hidden truncate font-mono text-[11px] text-muted-foreground lg:inline"
           title={path}
         >
-          {path.split(/[\\/]/).pop()}
+          {path.split(PATH_SEPARATOR).pop()}
         </span>
       </div>
       <button
