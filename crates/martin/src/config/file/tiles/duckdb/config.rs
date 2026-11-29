@@ -272,7 +272,7 @@ mod tests {
     #[test]
     #[expect(clippy::too_many_lines, reason = "one debug snapshot of both entry kinds")]
     fn source_list_may_mix_database_and_geoparquet() {
-        let yaml = r"
+        let yaml = "
 pool_size: 4
 auto_bounds: quick
 sources:
@@ -467,7 +467,7 @@ sources:
 
     #[test]
     fn source_entry_with_keys_before_database_deserializes_as_database() {
-        let yaml = r"
+        let yaml = "
 sources:
   - pool_size: 2
     auto_publish: false
@@ -489,7 +489,7 @@ sources:
 
     #[test]
     fn source_entry_with_both_keys_deserializes_as_the_first() {
-        let yaml = r"
+        let yaml = "
 sources:
   - database: /data/tiles.duckdb
     geoparquet: /data/buildings.parquet
@@ -555,7 +555,7 @@ sources:
 
     #[test]
     fn source_entry_rejects_missing_database_and_geoparquet() {
-        let yaml = r"
+        let yaml = "
 sources:
   - layer_id: buildings
     srid: 4326
@@ -670,7 +670,7 @@ sources:
 
     #[test]
     fn id_formats_with_known_placeholders_are_accepted() {
-        let yaml = r"
+        let yaml = "
 sources:
   - database: /data/tiles.duckdb
     auto_publish:

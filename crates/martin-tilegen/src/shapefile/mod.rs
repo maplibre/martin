@@ -646,9 +646,11 @@ impl FeatureSource for ShapefileSource {
     }
 
     fn open_readers(&self, count: usize) -> SourceResult<Vec<Box<dyn FeatureReader + '_>>> {
-        Ok((0..count.max(1))
-            .map(|_| Box::new(ShapefileReader::new(self)) as Box<dyn FeatureReader + '_>)
-            .collect())
+        Ok(
+            std::iter::repeat_with(|| Box::new(ShapefileReader::new(self)) as Box<dyn FeatureReader + '_>)
+                .take(count.max(1))
+                .collect(),
+        )
     }
 }
 

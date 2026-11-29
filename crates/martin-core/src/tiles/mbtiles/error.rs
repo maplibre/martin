@@ -7,7 +7,7 @@ use std::path::PathBuf;
 #[derive(thiserror::Error, Debug)]
 pub enum MbtilesError {
     /// Failed to acquire database connection to `MBTiles` file.
-    #[error(r"Unable to acquire connection to file: {0}")]
+    #[error("Unable to acquire connection to file: {0}")]
     AcquireConnError(String, #[source] Box<mbtiles::MbtError>),
 
     /// Wrapper for underlying mbtiles library errors.
@@ -19,7 +19,7 @@ pub enum MbtilesError {
     IoError(#[source] std::io::Error, PathBuf),
 
     /// Unable to parse metadata in file.
-    #[error(r"Unable to parse metadata in file {1}: {0}")]
+    #[error("Unable to parse metadata in file {1}: {0}")]
     InvalidMetadata(String, PathBuf),
 }
 

@@ -294,7 +294,7 @@ pub(crate) mod tests {
 
     pub(crate) fn random_keys(n: usize, spread: u64) -> impl Iterator<Item = SortKey> {
         let mut state = 0x9e37_79b9_7f4a_7c15_u64;
-        (0..n).map(move |_| {
+        std::iter::repeat_with(move || {
             state = state
                 .wrapping_mul(6_364_136_223_846_793_005)
                 .wrapping_add(1_442_695_040_888_963_407);
@@ -302,6 +302,7 @@ pub(crate) mod tests {
             let layer = LayerId::new(u8::try_from(state >> 62).unwrap());
             SortKey::new(tile, layer, Seq::new(0, state & 0xff).unwrap())
         })
+        .take(n)
     }
 
     fn sorter(dir: &tempfile::TempDir, buffer_bytes: usize, max_fan_in: usize) -> Sorter {

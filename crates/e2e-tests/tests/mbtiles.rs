@@ -23,7 +23,7 @@ async fn a_jpeg_source_serves_its_tilejson_and_tiles() {
 
     let response = martin.get("/geography-class-jpg").await;
     assert_eq!(response.status(), 200);
-    insta::with_settings!({filters => vec![(r"(?m)^etag: .*$", "etag: [ETAG]")]}, {
+    insta::with_settings!({filters => vec![("(?m)^etag: .*$", "etag: [ETAG]")]}, {
         insta::assert_snapshot!(response.headers_snapshot(), @"
         content-encoding: br
         content-type: application/json

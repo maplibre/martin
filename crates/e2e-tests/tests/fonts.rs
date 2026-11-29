@@ -83,8 +83,8 @@ async fn a_glyph_range_is_served_as_compressed_protobuf() {
     let response = martin.get(&format!("/font/{REGULAR}/0-255")).await;
     assert_eq!(response.status(), 200);
     insta::with_settings!({filters => vec![
-        (r"(?m)^etag: .*$", "etag: [ETAG]"),
-        (r"(?m)^content-length: .*$", "content-length: [LENGTH]"),
+        ("(?m)^etag: .*$", "etag: [ETAG]"),
+        ("(?m)^content-length: .*$", "content-length: [LENGTH]"),
     ]}, {
         insta::assert_snapshot!(response.headers_snapshot(), @"
         content-encoding: br
@@ -99,8 +99,8 @@ async fn a_glyph_range_is_served_as_compressed_protobuf() {
     let head = martin.head(&format!("/font/{REGULAR}/0-255")).await;
     assert_eq!(head.status(), 200);
     insta::with_settings!({filters => vec![
-        (r"(?m)^etag: .*$", "etag: [ETAG]"),
-        (r"(?m)^content-length: .*$", "content-length: [LENGTH]"),
+        ("(?m)^etag: .*$", "etag: [ETAG]"),
+        ("(?m)^content-length: .*$", "content-length: [LENGTH]"),
     ]}, {
         insta::assert_snapshot!(head.headers_snapshot(), @"
         content-encoding: br

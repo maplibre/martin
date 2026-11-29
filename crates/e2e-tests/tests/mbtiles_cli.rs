@@ -419,7 +419,7 @@ async fn summary_warns_on_a_missing_unique_index() {
     let filters = vec![
         (dir_path.as_str(), "[DIR]"),
         (r"\[DIR\]\\", "[DIR]/"),
-        (r"(?m)^(File size|SQL page size|SQL page count): .*$", "$1: [N]"),
+        ("(?m)^(File size|SQL page size|SQL page count): .*$", "$1: [N]"),
     ];
     insta::with_settings!({ filters => filters }, {
         insta::assert_snapshot!(output, @"

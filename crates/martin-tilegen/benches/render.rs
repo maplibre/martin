@@ -33,14 +33,14 @@ impl Rng {
 /// A 10k-vertex walk of 10 m steps whose heading drifts, like a coastline.
 fn coastline(start: Coord<f64>, rng: &mut Rng) -> LineString<f64> {
     let (mut at, mut heading) = (start, rng.next() * TAU);
-    (0..VERTICES)
-        .map(|_| {
-            heading += rng.next() * 0.3;
-            at.x += heading.cos() * 1e-4;
-            at.y += heading.sin() * 0.6e-4;
-            from_lonlat(at)
-        })
-        .collect()
+    std::iter::repeat_with(|| {
+        heading += rng.next() * 0.3;
+        at.x += heading.cos() * 1e-4;
+        at.y += heading.sin() * 0.6e-4;
+        from_lonlat(at)
+    })
+    .take(VERTICES as usize)
+    .collect()
 }
 
 /// A 10k-vertex ring about 0.4° across with a wavy, noisy shore.

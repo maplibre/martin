@@ -79,7 +79,8 @@ impl Table {
         writer.len += 1;
         let id = SourceId(NonZeroU32::new(writer.len).expect("the id counter starts at one"));
         let (segment, offset) = slot(id);
-        let slots = self.segments[segment].get_or_init(|| (0..1_usize << segment).map(|_| OnceLock::new()).collect());
+        let slots = self.segments[segment]
+            .get_or_init(|| std::iter::repeat_with(OnceLock::new).take(1_usize << segment).collect());
         assert!(slots[offset].set(entry(id)).is_ok(), "each id is pushed once");
         id
     }

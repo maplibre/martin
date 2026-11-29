@@ -136,7 +136,7 @@ async fn a_tilejson_points_back_at_the_source() {
 
     let response = martin.get("/feature_collection_1").await;
     assert_eq!(response.status(), 200);
-    insta::with_settings!({filters => vec![(r"(?m)^etag: .*$", "etag: [ETAG]")]}, {
+    insta::with_settings!({filters => vec![("(?m)^etag: .*$", "etag: [ETAG]")]}, {
         insta::assert_snapshot!(response.headers_snapshot(), @"
         content-encoding: br
         content-type: application/json

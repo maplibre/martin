@@ -333,7 +333,7 @@ impl Progress {
     /// One tracker for each of the `count` threads of `role`.
     pub(crate) fn track(&self, role: Role, count: usize) -> Vec<Tracker<'_>> {
         self.threads[role as usize]
-            .get_or_init(|| (0..count).map(|_| Slot::default()).collect())
+            .get_or_init(|| std::iter::repeat_with(Slot::default).take(count).collect())
             .iter()
             .map(|slot| Tracker {
                 slot,

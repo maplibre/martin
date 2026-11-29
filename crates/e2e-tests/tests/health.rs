@@ -70,7 +70,7 @@ async fn health_reaches_an_ipv6_url() {
     assert!(status.success(), "martin health failed: {log}");
     let request = server.join().expect("the server thread panicked");
     insta::with_settings!({ filters => vec![(r"\[::1\]:\d+", "[::1]:[PORT]"), (r"\r", "")] }, {
-        assert_snapshot!(request.trim_end(), @r"
+        assert_snapshot!(request.trim_end(), @"
         GET /health HTTP/1.1
         accept: */*
         user-agent: martin-health
@@ -87,7 +87,7 @@ async fn health_fails_when_nothing_listens() {
     let url = format!("http://{addr}/health");
     let (status, log) = martin_health(&["--url", &url], &[]).await;
     assert_eq!(status.code(), Some(1));
-    insta::with_settings!({ filters => vec![(r"127\.0\.0\.1:\d+", "[ADDR]"), (r"/health: .*", "/health: [OS ERROR]")] }, {
+    insta::with_settings!({ filters => vec![(r"127\.0\.0\.1:\d+", "[ADDR]"), ("/health: .*", "/health: [OS ERROR]")] }, {
         assert_snapshot!(log.trim_end(), @"cannot reach http://[ADDR]/health: [OS ERROR]");
     });
 }

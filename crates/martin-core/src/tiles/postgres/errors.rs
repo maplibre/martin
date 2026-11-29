@@ -129,11 +129,11 @@ pub enum PostgresError {
     },
 
     /// Tile retrieval error.
-    #[error(r"Unable to get tile {2:#} from {1}: {0}")]
+    #[error("Unable to get tile {2:#} from {1}: {0}")]
     GetTileError(#[source] TokioPostgresError, String, TileCoord),
 
     /// Tile retrieval error with query parameters.
-    #[error(r"Unable to get tile {2:#} with {json_query:?} params from {1}: {0}", json_query=query_to_json(.3.as_ref()))]
+    #[error("Unable to get tile {2:#} with {json_query:?} params from {1}: {0}", json_query=query_to_json(.3.as_ref()))]
     GetTileWithQueryError(#[source] TokioPostgresError, String, TileCoord, Option<UrlQuery>),
 
     /// A feature's geometry is not readable tile-space WKB.
@@ -158,7 +158,7 @@ pub enum PostgresError {
     EngineTable(String, #[source] Box<dyn std::error::Error + Send + Sync>),
 
     /// Martin's engine could not read or render a tile of a table with `layers`.
-    #[error(r"Unable to render tile {2:#} of {1}: {0}")]
+    #[error("Unable to render tile {2:#} of {1}: {0}")]
     EngineError(#[source] Box<martin_tilegen::TileGenError>, String, TileCoord),
 }
 

@@ -387,12 +387,12 @@ mod tests {
         buffer.finish().unwrap();
 
         let mut grouper = TileGrouper::new(sorter.merge(&Progress::default()).unwrap());
-        let batches: Vec<Vec<u64>> = (0..3)
-            .map(|_| {
-                let batch = grouper.next_batch(256, 2 * point.len()).unwrap();
-                batch.iter().map(|tile| tile.tile_id).collect()
-            })
-            .collect();
+        let batches: Vec<Vec<u64>> = std::iter::repeat_with(|| {
+            let batch = grouper.next_batch(256, 2 * point.len()).unwrap();
+            batch.iter().map(|tile| tile.tile_id).collect()
+        })
+        .take(3)
+        .collect();
 
         assert_eq!(batches, [vec![1, 2], vec![3, 4], vec![5]]);
     }
@@ -410,12 +410,12 @@ mod tests {
         buffer.finish().unwrap();
 
         let mut grouper = TileGrouper::new(sorter.merge(&Progress::default()).unwrap());
-        let batches: Vec<Vec<u64>> = (0..3)
-            .map(|_| {
-                let batch = grouper.next_batch(256, 2 * point.len()).unwrap();
-                batch.iter().map(|tile| tile.tile_id).collect()
-            })
-            .collect();
+        let batches: Vec<Vec<u64>> = std::iter::repeat_with(|| {
+            let batch = grouper.next_batch(256, 2 * point.len()).unwrap();
+            batch.iter().map(|tile| tile.tile_id).collect()
+        })
+        .take(3)
+        .collect();
 
         assert_eq!(batches, [vec![1], vec![2], vec![]]);
     }
