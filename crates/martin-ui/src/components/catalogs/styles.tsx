@@ -1,4 +1,4 @@
-import { Brush, Code, Layers, SquarePen, TriangleAlert } from 'lucide-react';
+import { Brush, Code, ImageDown, Layers, SquarePen, TriangleAlert } from 'lucide-react';
 import { CatalogEmpty } from '@/components/catalogs/catalog-empty';
 import { CatalogHeader } from '@/components/catalogs/catalog-header';
 import { StyleIntegrationGuideDialog } from '@/components/dialogs/style-integration-guide';
@@ -7,6 +7,7 @@ import { CatalogSkeleton } from '@/components/loading/catalog-skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { TooltipCopyText } from '@/components/ui/tooltip-copy-text';
 import { buildMartinUrl } from '@/lib/api';
 import { mltAcceptTransformRequest } from '@/lib/mlt';
@@ -96,6 +97,8 @@ interface StylesCatalogProps {
   onRetry?: () => void;
   isRetrying?: boolean;
   onEditStyle?: (styleName: string) => void;
+  /** Opens the static image editor; `undefined` when Martin does not render. */
+  onStaticImage?: (styleName: string) => void;
   selectedStyleForGuide?: string | undefined;
   onStyleGuide?: (styleName: string | undefined) => void;
 }
@@ -108,6 +111,7 @@ export function StylesCatalog({
   onRetry,
   isRetrying = false,
   onEditStyle,
+  onStaticImage,
   selectedStyleForGuide,
   onStyleGuide = () => undefined,
 }: StylesCatalogProps) {
@@ -216,15 +220,43 @@ export function StylesCatalog({
                   <SquarePen />
                   Edit
                 </Button>
-                <Button
-                  className="min-w-0 flex-1"
-                  onClick={() => onStyleGuide(name)}
-                  size="sm"
-                  variant="outline"
-                >
-                  <Code />
-                  Integration Guide
-                </Button>
+                {onStaticImage ? (
+                  <Button
+                    className="min-w-0 flex-1"
+                    onClick={() => onStaticImage(name)}
+                    size="sm"
+                    variant="outline"
+                  >
+                    <ImageDown />
+                    Static image
+                  </Button>
+                ) : null}
+                {onStaticImage ? (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        aria-label="Integration Guide"
+                        className="shrink-0"
+                        onClick={() => onStyleGuide(name)}
+                        size="sm"
+                        variant="outline"
+                      >
+                        <Code />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Integration Guide</TooltipContent>
+                  </Tooltip>
+                ) : (
+                  <Button
+                    className="min-w-0 flex-1"
+                    onClick={() => onStyleGuide(name)}
+                    size="sm"
+                    variant="outline"
+                  >
+                    <Code />
+                    Integration Guide
+                  </Button>
+                )}
               </div>
             </CardContent>
           </Card>

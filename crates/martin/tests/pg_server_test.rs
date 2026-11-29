@@ -23,6 +23,7 @@ macro_rules! create_app {
                     ::martin::srv::Catalog::new(
                         #[cfg(feature = "resources")]
                         &state,
+                        &::martin::config::file::srv::SrvConfig::default(),
                     )
                     .unwrap(),
                 ))
@@ -208,7 +209,11 @@ postgres:
       view_name_existing_two_schemas.1:
         content_type: application/x-protobuf
         description: schema_b.view_name_existing_two_schemas.b_geom
-    settings: {}
+    settings:
+      rendering: ~
+      purge_cache: false
+      ogc_api: false
+      metrics: false
     "#);
 }
 
@@ -1200,6 +1205,7 @@ tables:
                 ::martin::srv::Catalog::new(
                     #[cfg(feature = "resources")]
                     &state,
+                    &::martin::config::file::srv::SrvConfig::default(),
                 )
                 .unwrap(),
             ))
