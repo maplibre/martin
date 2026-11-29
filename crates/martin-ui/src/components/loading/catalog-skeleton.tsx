@@ -12,7 +12,7 @@ function CatalogItemSkeleton() {
       <CardHeader>
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <Skeleton className="h-5 w-5" />
+            <Skeleton className="size-5" />
             <Skeleton className="h-6 w-32" />
           </div>
           <Skeleton className="h-6 w-16" />
@@ -50,13 +50,13 @@ export function CatalogSkeleton({ title, description }: CatalogSkeletonProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h2>
+          <h2 className="text-foreground text-2xl font-semibold tracking-tight">{title}</h2>
           <p className="text-muted-foreground">{description}</p>
         </div>
         <Skeleton className="h-10 w-64" />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
         <CatalogItemSkeleton />
         <CatalogItemSkeleton />
         <CatalogItemSkeleton />

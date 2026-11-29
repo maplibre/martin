@@ -8,7 +8,7 @@ const Card = ({
   ...props
 }: React.HTMLAttributes<HTMLDivElement> & { ref?: React.RefObject<HTMLDivElement | null> }) => (
   <div
-    className={cn('rounded-xl border bg-card text-card-foreground shadow-card', className)}
+    className={cn('bg-card text-card-foreground shadow-card rounded-xl border', className)}
     ref={ref}
     {...props}
   />
@@ -30,7 +30,7 @@ const CardTitle = ({
   ...props
 }: React.HTMLAttributes<HTMLDivElement> & { ref?: React.RefObject<HTMLDivElement | null> }) => (
   <div
-    className={cn('text-base font-semibold leading-snug tracking-tight', className)}
+    className={cn('text-base leading-snug font-semibold tracking-tight', className)}
     ref={ref}
     {...props}
   />
@@ -42,7 +42,7 @@ const CardDescription = ({
   ref,
   ...props
 }: React.HTMLAttributes<HTMLDivElement> & { ref?: React.RefObject<HTMLDivElement | null> }) => (
-  <div className={cn('text-sm text-muted-foreground', className)} ref={ref} {...props} />
+  <div className={cn('text-muted-foreground text-sm', className)} ref={ref} {...props} />
 );
 CardDescription.displayName = 'CardDescription';
 

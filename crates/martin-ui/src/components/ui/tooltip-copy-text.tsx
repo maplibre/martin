@@ -18,7 +18,7 @@ export function TooltipCopyText({ text, className, ...props }: TooltipCopyTextPr
       <TooltipTrigger
         aria-label={`Copy ${text}`}
         className={cn(
-          'block w-full min-w-0 cursor-copy line-clamp-2 rounded-sm [overflow-wrap:anywhere] text-left font-mono text-sm font-medium',
+          'line-clamp-2 block w-full min-w-0 cursor-copy rounded-sm text-left font-mono text-sm font-medium [overflow-wrap:anywhere]',
           className,
         )}
         onClick={() => copy(text)}
@@ -29,7 +29,7 @@ export function TooltipCopyText({ text, className, ...props }: TooltipCopyTextPr
       <TooltipContent className="max-w-[min(24rem,90vw)]" {...props}>
         <div className="flex flex-col gap-2 p-0.5">
           <div className="font-mono text-sm [overflow-wrap:anywhere]">{text}</div>
-          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+          <div className="text-muted-foreground flex items-center gap-1 text-xs">
             <Copy className="size-3" /> Click to copy
           </div>
         </div>

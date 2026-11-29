@@ -28,10 +28,10 @@ const CodeBlock = ({ code }: { code: string }) => {
   const [wrap, setWrap] = useState(false);
 
   return (
-    <div className="relative min-w-0 rounded-md border bg-sunken">
+    <div className="bg-sunken relative min-w-0 rounded-md border">
       <Button
         aria-label={copied ? 'Code copied' : 'Copy code'}
-        className="absolute right-1.5 top-1.5 z-10 bg-sunken/90 backdrop-blur"
+        className="bg-sunken/90 absolute top-1.5 right-1.5 z-10 backdrop-blur"
         onClick={() => copy(code)}
         size="sm"
         variant="ghost"
@@ -50,7 +50,7 @@ const CodeBlock = ({ code }: { code: string }) => {
       </Button>
       <Button
         aria-pressed={wrap}
-        className="absolute left-1.5 top-1.5 z-10 bg-sunken/90 backdrop-blur sm:hidden"
+        className="bg-sunken/90 absolute top-1.5 left-1.5 z-10 backdrop-blur sm:hidden"
         onClick={() => setWrap((w) => !w)}
         size="sm"
         variant="ghost"
@@ -58,7 +58,7 @@ const CodeBlock = ({ code }: { code: string }) => {
         {wrap ? 'Scroll lines' : 'Wrap lines'}
       </Button>
       <pre
-        className={`max-w-full p-4 pt-14 text-xs leading-relaxed sm:overflow-x-auto sm:whitespace-pre sm:pt-12 sm:text-sm ${wrap ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'overflow-x-auto whitespace-pre [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:[mask-image:none]'}`}
+        className={`max-w-full p-4 pt-14 text-xs leading-relaxed sm:overflow-x-auto sm:pt-12 sm:text-sm sm:whitespace-pre ${wrap ? '[overflow-wrap:anywhere] whitespace-pre-wrap' : 'overflow-x-auto [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] whitespace-pre sm:[mask-image:none]'}`}
       >
         <code>{code}</code>
       </pre>
@@ -196,7 +196,7 @@ function MyMap() {
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle className="flex items-start gap-2 text-xl">
-            <Code aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand" />
+            <Code aria-hidden="true" className="text-brand mt-0.5 size-5 shrink-0" />
             <span className="min-w-0">
               Integration Guide: <code className="font-mono text-lg">{name}</code>
             </span>
@@ -209,7 +209,7 @@ function MyMap() {
 
         <div className="min-w-0 space-y-6">
           {/* Style Information */}
-          <section className="rounded-lg border bg-card p-4">
+          <section className="bg-card rounded-lg border p-4">
             <h3 className="mb-3 text-sm font-semibold">Style Information</h3>
             <div className="space-y-4">
               <CopyableUrl label="Style URL" url={styleUrl} />
@@ -275,7 +275,7 @@ function MyMap() {
                   <CodeBlock code={reactCode} />
                 </div>
 
-                <p className="text-sm text-muted-foreground">
+                <p className="text-muted-foreground text-sm">
                   MapLibre GL JS does not send an <code>Accept</code> header on tile requests yet.
                   Sources served as MLT additionally need a <code>transformRequest</code> that adds
                   it. See the{' '}
@@ -331,9 +331,9 @@ function MyMap() {
           </Tabs>
 
           {/* Additional Resources */}
-          <section className="rounded-lg border bg-card p-4">
+          <section className="bg-card rounded-lg border p-4">
             <h3 className="mb-2 text-sm font-semibold">Additional Resources</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
+            <div className="grid grid-cols-1 gap-2 text-sm md:grid-cols-2">
               <Button asChild className="justify-start" size="sm" variant="ghost">
                 <a
                   href="https://maplibre.org/maplibre-style-spec/"

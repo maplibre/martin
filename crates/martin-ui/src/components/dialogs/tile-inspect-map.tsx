@@ -321,9 +321,9 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
       }}
     >
       <div className="flex flex-col">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-card p-2">
+        <div className="bg-card flex flex-wrap items-center justify-between gap-2 border-b p-2">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="shrink-0 pl-1 text-xs font-medium text-muted-foreground">Basemap</span>
+            <span className="text-muted-foreground shrink-0 pl-1 text-xs font-medium">Basemap</span>
             <UnderlayPicker onChange={setSelectedUnderlay} value={selectedUnderlay} />
           </div>
           <Button
@@ -336,7 +336,7 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
             Zoom to data
           </Button>
         </div>
-        <div className="relative h-[40dvh] min-h-56 bg-sunken sm:h-[clamp(280px,38dvh,460px)]">
+        <div className="bg-sunken relative h-[40dvh] min-h-56 sm:h-[clamp(280px,38dvh,460px)]">
           {isImageSource ? (
             <MapLibreMap
               hash="map"
@@ -367,7 +367,7 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
               className="pointer-events-none absolute inset-x-0 top-3 flex justify-center px-3"
               role="status"
             >
-              <p className="rounded-full border bg-card/95 px-3 py-1.5 text-center text-sm text-muted-foreground shadow-card">
+              <p className="bg-card/95 text-muted-foreground shadow-card rounded-full border px-3 py-1.5 text-center text-sm">
                 No features in this view. Zoom or pan to find data.
               </p>
             </div>
@@ -380,13 +380,13 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
             >
               {tileJsonOperation.error ? (
                 <>
-                  <p className="text-sm font-medium text-foreground">Couldn't load this source</p>
-                  <p className="text-xs text-muted-foreground">{tileJsonOperation.error.message}</p>
+                  <p className="text-foreground text-sm font-medium">Couldn't load this source</p>
+                  <p className="text-muted-foreground text-xs">{tileJsonOperation.error.message}</p>
                 </>
               ) : (
                 <>
                   <LoadingSpinner />
-                  <p className="text-sm text-muted-foreground">Loading tiles…</p>
+                  <p className="text-muted-foreground text-sm">Loading tiles…</p>
                 </>
               )}
             </div>

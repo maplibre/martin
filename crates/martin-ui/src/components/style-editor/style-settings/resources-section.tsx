@@ -189,7 +189,7 @@ function SheetRow({
           </div>
         ) : (
           <span
-            className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground"
+            className="text-muted-foreground min-w-0 flex-1 truncate font-mono text-[11px]"
             title={sheet.url}
           >
             {sheet.url}

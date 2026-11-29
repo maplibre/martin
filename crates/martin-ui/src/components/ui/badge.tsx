@@ -5,17 +5,17 @@ import type * as React from 'react';
 import { cn } from '@/lib/utils';
 
 const badgeVariants = cva(
-  'inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium w-fit max-w-full whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none transition-colors overflow-hidden',
+  'inline-flex w-fit max-w-full shrink-0 items-center justify-center gap-1 overflow-hidden rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-colors [&>svg]:pointer-events-none [&>svg]:size-3',
   {
     defaultVariants: {
       variant: 'default',
     },
     variants: {
       variant: {
-        default: 'border-transparent bg-brand-soft text-brand-soft-foreground [a&]:hover:bg-accent',
-        destructive: 'border-transparent bg-destructive text-destructive-foreground',
+        default: 'bg-brand-soft text-brand-soft-foreground [a&]:hover:bg-accent border-transparent',
+        destructive: 'bg-destructive text-destructive-foreground border-transparent',
         outline: 'text-muted-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
-        secondary: 'border-transparent bg-secondary text-secondary-foreground [a&]:hover:bg-accent',
+        secondary: 'bg-secondary text-secondary-foreground [a&]:hover:bg-accent border-transparent',
       },
     },
   },

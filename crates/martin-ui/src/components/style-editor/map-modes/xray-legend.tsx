@@ -36,14 +36,14 @@ export function XrayLegend({
   return (
     <section
       aria-label="Source layers"
-      className="pointer-events-auto flex max-h-full w-64 flex-col overflow-hidden rounded-lg border bg-card/95 text-xs shadow-sm backdrop-blur"
+      className="bg-card/95 pointer-events-auto flex max-h-full w-64 flex-col overflow-hidden rounded-lg border text-xs shadow-sm backdrop-blur"
     >
       <header className="flex items-center justify-between border-b px-2.5 py-1.5">
-        <h3 className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+        <h3 className="text-muted-foreground text-[11px] font-semibold tracking-wide uppercase">
           Source layers
         </h3>
         <button
-          className="text-[11px] text-muted-foreground hover:text-foreground"
+          className="text-muted-foreground hover:text-foreground text-[11px]"
           onClick={() =>
             onToggle(
               entries.map((e) => e.key),
@@ -56,10 +56,10 @@ export function XrayLegend({
         </button>
       </header>
       {focusKey && focusLayer ? (
-        <p className="flex items-center gap-1.5 border-b px-2.5 py-1.5 text-[11px] text-muted-foreground">
-          <span className="size-2 shrink-0 rounded-full bg-editor-accent" />
+        <p className="text-muted-foreground flex items-center gap-1.5 border-b px-2.5 py-1.5 text-[11px]">
+          <span className="bg-editor-accent size-2 shrink-0 rounded-full" />
           <span className="min-w-0 truncate">
-            Matches <span className="font-mono text-foreground">{focusLayer}</span>
+            Matches <span className="text-foreground font-mono">{focusLayer}</span>
           </span>
         </p>
       ) : null}
@@ -67,7 +67,7 @@ export function XrayLegend({
         {[...bySource.entries()].map(([source, group]) => (
           <div key={source}>
             <p
-              className="truncate px-2.5 pt-1.5 pb-0.5 font-mono text-[10px] text-muted-foreground"
+              className="text-muted-foreground truncate px-2.5 pt-1.5 pb-0.5 font-mono text-[10px]"
               title={source}
             >
               {source}
@@ -94,7 +94,7 @@ export function XrayLegend({
           </div>
         ))}
       </div>
-      <p className="border-t px-2.5 py-1.5 text-[10px] text-muted-foreground">
+      <p className="text-muted-foreground border-t px-2.5 py-1.5 text-[10px]">
         Hover a row to bring it forward · Alt-click to show only it
       </p>
     </section>
@@ -125,7 +125,7 @@ function LegendRow({
       <button
         aria-pressed={visible}
         className={cn(
-          'group flex h-7 w-full items-center gap-2 px-2.5 text-left hover:bg-muted',
+          'group hover:bg-muted flex h-7 w-full items-center gap-2 px-2.5 text-left',
           focused && 'bg-editor-accent-soft',
         )}
         onBlur={() => onHover(false)}
@@ -158,20 +158,20 @@ function LegendRow({
           {name}
         </span>
         {unused ? (
-          <span className="shrink-0 rounded bg-muted px-1 text-[10px] text-muted-foreground">
+          <span className="bg-muted text-muted-foreground shrink-0 rounded px-1 text-[10px]">
             unused
           </span>
         ) : null}
-        <span className="w-9 shrink-0 text-right font-mono text-[10px] text-muted-foreground tabular-nums">
+        <span className="text-muted-foreground w-9 shrink-0 text-right font-mono text-[10px] tabular-nums">
           {entry.kind === 'vector' ? (count ?? '') : ''}
         </span>
         {visible ? (
           <Eye
             aria-hidden="true"
-            className="size-3.5 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100"
+            className="text-muted-foreground size-3.5 shrink-0 opacity-0 group-hover:opacity-100"
           />
         ) : (
-          <EyeOff aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+          <EyeOff aria-hidden="true" className="text-muted-foreground size-3.5 shrink-0" />
         )}
       </button>
     </li>

@@ -42,7 +42,7 @@ function NumberField({
   return (
     <input
       aria-label={label}
-      className="h-6 w-9 shrink-0 rounded border bg-background px-1 text-center font-mono text-[11px] tabular-nums placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-accent"
+      className="bg-background placeholder:text-muted-foreground/60 focus-visible:ring-editor-accent h-6 w-9 shrink-0 rounded border px-1 text-center font-mono text-[11px] tabular-nums focus-visible:ring-1 focus-visible:outline-none"
       defaultValue={value ?? ''}
       inputMode="decimal"
       key={String(value)}
@@ -132,7 +132,7 @@ export function ZoomRange({ min, max, zoom, onZoomRange }: ZoomRangeProps) {
         aria-valuenow={value}
         aria-valuetext={fmt(value)}
         className={cn(
-          'absolute top-[15px] size-3.5 -translate-x-1/2 cursor-grab rounded-full border-2 bg-background shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-editor-accent',
+          'bg-background focus-visible:ring-editor-accent absolute top-[15px] size-3.5 -translate-x-1/2 cursor-grab rounded-full border-2 shadow-sm focus-visible:ring-2 focus-visible:outline-none',
           isSet ? 'border-editor-accent' : 'border-muted-foreground/50',
         )}
         onKeyDown={onKeyDown(kind)}
@@ -171,7 +171,7 @@ export function ZoomRange({ min, max, zoom, onZoomRange }: ZoomRangeProps) {
             }}
             ref={track}
           >
-            <div className="absolute inset-x-0 top-[20px] h-1 rounded-full bg-muted" />
+            <div className="bg-muted absolute inset-x-0 top-[20px] h-1 rounded-full" />
             <div
               className={cn(
                 'absolute top-[20px] h-1 rounded-full',
@@ -184,14 +184,14 @@ export function ZoomRange({ min, max, zoom, onZoomRange }: ZoomRangeProps) {
               style={{ left: pct(zoom) }}
               title={`Current zoom ${fmt(zoom)}`}
             >
-              <div className="text-center font-mono text-[10px] leading-3 text-editor-accent tabular-nums">
+              <div className="text-editor-accent text-center font-mono text-[10px] leading-3 tabular-nums">
                 {fmt(zoom)}
               </div>
-              <div className="mx-auto h-4 w-px bg-editor-accent" />
+              <div className="bg-editor-accent mx-auto h-4 w-px" />
             </div>
             {TICKS.map((t) => (
               <span
-                className="pointer-events-none absolute top-[31px] -translate-x-1/2 font-mono text-[9px] leading-3 text-muted-foreground/60 tabular-nums"
+                className="text-muted-foreground/60 pointer-events-none absolute top-[31px] -translate-x-1/2 font-mono text-[9px] leading-3 tabular-nums"
                 key={t}
                 style={{ left: pct(t) }}
               >
@@ -211,7 +211,7 @@ export function ZoomRange({ min, max, zoom, onZoomRange }: ZoomRangeProps) {
           value={max}
         />
       </div>
-      {unset ? <p className="text-[11px] text-muted-foreground">All zooms</p> : null}
+      {unset ? <p className="text-muted-foreground text-[11px]">All zooms</p> : null}
       {!unset && hidden ? (
         <p className="text-[11px] text-amber-600 dark:text-amber-400">
           Hidden at {fmt(zoom)} (outside range)
