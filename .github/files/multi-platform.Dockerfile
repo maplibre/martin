@@ -1,7 +1,7 @@
 # Builds the glibc (default), full and static (-legacycpu) images from Wolfi packages on scratch, keeping the apk database for image scanners.
 
 # Runs on the build platform and installs the target platform's packages, so arm64 images build without emulation.
-FROM --platform=$BUILDPLATFORM cgr.dev/chainguard/wolfi-base:latest@sha256:4cf5932a0f95a88af352f77e4efa67480cab0e1f7a48f0eddca3cce003a7c0fb AS wolfi
+FROM --platform=$BUILDPLATFORM cgr.dev/chainguard/wolfi-base:latest@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7 AS wolfi
 ARG TARGETARCH
 # Installs into /rootfs from the Wolfi repository instead of wolfi-base's default Chainguard one, skipping package scripts because /rootfs has no shell.
 ENV APK="apk add --no-cache --no-scripts --initdb --root /rootfs --keys-dir /etc/apk/keys --repository https://packages.wolfi.dev/os --arch"
