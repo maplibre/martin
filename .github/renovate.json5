@@ -50,9 +50,18 @@
       groupName: 'sqlite crates',
     },
     {
-      // Maintained by us, so no need to wait for the ecosystem to catch up.
+      // Published by @CommanderStorm or @nyurik (direct crates.io owners) or MapLibre, so no need to
+      // wait for the ecosystem to catch up.
       matchManagers: ['cargo'],
-      matchPackageNames: ['maplibre_native', 'mlt-core'],
+      matchPackageNames: [
+        'mln-rs',
+        'mlt-core',
+        'osmflow',
+        'pmtiles',
+        'sqlite-compressions',
+        'sqlite-hashes',
+        'tilejson',
+      ],
       minimumReleaseAge: '0 days',
     },
     {
