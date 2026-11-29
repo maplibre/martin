@@ -846,7 +846,7 @@ jobs:
         run: choco install sqlite --yes
         shell: powershell
       - name: Install and run Postgis
-        uses: CommanderStorm/action-setup-postgis@89d70259abbd222a5e23a2b68e34590830069d1c # nyurik/action-setup-postgis#22
+        uses: CommanderStorm/action-setup-postgis@d477775c3ff47870fe24ee04de6e066a9829b67d # nyurik/action-setup-postgis#22
         id: pg
         with: { username: 'postgres', password: 'postgres', database: 'test', postgres-version: 16, port: 34837, postgis_version: 3.5.2 }
       - name: Init database
