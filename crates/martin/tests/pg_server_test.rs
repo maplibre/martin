@@ -209,7 +209,11 @@ postgres:
       view_name_existing_two_schemas.1:
         content_type: application/x-protobuf
         description: schema_b.view_name_existing_two_schemas.b_geom
-    settings: {}
+    settings:
+      rendering: ~
+      purge_cache: false
+      ogc_api: false
+      metrics: false
     "#);
 }
 
