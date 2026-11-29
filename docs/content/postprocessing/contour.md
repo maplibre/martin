@@ -137,7 +137,7 @@ Martin cuts every line where it crosses the tile edge and keeps those points thr
 
 With both on, tiles are about a quarter larger and tracing takes a few milliseconds longer per tile.
 Set either to `0` to switch that stage off.
-Setting both to `0` traces unsmoothed lines, which still meet exactly at tile edges.
+Setting both to `0` switches smoothing off, and lines still meet exactly at tile edges.
 
 A tile [traced from an ancestor](#variable-depth-sources) is upsampled from coarser data, so Martin widens the blur by the same factor to cover the same ground as on a native tile.
 The blur never reaches past the `fetch_margin`: it is capped at a third of it, since the kernel reaches three standard deviations.
