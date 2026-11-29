@@ -116,6 +116,7 @@ async fn catalog_follows_create_and_drop_through_the_reloader() {
                 martin::srv::Catalog::new(
                     #[cfg(feature = "resources")]
                     &state,
+                    &::martin::config::file::srv::SrvConfig::default(),
                 )
                 .expect("catalog"),
             ))

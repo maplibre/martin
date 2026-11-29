@@ -199,6 +199,7 @@ async fn pmt_s3_polls_catalog_via_public_api() {
                 martin::srv::Catalog::new(
                     #[cfg(feature = "resources")]
                     &state,
+                    &::martin::config::file::srv::SrvConfig::default(),
                 )
                 .unwrap(),
             ))
@@ -315,6 +316,7 @@ async fn pmt_s3_in_place_blob_overwrite_updates_existing_source() {
                 martin::srv::Catalog::new(
                     #[cfg(feature = "resources")]
                     &state,
+                    &::martin::config::file::srv::SrvConfig::default(),
                 )
                 .unwrap(),
             ))

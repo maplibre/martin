@@ -15,7 +15,9 @@ macro_rules! create_app {
         let state = mock_sources(mock_cfg($sources).await).await.0;
         ::actix_web::test::init_service(
             ::actix_web::App::new()
-                .app_data(actix_web::web::Data::new(::martin::srv::Catalog::new(&state).unwrap()))
+                .app_data(actix_web::web::Data::new(
+                    ::martin::srv::Catalog::new(&state, &SrvConfig::default()).unwrap(),
+                ))
                 .app_data(actix_web::web::Data::new(state.tile_manager))
                 .app_data(actix_web::web::Data::new(state.styles))
                 .app_data(actix_web::web::Data::new(SrvConfig::default()))

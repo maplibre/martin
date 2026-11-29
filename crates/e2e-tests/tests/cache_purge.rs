@@ -74,6 +74,7 @@ async fn without_a_tile_cache_the_body_says_so() {
         .await
         .expect("failed to start martin");
 
+    assert_eq!(martin.get("/catalog").await.json()["settings"]["purge_cache"], true);
     let purged = martin.delete("/cache/pmt").await;
     assert_eq!(purged.status(), 200);
     assert_eq!(
@@ -100,6 +101,7 @@ async fn the_route_is_absent_unless_enabled() {
         .expect("failed to start martin");
 
     assert_eq!(martin.delete("/cache/pmt").await.status(), 404);
+    assert_eq!(martin.get("/catalog").await.json()["settings"]["purge_cache"], false);
 
     martin.stop().await;
 }

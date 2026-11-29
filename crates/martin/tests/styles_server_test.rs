@@ -18,6 +18,7 @@ macro_rules! create_app {
                 ::martin::srv::Catalog::new(
                     #[cfg(feature = "resources")]
                     &state,
+                    &::martin::config::file::srv::SrvConfig::default(),
                 )
                 .unwrap(),
             ))
@@ -81,9 +82,15 @@ async fn catalog_settings_with_rendering_feature() {
     let body: Value = read_body_json(response).await;
 
     insta::with_settings!({sort_maps => true}, {
-        assert_json_snapshot!(body["settings"], @r#"
+        assert_json_snapshot!(body["settings"]["rendering"], @r#"
         {
-          "rendering": true
+          "max_static_height": 2048,
+          "max_static_width": 2048,
+          "pixel_ratios": [
+            1,
+            2
+          ],
+          "tile_size": 512
         }
         "#);
     });

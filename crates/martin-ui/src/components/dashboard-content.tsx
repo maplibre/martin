@@ -4,6 +4,7 @@ import { FontCatalog } from '@/components/catalogs/font';
 import { SpriteCatalog } from '@/components/catalogs/sprite';
 import { StylesCatalog } from '@/components/catalogs/styles';
 import { ErrorBoundary } from '@/components/error/error-boundary';
+import { StaticImageEditor } from '@/components/static-image';
 import { StyleEditor } from '@/components/style-editor';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Toaster } from '@/components/ui/toaster';
@@ -37,6 +38,7 @@ export function DashboardContent() {
     guide: undefined,
     inspect: undefined,
     preview: undefined,
+    render: undefined,
     search: '',
     style: undefined,
     tab: 'tiles',
@@ -61,6 +63,17 @@ export function DashboardContent() {
   useEffect(() => {
     void loadCatalogOnMount();
   }, []);
+
+  const rendering = catalogOperation.data?.settings.rendering;
+  if (params.render && rendering && catalogOperation.data?.styles?.[params.render]) {
+    return (
+      <StaticImageEditor
+        onClose={() => updateParam('render', undefined)}
+        rendering={rendering}
+        styleName={params.render}
+      />
+    );
+  }
 
   // If editing a style, show the editor
   if (params.style && catalogOperation.data?.styles?.[params.style]) {
@@ -126,6 +139,7 @@ export function DashboardContent() {
             isLoading={catalogOperation.isLoading}
             onEditStyle={(styleName) => updateParam('style', styleName)}
             onRetry={retryCatalog}
+            onStaticImage={rendering ? (styleName) => updateParam('render', styleName) : undefined}
             onStyleGuide={(styleName) => updateParam('guide', styleName)}
             searchQuery={params.search ?? ''}
             selectedStyleForGuide={params.guide}

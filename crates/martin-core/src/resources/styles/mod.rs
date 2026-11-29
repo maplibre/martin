@@ -171,6 +171,13 @@ impl StyleSources {
         self.pools.is_some()
     }
 
+    /// Size of rendered XYZ tiles, or `None` while rendering is disabled.
+    #[cfg(feature = "rendering")]
+    #[must_use]
+    pub fn tile_size(&self) -> Option<TileSize> {
+        self.pools.as_ref().map(RenderPools::tile_size)
+    }
+
     /// Adds a style JSON file with an ID to the catalog.
     pub fn add_style(&self, id: String, path: PathBuf) {
         debug_assert!(path.is_file());
