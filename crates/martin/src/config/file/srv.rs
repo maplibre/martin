@@ -173,6 +173,15 @@ impl SrvConfig {
             .then(|| CacheControlHeader(HeaderValue::from_static("max-age=0, stale-while-revalidate=86400")))
     }
 
+    /// Whether `DELETE /cache/{source_id}` is served.
+    #[cfg(feature = "_tiles")]
+    #[must_use]
+    pub fn serves_purge_cache(&self) -> bool {
+        self.endpoints
+            .as_ref()
+            .is_some_and(|endpoints| endpoints.purge_cache.unwrap_or(false))
+    }
+
     /// The URL path prefix under which Martin is publicly served, derived from
     /// the explicit config (not request headers).
     ///

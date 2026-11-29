@@ -10,7 +10,10 @@ use serde::{Deserialize, Serialize};
 
 #[cfg(feature = "resources")]
 use crate::config::file::ServerState;
+use crate::config::file::srv::SrvConfig;
 use crate::srv::ServerStartError;
+#[cfg(feature = "rendering")]
+use crate::srv::styles_static::{MAX_HEIGHT, MAX_WIDTH};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "unstable-schemas", derive(schemars::JsonSchema, utoipa::ToSchema))]
@@ -35,17 +38,44 @@ pub struct Catalog {
     pub settings: CatalogSettings,
 }
 
-/// Server-wide capability flags
+/// Optional server features, so a client offers only what this server serves.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "unstable-schemas", derive(schemars::JsonSchema, utoipa::ToSchema))]
 pub struct CatalogSettings {
-    /// Whether server-side style rendering endpoints are enabled.
-    #[cfg(all(feature = "rendering", feature = "resources"))]
-    pub rendering: bool,
+    /// Limits of the rendered tile and static image endpoints, or `null` when this server does not render.
+    #[cfg_attr(feature = "unstable-schemas", schema(required = true))]
+    pub rendering: Option<RenderingSettings>,
+    /// Whether `DELETE /cache/{source_id}` drops a source's cached tiles.
+    pub purge_cache: bool,
+    /// Whether the OGC API is served under `/ogc`.
+    pub ogc_api: bool,
+    /// Whether Prometheus metrics are served at `/_/metrics`.
+    pub metrics: bool,
+}
+
+/// Limits of the rendered tile and static image endpoints.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "unstable-schemas", derive(schemars::JsonSchema, utoipa::ToSchema))]
+pub struct RenderingSettings {
+    /// Width and height of a rendered XYZ tile in pixels, before the pixel ratio.
+    pub tile_size: u32,
+    /// The `@{n}x` pixel ratios rendered tiles and static images are served at.
+    pub pixel_ratios: Vec<u8>,
+    /// Largest width of a static image in pixels, before the pixel ratio.
+    pub max_static_width: u32,
+    /// Largest height of a static image in pixels, before the pixel ratio.
+    pub max_static_height: u32,
 }
 
 impl Catalog {
-    pub fn new(#[cfg(feature = "resources")] state: &ServerState) -> Result<Self, ServerStartError> {
+    pub fn new(
+        #[cfg(feature = "resources")] state: &ServerState,
+        #[cfg_attr(
+            not(feature = "_tiles"),
+            expect(unused_variables, reason = "only tile builds serve cache purging")
+        )]
+        config: &SrvConfig,
+    ) -> Result<Self, ServerStartError> {
         Ok(Self {
             #[cfg(feature = "_tiles")]
             tiles: BTreeMap::default(),
@@ -56,8 +86,21 @@ impl Catalog {
             #[cfg(feature = "resources")]
             styles: state.styles.get_catalog(),
             settings: CatalogSettings {
-                #[cfg(all(feature = "rendering", feature = "resources"))]
-                rendering: state.styles.is_rendering_enabled(),
+                #[cfg(feature = "rendering")]
+                rendering: state.styles.tile_size().map(|tile_size| RenderingSettings {
+                    tile_size: tile_size.into(),
+                    pixel_ratios: state.styles.pixel_ratios().into(),
+                    max_static_width: MAX_WIDTH,
+                    max_static_height: MAX_HEIGHT,
+                }),
+                #[cfg(not(feature = "rendering"))]
+                rendering: None,
+                #[cfg(feature = "_tiles")]
+                purge_cache: config.serves_purge_cache(),
+                #[cfg(not(feature = "_tiles"))]
+                purge_cache: false,
+                ogc_api: cfg!(feature = "ogcapi"),
+                metrics: cfg!(feature = "metrics"),
             },
         })
     }

@@ -611,10 +611,15 @@ export interface components {
                     style?: string | null;
                 };
             };
-            /** @description Server-wide capability flags */
+            /** @description Optional server features, so a client offers only what this server serves. */
             settings: {
-                /** @description Whether server-side style rendering endpoints are enabled. */
-                rendering: boolean;
+                /** @description Whether Prometheus metrics are served at `/_/metrics`. */
+                metrics: boolean;
+                /** @description Whether the OGC API is served under `/ogc`. */
+                ogc_api: boolean;
+                /** @description Whether `DELETE /cache/{source_id}` drops a source's cached tiles. */
+                purge_cache: boolean;
+                rendering: components["schemas"]["RenderingSettings"] | null;
             };
             sprites: {
                 [key: string]: {
@@ -754,6 +759,26 @@ export interface components {
             templated?: boolean;
             title: string;
             type: string;
+        };
+        /** @description Limits of the rendered tile and static image endpoints. */
+        RenderingSettings: {
+            /**
+             * Format: int32
+             * @description Largest height of a static image in pixels, before the pixel ratio.
+             */
+            max_static_height: number;
+            /**
+             * Format: int32
+             * @description Largest width of a static image in pixels, before the pixel ratio.
+             */
+            max_static_width: number;
+            /** @description The `@{n}x` pixel ratios rendered tiles and static images are served at. */
+            pixel_ratios: number[];
+            /**
+             * Format: int32
+             * @description Width and height of a rendered XYZ tile in pixels, before the pixel ratio.
+             */
+            tile_size: number;
         };
         /** @description The bounding box of a collection or the dataset, in longitude and latitude and in the CRS of a collection's grid. */
         SpatialExtent: {
@@ -951,6 +976,7 @@ export type FontFormat = components['schemas']['FontFormat'];
 export type LandingPage = components['schemas']['LandingPage'];
 export type Layer = components['schemas']['Layer'];
 export type Link = components['schemas']['Link'];
+export type RenderingSettings = components['schemas']['RenderingSettings'];
 export type SpatialExtent = components['schemas']['SpatialExtent'];
 export type StaticOverlayFeature = components['schemas']['StaticOverlayFeature'];
 export type StaticOverlayProperties = components['schemas']['StaticOverlayProperties'];

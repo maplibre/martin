@@ -224,6 +224,12 @@ impl RenderPools {
             .await
     }
 
+    /// Size of the tiles [`Self::render_tile`] renders.
+    #[must_use]
+    pub const fn tile_size(&self) -> TileSize {
+        self.tile_size
+    }
+
     /// Render a free-camera image asynchronously.
     pub async fn render_static(&self, params: RenderParams) -> Result<Image, StyleError> {
         self.free.render(params).await

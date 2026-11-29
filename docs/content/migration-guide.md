@@ -239,6 +239,29 @@ Raster tiles and [OGC API - Maps](ogc-api.md#maps) images still draw in Web Merc
 
 To keep flat static images, remove `projection` from the style or set it to `{"type": "mercator"}`.
 
+### The catalog reports rendering limits instead of `true`
+
+`/catalog` reports `settings.rendering` as the limits of the rendering endpoints, or `null` when the server does not render.
+1.x reported `true` or `false`, and left the key out of builds without rendering.
+Checks for a truthy value keep working.
+A client that parses it as a boolean needs to accept an object or `null`.
+
+```json
+"settings": {
+  "rendering": {
+    "tile_size": 512,
+    "pixel_ratios": [1, 2],
+    "max_static_width": 2048,
+    "max_static_height": 2048
+  },
+  "purge_cache": false,
+  "ogc_api": true,
+  "metrics": true
+}
+```
+
+See [Catalog](using.md#catalog).
+
 ### x86_64 binaries require an x86-64-v3 CPU
 
 The prebuilt x86_64 binaries, Debian package and Docker images are built for the x86-64-v3 feature level (AVX2, BMI2, FMA; Intel Haswell / AMD Excavator, 2015 or newer).
