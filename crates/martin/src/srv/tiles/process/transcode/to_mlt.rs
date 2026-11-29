@@ -1,5 +1,3 @@
-use std::fmt::Write as _;
-
 use martin_core::tiles::Tile;
 use martin_tile_utils::Format;
 use mlt_core::encoder::EncoderConfig;
@@ -20,7 +18,7 @@ pub fn convert_mvt_to_mlt(mut tile: Tile, cfg: EncoderConfig) -> Result<Tile, Tr
     use martin_tile_utils::{Encoding, TileInfo};
 
     let mut etag = std::mem::take(&mut tile.etag);
-    etag.write_str("+mlt").expect("cannot write");
+    etag.push_str("+mlt");
     let decoded = content::decode(tile).map_err(|e| TranscodeError::DecompressionFailed(e.to_string()))?;
 
     let tile_layers =

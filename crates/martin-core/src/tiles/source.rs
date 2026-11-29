@@ -7,7 +7,7 @@ use tilejson::TileJSON;
 
 use crate::CacheZoomRange;
 use crate::tiles::catalog::CatalogSourceEntry;
-use crate::tiles::{MartinCoreResult, Tile};
+use crate::tiles::{MartinCoreError, MartinCoreResult, Tile};
 
 /// URL query parameters for dynamic tile generation.
 pub type UrlQuery = HashMap<String, String>;
@@ -96,12 +96,12 @@ pub trait Source: Send + Sync + Debug {
     /// Sources that return a `MartinCoreError::SourceNeedReload` from `get_tile()` must also
     /// implement this method.
     ///
-    /// The default implementation asserts.
+    /// The default implementation returns an error.
     fn try_reload(&self) -> impl Future<Output = MartinCoreResult<Self>> + Send
     where
         Self: Sized,
     {
-        async { unreachable!() }
+        async { Err(MartinCoreError::OtherError("this source cannot be reloaded".into())) }
     }
 
     /// Generates catalog entry for this source.

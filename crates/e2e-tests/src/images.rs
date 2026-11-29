@@ -162,7 +162,7 @@ fn compare(a: &DynamicImage, b: &DynamicImage, is_jpeg: bool) -> Difference {
         ..
     } = result
     else {
-        unreachable!("equal-sized images compare, with the window that was asked for")
+        panic!("equal-sized images compare, with the window that was asked for")
     };
     Difference {
         differing: count,

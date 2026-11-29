@@ -189,14 +189,14 @@ impl Pred {
         if call.target.is_some() {
             return None;
         }
-        let part = |i: usize| Self::new(&call.args[i], columns);
-        let operand = |i: usize| Operand::new(&call.args[i], columns);
+        let part = |i: usize| Self::new(call.args.get(i)?, columns);
+        let operand = |i: usize| Operand::new(call.args.get(i)?, columns);
         Some(match (call.func_name.as_str(), call.args.len()) {
             (operators::LOGICAL_NOT, 1) => part(0)?.negate(),
             (operators::LOGICAL_AND, 2) => Self::all(part(0)?, part(1)?),
             (operators::LOGICAL_OR, 2) => Self::any(part(0)?, part(1)?),
             (operators::IN, 2) => {
-                let Expr::List(list) = &call.args[1].expr else {
+                let Some(Expr::List(list)) = call.args.get(1).map(|arg| &arg.expr) else {
                     return None;
                 };
                 if !list.optional_indices.is_empty() {
@@ -267,7 +267,10 @@ impl Pred {
     /// Whether the condition holds for `view`, or `None` to leave it to the interpreter.
     fn eval<S: AsRef<str>>(&self, view: &FeatureView<'_, S>) -> Option<bool> {
         match self {
-            Self::Compare(op, args) => compare(*op, args[0].eval(view)?, args[1].eval(view)?),
+            Self::Compare(op, args) => {
+                let [left, right] = &**args;
+                compare(*op, left.eval(view)?, right.eval(view)?)
+            }
             Self::True(operand) => operand.eval(view)?.as_bool(),
             Self::False(operand) => operand.eval(view)?.as_bool().map(|v| !v),
             Self::All(parts) => {

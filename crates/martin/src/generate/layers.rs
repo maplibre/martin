@@ -461,9 +461,8 @@ impl<'a> Gathered<'a> {
         };
         let geometry = self
             .draws
-            .iter()
-            .all(|draws| *draws == self.draws[0])
-            .then_some(self.draws[0])
+            .split_first()
+            .and_then(|(first, rest)| rest.iter().all(|draws| draws == first).then_some(*first))
             .flatten();
         let mut per_tile = Vec::new();
         let mut lower = |definition: Definition<'_>, ops: PerTile| {
@@ -1175,11 +1174,14 @@ mod tests {
 
     use super::*;
 
+    fn table(yaml: &str) -> TableInfo {
+        serde_saphyr::from_str(yaml).expect("valid table")
+    }
+
     fn lower(yaml: &str, zooms: RangeInclusive<u8>) -> GenerateResult<Option<ScanTable>> {
-        let info: TableInfo = serde_saphyr::from_str(yaml).expect("valid table");
         lower_table(
             "roads_source",
-            info,
+            table(yaml),
             &LowerOptions {
                 zooms,
                 bounds: None,

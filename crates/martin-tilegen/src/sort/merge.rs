@@ -36,7 +36,7 @@ impl Merger {
     /// The next record; it stays borrowable until [`advance`](Self::advance).
     #[must_use]
     pub fn peek(&self) -> Option<(SortKey, &[u8])> {
-        let reader = &self.readers[self.tree.winner()?];
+        let reader = self.readers.get(self.tree.winner()?)?;
         reader.head().map(|key| (key, reader.record()))
     }
 

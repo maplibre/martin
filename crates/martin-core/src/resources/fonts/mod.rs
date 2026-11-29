@@ -96,14 +96,10 @@ fn get_available_codepoints(face: &Face) -> Option<GetGlyphInfo> {
         last = cp;
     }
 
-    if let Some(first) = first {
-        spans.push((first, last));
-        let count = u32::try_from(face.num_glyphs()).unwrap_or(0);
-        let start = spans[0].0;
-        Some((codepoints, count, spans, start, last))
-    } else {
-        None
-    }
+    spans.push((first?, last));
+    let count = u32::try_from(face.num_glyphs()).unwrap_or(0);
+    let (start, _) = *spans.first()?;
+    Some((codepoints, count, spans, start, last))
 }
 
 /// Catalog mapping font names to metadata (e.g., "Arial" -> `CatalogFontEntry`).
@@ -302,7 +298,7 @@ impl FontSources {
                     end = end.max(font.catalog_entry.end);
                 }
             }
-            let glyphs = u32::try_from(codepoints.count()).expect("codepoint count fits in u32");
+            let glyphs = u32::try_from(codepoints.count()).unwrap_or(u32::MAX);
             catalog.insert(
                 alias.key().clone(),
                 CatalogFontEntry {

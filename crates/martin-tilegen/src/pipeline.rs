@@ -89,9 +89,7 @@ pub fn run<I: Send + 'static, O: Send + 'static, S: Send, W: Send>(
             })
             .collect();
         drop(work_rx);
-        let [writer_tracker] = progress.track(Role::Write, 1)[..] else {
-            unreachable!("one writer thread is tracked")
-        };
+        let writer_tracker = progress.track_one(Role::Write)?;
         let writer = spawn_named(scope, "writer", 0, move || {
             let written = write(&mut std::iter::from_fn(|| {
                 writer_tracker.set(Activity::Idle);

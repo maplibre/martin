@@ -123,9 +123,9 @@ fn select_geometry_column(
         return Err(DuckDbSourceError::GeometryColumnNotFound(requested.clone()));
     }
 
-    match geometry_columns.len() {
-        0 => Err(DuckDbSourceError::NoGeometryColumn),
-        1 => Ok(geometry_columns[0].0.clone()),
+    match geometry_columns {
+        [] => Err(DuckDbSourceError::NoGeometryColumn),
+        [(name, _)] => Ok(name.clone()),
         _ => Err(DuckDbSourceError::AmbiguousGeometryColumn(
             geometry_columns.iter().map(|(name, _)| name.clone()).collect(),
         )),

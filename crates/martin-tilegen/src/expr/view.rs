@@ -33,7 +33,11 @@ impl ExprKeys {
 
     pub fn insert(&mut self, name: &str, key: KeyId) {
         match self.keys.binary_search_by(|(k, _)| k.inner().cmp(name)) {
-            Ok(pos) => self.keys[pos].1 = key,
+            Ok(pos) => {
+                if let Some(entry) = self.keys.get_mut(pos) {
+                    entry.1 = key;
+                }
+            }
             Err(pos) => self.keys.insert(pos, (CelString::from(name.to_owned()), key)),
         }
     }
@@ -43,7 +47,8 @@ impl ExprKeys {
         self.keys
             .binary_search_by(|(k, _)| k.inner().cmp(name))
             .ok()
-            .map(|pos| self.keys[pos].1)
+            .and_then(|pos| self.keys.get(pos))
+            .map(|entry| entry.1)
     }
 }
 
@@ -176,7 +181,10 @@ impl<'a, S: AsRef<str>> FeatureView<'a, S> {
     pub(super) fn prop(&self, key: KeyId) -> Option<PropValueRef<'a>> {
         let &(generation, pos) = self.slots.get(key.index())?;
         let props: &'a [(KeyId, Prop<S>)] = self.props;
-        (generation == self.generation).then(|| props[pos as usize].1.as_ref())
+        if generation != self.generation {
+            return None;
+        }
+        props.get(pos as usize).map(|(_, prop)| prop.as_ref())
     }
 
     /// The key `name` names, if the table has one.

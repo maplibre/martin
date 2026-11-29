@@ -132,7 +132,7 @@ fn big_config_tile_counts() {
 fn long_diagonal_slices_at_z14() {
     const N: i32 = 1 << 14;
     let cfg = support::slicer(support::DIAGONAL_EXTENT as u32, 64);
-    let line = vec![support::long_diagonal(N)];
+    let line = vec![support::long_diagonal(N).to_vec()];
     let all: BTreeMap<TileId, Vec<Vec<Coord<i32>>>> = support::slice_all_runs(&cfg, &line).into_iter().collect();
     // Each tile row holds the one or two tiles the line crosses, plus buffer neighbours.
     assert!(
