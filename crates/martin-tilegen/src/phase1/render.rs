@@ -2066,12 +2066,12 @@ mod tests {
         for step in [1e-2, 1e-3, 1e-4, 1e-5].repeat(5) {
             let mut at = coord! { x: 13.4 + next() * 0.1, y: 52.5 + next() * 0.1 };
             lines.push(
-                (0..400)
-                    .map(|_| {
-                        at = coord! { x: at.x + next() * step, y: at.y + next() * step };
-                        from_lonlat(at)
-                    })
-                    .collect(),
+                std::iter::repeat_with(|| {
+                    at = coord! { x: at.x + next() * step, y: at.y + next() * step };
+                    from_lonlat(at)
+                })
+                .take(400)
+                .collect(),
             );
         }
         for radius in [1e-1, 1e-2, 1e-3, 1e-4] {
@@ -3130,12 +3130,13 @@ mod tests {
         let (mut sole, mut sliced) = (0, 0);
         for case in 0..3000 {
             let (cx, cy, r) = (next(16 * 256), next(16 * 256), 1 + next(40));
-            let mut ring: Vec<_> = (0..3 + next(6))
-                .map(|_| Coord {
-                    x: cx + next(2 * r) - r,
-                    y: cy + next(2 * r) - r,
-                })
-                .collect();
+            let n = usize::try_from(3 + next(6)).unwrap();
+            let mut ring: Vec<_> = std::iter::repeat_with(|| Coord {
+                x: cx + next(2 * r) - r,
+                y: cy + next(2 * r) - r,
+            })
+            .take(n)
+            .collect();
             ring.dedup();
             if case % 2 == 0 {
                 let parts = [len32(ring.len()).unwrap()];

@@ -134,14 +134,14 @@ impl FeatureSource for SourceChain {
         }
         let most = pools.iter().map(|pool| pool.opened).max().unwrap_or(0).max(1);
         let pools: Arc<[ReaderPool<'_>]> = pools.into();
-        Ok((0..most)
-            .map(|_| {
-                Box::new(ChainReader {
-                    chain: self,
-                    pools: Arc::clone(&pools),
-                }) as Box<dyn FeatureReader + '_>
-            })
-            .collect())
+        Ok(std::iter::repeat_with(|| {
+            Box::new(ChainReader {
+                chain: self,
+                pools: Arc::clone(&pools),
+            }) as Box<dyn FeatureReader + '_>
+        })
+        .take(most)
+        .collect())
     }
 
     /// Finishes every source, in order, failing on the first that fails.

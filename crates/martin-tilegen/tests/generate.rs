@@ -863,7 +863,7 @@ fn sort_by_wins_over_the_encoders_own_sorts() {
         .iter()
         .map(|f| format!("id {:?}", f.id()))
         .collect();
-    insta::assert_snapshot!(features.join("\n"), @r"
+    insta::assert_snapshot!(features.join("\n"), @"
     id Some(4)
     id Some(1)
     id Some(3)

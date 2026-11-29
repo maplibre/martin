@@ -64,7 +64,7 @@ async fn calc_bounds(
         // unavailable function, or a query error) falls back to the exact calculation rather
         // than aborting.
         let query = format!(
-            r"WITH row_boxes AS (
+            "WITH row_boxes AS (
     SELECT ST_Extent_Approx({escaped_geom_col}::GEOMETRY) AS box
     FROM {from_sql}
 ),
@@ -128,7 +128,7 @@ WHERE out_box IS NOT NULL;"
 
     let filter_clause = filter_sql.map_or(String::new(), |f| format!(" WHERE ({f})"));
     let query = format!(
-        r"WITH real_bounds AS (
+        "WITH real_bounds AS (
     SELECT
         ST_Extent(ST_Extent_Agg({escaped_geom_col}::GEOMETRY)) AS ext,
         ST_Extent(ST_Extent_Agg(ST_Buffer({escaped_geom_col}::GEOMETRY, 1))) AS buffered_ext

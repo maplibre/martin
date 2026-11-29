@@ -562,12 +562,12 @@ mod tests {
             let e = i64::from(extent);
             let (cx, cy) = (next(7) - 3, next(7) - 3);
             let n = usize::try_from(3 + next(4)).unwrap();
-            let mut ring: Vec<Coord<i32>> = (0..n)
-                .map(|_| Coord {
-                    x: i32::try_from(cx * e + next(e + 12) - 6).unwrap(),
-                    y: i32::try_from(cy * e + next(e + 12) - 6).unwrap(),
-                })
-                .collect();
+            let mut ring: Vec<Coord<i32>> = std::iter::repeat_with(|| Coord {
+                x: i32::try_from(cx * e + next(e + 12) - 6).unwrap(),
+                y: i32::try_from(cy * e + next(e + 12) - 6).unwrap(),
+            })
+            .take(n)
+            .collect();
             if case % 3 == 0 {
                 ring.push(ring[0]); // closed
             }

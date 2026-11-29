@@ -253,7 +253,7 @@ mod tests {
         let webp = TileEncoding::Webp { quality: None }
             .encode(&tile(&[200]), "test")
             .unwrap();
-        insta::assert_debug_snapshot!(distinct_rgba(&webp), @r"
+        insta::assert_debug_snapshot!(distinct_rgba(&webp), @"
         {
             [
                 200,
@@ -271,7 +271,7 @@ mod tests {
         let webp = TileEncoding::Webp { quality: None }
             .encode(&tile(&[200, 128]), "test")
             .unwrap();
-        insta::assert_debug_snapshot!(distinct_rgba(&webp), @r"
+        insta::assert_debug_snapshot!(distinct_rgba(&webp), @"
         {
             [
                 200,
@@ -289,7 +289,7 @@ mod tests {
         let webp = TileEncoding::Webp { quality: None }
             .encode(&tile(&[10, 20, 30]), "test")
             .unwrap();
-        insta::assert_debug_snapshot!(distinct_rgba(&webp), @r"
+        insta::assert_debug_snapshot!(distinct_rgba(&webp), @"
         {
             [
                 10,
@@ -307,7 +307,7 @@ mod tests {
         let webp = TileEncoding::Webp { quality: None }
             .encode(&tile(&[10, 20, 30, 128]), "test")
             .unwrap();
-        insta::assert_debug_snapshot!(distinct_rgba(&webp), @r"
+        insta::assert_debug_snapshot!(distinct_rgba(&webp), @"
         {
             [
                 10,
@@ -326,7 +326,7 @@ mod tests {
             .encode(&tile(&[10, 20, 30, 0]), "test")
             .unwrap();
         let alphas: BTreeSet<u8> = distinct_rgba(&webp).iter().map(|p| p[3]).collect();
-        insta::assert_debug_snapshot!(alphas, @r"
+        insta::assert_debug_snapshot!(alphas, @"
         {
             0,
         }

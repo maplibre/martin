@@ -422,7 +422,7 @@ impl TableQuerySql {
         } = self;
         let features = self.feature_select(&self.tile_geometry(), "geom", properties);
         format!(
-            r"
+            "
 SELECT
   ST_AsMVT(tile, {layer_id}, {extent}, 'geom'{id_name})
 FROM (
@@ -872,7 +872,7 @@ async fn calc_bounds(
         // exact calculation rather than aborting.
         let estimate = cn
             .query_one(
-                r"
+                "
 SELECT ST_Transform(
             ST_SetSRID(
                 CASE
@@ -903,7 +903,7 @@ FROM (SELECT ST_EstimatedExtent($1, $2, $3)::geometry AS ext) AS estimate;",
     let filter = row_filter(info, "WHERE")?;
     Ok(cn
         .query_one(
-            &format!(r"
+            &format!("
 WITH real_bounds AS (SELECT ST_SetSRID(ST_Extent({geometry_column}::geometry), {srid}) AS rb FROM {schema}.{table}{filter})
 SELECT ST_Transform(
             CASE
@@ -1037,22 +1037,25 @@ mod tests {
     #[case::mercator_table_with_margin(
         3857,
         64,
-        r"ST_Transform(ST_TileEnvelope($1::integer, $2::integer, $3::integer, margin => 0.015625), 3857)",
+        "ST_Transform(ST_TileEnvelope($1::integer, $2::integer, $3::integer, margin => 0.015625), 3857)",
         r#"ST_CurveToLine("geom"::geometry)"#
     )]
-    #[case::wgs84_table(4326, 64,
-        r"ST_Expand(ST_Transform(ST_TileEnvelope($1::integer, $2::integer, $3::integer), 4326), (0.015625 * 360) / 2^$1::integer)",
-        r#"ST_Transform(ST_CurveToLine("geom"::geometry), 3857)"#)]
+    #[case::wgs84_table(
+        4326,
+        64,
+        "ST_Expand(ST_Transform(ST_TileEnvelope($1::integer, $2::integer, $3::integer), 4326), (0.015625 * 360) / 2^$1::integer)",
+        r#"ST_Transform(ST_CurveToLine("geom"::geometry), 3857)"#
+    )]
     #[case::other_table(
         25832,
         64,
-        r"ST_Transform(ST_TileEnvelope($1::integer, $2::integer, $3::integer), 25832)",
+        "ST_Transform(ST_TileEnvelope($1::integer, $2::integer, $3::integer), 25832)",
         r#"ST_Transform(ST_CurveToLine("geom"::geometry), 3857)"#
     )]
     #[case::no_buffer(
         4326,
         0,
-        r"ST_Transform(ST_TileEnvelope($1::integer, $2::integer, $3::integer), 4326)",
+        "ST_Transform(ST_TileEnvelope($1::integer, $2::integer, $3::integer), 4326)",
         r#"ST_Transform(ST_CurveToLine("geom"::geometry), 3857)"#
     )]
     fn web_mercator_sql_for_each_table_crs(

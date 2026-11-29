@@ -735,9 +735,11 @@ impl FeatureSource for OsmSource {
     }
 
     fn open_readers(&self, count: usize) -> SourceResult<Vec<Box<dyn FeatureReader + '_>>> {
-        Ok((0..count.max(1))
-            .map(|_| Box::new(OsmReader::new(self)) as Box<dyn FeatureReader + '_>)
-            .collect())
+        Ok(
+            std::iter::repeat_with(|| Box::new(OsmReader::new(self)) as Box<dyn FeatureReader + '_>)
+                .take(count.max(1))
+                .collect(),
+        )
     }
 
     /// Fails if a read found blocks whose string table goes on after their first group, which may have made the

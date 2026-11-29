@@ -96,7 +96,7 @@ pub fn build_mvt_sql(
     };
 
     format!(
-        r"
+        "
 SELECT ST_AsMVT(tile, {layer_name}, {extent}, 'geom'{id_name})
 FROM (
   SELECT

@@ -327,13 +327,13 @@ fn random_self_intersecting_polygons_match_single_tile() {
         for _ in 0..rng.range(1, 2) {
             let mut rings = Vec::new();
             for _ in 0..rng.range(1, 4) {
-                let n = rng.range(3, 14);
-                let ring: Vec<Coord<i32>> = (0..n)
-                    .map(|_| Coord {
-                        x: rng.range(-span, span) as i32,
-                        y: rng.range(-span, span) as i32,
-                    })
-                    .collect();
+                let n = usize::try_from(rng.range(3, 14)).unwrap();
+                let ring: Vec<Coord<i32>> = std::iter::repeat_with(|| Coord {
+                    x: rng.range(-span, span) as i32,
+                    y: rng.range(-span, span) as i32,
+                })
+                .take(n)
+                .collect();
                 rings.push(ring);
             }
             input.push(rings);
@@ -423,16 +423,18 @@ fn garbage_polygons_finish_and_match_single_tile() {
     for case in 0..3 {
         let (extent, buffer) = [(16u32, 0u16), (16, 3), (25, 5)][case % 3];
         let span = i64::from(extent) * 12;
-        let rings: Rings = (0..rng.range(1, 4))
-            .map(|_| {
-                (0..rng.range(100, 300))
-                    .map(|_| Coord {
-                        x: rng.range(-span, span) as i32,
-                        y: rng.range(-span, span) as i32,
-                    })
-                    .collect()
+        let ring_count = usize::try_from(rng.range(1, 4)).unwrap();
+        let rings: Rings = std::iter::repeat_with(|| {
+            let n = usize::try_from(rng.range(100, 300)).unwrap();
+            std::iter::repeat_with(|| Coord {
+                x: rng.range(-span, span) as i32,
+                y: rng.range(-span, span) as i32,
             })
-            .collect();
+            .take(n)
+            .collect()
+        })
+        .take(ring_count)
+        .collect();
         let input = vec![rings];
         let mut slicer = Slicer::new(extent, buffer).unwrap();
         let got = all_tiles(&mut slicer, &input).unwrap();
@@ -477,7 +479,7 @@ fn extreme_coordinates_never_panic() {
             2 => 0,
             _ => -1000,
         };
-        let mut pt = || {
+        let pt = || {
             let v = |r: &mut Rng| (base + r.below(2000)).clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
             Coord {
                 x: v(&mut rng),
@@ -485,7 +487,7 @@ fn extreme_coordinates_never_panic() {
             }
         };
         let n = 3 + (case % 5);
-        let ring: Vec<Coord<i32>> = (0..n).map(|_| pt()).collect();
+        let ring: Vec<Coord<i32>> = std::iter::repeat_with(pt).take(n).collect();
         let slicer: Slicer = Slicer::new(extent, buffer).unwrap();
         let mut sl: Slicer = slicer.clone();
         match slicer.line(&ring) {
@@ -610,12 +612,12 @@ fn points_at_the_limits_match_brute_force() {
         let slicer: Slicer = Slicer::new(extent, buffer).unwrap();
         let base: i64 = [i64::from(i32::MIN), i64::from(i32::MAX) - 300, 0, -150, 1 << 30][rng.below(5) as usize];
         let coord = |r: &mut Rng| (base + r.below(300)).clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
-        let pts: Vec<Coord<i32>> = (0..4)
-            .map(|_| Coord {
-                x: coord(&mut rng),
-                y: coord(&mut rng),
-            })
-            .collect();
+        let pts: Vec<Coord<i32>> = std::iter::repeat_with(|| Coord {
+            x: coord(&mut rng),
+            y: coord(&mut rng),
+        })
+        .take(4)
+        .collect();
         // Per point: the call fails up front exactly when one of the tiles holding it cannot be
         // asked (its box overflows); else it yields x-major over the 3x3 tiles around its own, those
         // whose `tile_point` holds it.

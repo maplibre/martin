@@ -498,7 +498,7 @@ mod tests {
     #[cfg(feature = "postgres")]
     #[test]
     fn substitution_ignores_dollar_tokens_in_comments() {
-        let yaml = indoc::indoc! {r"
+        let yaml = indoc::indoc! {"
             # Database configuration. This can also be a list of PG configs.
             postgres:
               # Database connection string. You can use env vars too, for example:

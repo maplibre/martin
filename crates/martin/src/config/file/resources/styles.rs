@@ -687,7 +687,7 @@ mod tests {
               tile_size: 300
         "};
         let err = serde_saphyr::from_str::<InnerStyleConfig>(yaml).expect_err("300 is not a tile size");
-        insta::assert_snapshot!(err, @r"
+        insta::assert_snapshot!(err, @"
         error: line 3 column 14: tile size must be 256 or 512, got 300
          --> <input>:3:14
           |

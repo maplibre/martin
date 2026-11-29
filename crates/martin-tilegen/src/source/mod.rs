@@ -256,9 +256,11 @@ pub trait FeatureSource: Sync {
     /// # Errors
     /// If opening the readers fails.
     fn open_readers(&self, count: usize) -> SourceResult<Vec<Box<dyn FeatureReader + '_>>> {
-        Ok((0..count)
-            .map(|_| Box::new(Stateless(self)) as Box<dyn FeatureReader + '_>)
-            .collect())
+        Ok(
+            std::iter::repeat_with(|| Box::new(Stateless(self)) as Box<dyn FeatureReader + '_>)
+                .take(count)
+                .collect(),
+        )
     }
 
     /// Called once every partition is read, before any tile is written: fails if the reads may have left
