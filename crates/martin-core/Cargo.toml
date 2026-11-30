@@ -36,7 +36,6 @@ _testing = ["_tiles"]
 processing = [
     "_neighbourhood",
     "_tiles",
-    "dep:contour",
     "dep:geo",
     "dep:geo-index",
     "dep:geo-types",
@@ -129,7 +128,6 @@ bit-set = { workspace = true, optional = true }
 bytes.workspace = true
 cog-tiles = { workspace = true, optional = true }
 compact_str = { workspace = true, optional = true }
-contour = { workspace = true, optional = true }
 dashmap = { workspace = true, optional = true }
 deadpool = { workspace = true, optional = true }
 deadpool-postgres = { workspace = true, optional = true }

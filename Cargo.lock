@@ -2222,18 +2222,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "contour"
-version = "0.13.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "43f49a660700a72e88a50e56af0f39fcb986aca2f7c031ffada53da46693869b"
-dependencies = [
- "geo-types",
- "lazy_static",
- "rustc-hash 1.1.0",
- "slab",
-]
-
-[[package]]
 name = "convert_case"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6052,7 +6040,6 @@ dependencies = [
  "clap",
  "cog-tiles",
  "compact_str 0.10.0",
- "contour",
  "criterion",
  "dashmap",
  "deadpool 0.13.1",

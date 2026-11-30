@@ -1,13 +1,12 @@
 //! Isoline generation: an elevation grid to styled contour line features.
 
-use contour::ContourBuilder;
+use geo::ChaikinSmoothing as _;
 use geo::algorithm::simplify::Simplify as _;
-use geo::{ChaikinSmoothing as _, MapCoords as _};
-use geo_types::{Coord, Line, LineString};
+use geo_types::{Coord, LineString};
 
 use crate::tiles::contour::elevation::HeightGrid;
-use crate::tiles::contour::error::ContourError;
 use crate::tiles::contour::features::{ContourFeature, GeometryFeatures, GeometryTransform};
+use crate::tiles::contour::marching_squares::trace_levels;
 use crate::tiles::contour::mvt::MvtEncodingOptions;
 use crate::tiles::neighbourhood::AncestorWindow;
 
@@ -286,16 +285,11 @@ impl ContourOptions {
 ///
 /// The contour interval, and thus the thresholds, is chosen from `opts.threshold_intervals` at `zoom`.
 /// Lines are flagged `major` so a style can bold every n-th one.
-///
-/// # Errors
-///
-/// Returns [`ContourError::Isolines`] when marching squares rejects the grid.
-pub fn generate_contours(grid: &HeightGrid, zoom: u8, opts: &IsolineOptions) -> Result<GeometryFeatures, ContourError> {
-    let (cols, rows) = grid.dimensions();
-
+#[must_use]
+pub fn generate_contours(grid: &HeightGrid, zoom: u8, opts: &IsolineOptions) -> GeometryFeatures {
     let base_interval_meters = opts.threshold_intervals.interval_meters(zoom);
     if base_interval_meters < 1e-5 {
-        return Ok(GeometryFeatures::new(Vec::new()));
+        return GeometryFeatures::new(Vec::new());
     }
 
     let blurred;
@@ -312,90 +306,30 @@ pub fn generate_contours(grid: &HeightGrid, zoom: u8, opts: &IsolineOptions) -> 
     )]
     let major_interval_meters = (opts.major_interval > 0).then_some(base_interval_meters * opts.major_interval as f32);
 
-    let thresholds = calculate_contour_thresholds(grid, base_interval_meters, opts.filtered_threshold);
-    if thresholds.is_empty() {
-        return Ok(GeometryFeatures::new(Vec::new()));
-    }
-
-    let traced = ContourBuilder::new(cols, rows, true)
-        .x_origin(0.0_f32)
-        .y_origin(0.0_f32)
-        .x_step(opts.resolution)
-        .y_step(opts.resolution)
-        .lines(grid.values(), &thresholds)
-        .map_err(|e| ContourError::Isolines(e.to_string()))?;
-
-    let edge = FieldEdge::new(cols, rows, opts.resolution);
     let mut features = Vec::new();
-    for traced_line in &traced {
-        let threshold = traced_line.threshold();
+    for (threshold, lines) in trace_levels(
+        grid,
+        base_interval_meters,
+        opts.filtered_threshold,
+        f64::from(opts.resolution),
+    ) {
         let is_major = major_interval_meters.is_some_and(|interval| (threshold % interval).abs() < 1e-5);
         let elevation = opts.elevation_units.report(threshold);
-        for ring in traced_line.geometry() {
-            let ring = ring.map_coords(|coord| Coord {
-                x: f64::from(coord.x),
-                y: f64::from(coord.y),
-            });
-            for run in interior_runs(&ring, edge) {
-                if let Some(geometry) = simplify_line(run, opts) {
-                    features.push(ContourFeature {
-                        geometry,
-                        elevation,
-                        is_major,
-                    });
-                }
+        for line in lines {
+            if let Some(geometry) = simplify_line(line, opts) {
+                features.push(ContourFeature {
+                    geometry,
+                    elevation,
+                    is_major,
+                });
             }
         }
     }
 
-    Ok(GeometryFeatures::new(features))
+    GeometryFeatures::new(features)
 }
 
 const EDGE_EPSILON: f64 = 1e-6;
-
-/// The outer edge of the traced field, in the space the rings come back in.
-#[derive(Clone, Copy, Debug)]
-struct FieldEdge {
-    max_x: f64,
-    max_y: f64,
-}
-
-impl FieldEdge {
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "a grid side is a few hundred samples, exactly representable"
-    )]
-    fn new(cols: usize, rows: usize, resolution: f32) -> Self {
-        Self {
-            max_x: cols as f64 * f64::from(resolution),
-            max_y: rows as f64 * f64::from(resolution),
-        }
-    }
-
-    fn runs_along(self, segment: Line) -> bool {
-        let shared = |a: f64, b: f64, far: f64| {
-            (a.abs() < EDGE_EPSILON && b.abs() < EDGE_EPSILON)
-                || ((a - far).abs() < EDGE_EPSILON && (b - far).abs() < EDGE_EPSILON)
-        };
-        shared(segment.start.x, segment.end.x, self.max_x) || shared(segment.start.y, segment.end.y, self.max_y)
-    }
-}
-
-/// Splits a closed ring into the runs that do not follow the field edge.
-fn interior_runs(ring: &LineString, edge: FieldEdge) -> Vec<LineString> {
-    let mut segments: Vec<Line> = ring.lines().collect();
-    let Some(first_edge) = segments.iter().position(|s| edge.runs_along(*s)) else {
-        return vec![ring.clone()];
-    };
-    segments.rotate_left(first_edge);
-    segments
-        .split(|s| edge.runs_along(*s))
-        .filter_map(|run| {
-            let head = run.first()?;
-            Some(std::iter::once(head.start).chain(run.iter().map(|s| s.end)).collect())
-        })
-        .collect()
-}
 
 /// Splits `line` into open pieces that meet wherever it crosses an edge of the tile spanning `start..end` on both axes, since simplification and smoothing keep an open piece's ends.
 fn split_at_tile_edges(line: &LineString, (start, end): (f64, f64)) -> Vec<LineString> {
@@ -457,19 +391,6 @@ fn split_at_tile_edges(line: &LineString, (start, end): (f64, f64)) -> Vec<LineS
 /// Where along `a..b`, as a fraction, a coordinate crosses `edge`, when it strictly does.
 fn edge_crossing(a: f64, b: f64, edge: f64) -> Option<f64> {
     ((a - edge) * (b - edge) < 0.0).then(|| (edge - a) / (b - a))
-}
-
-/// Calculates the contour thresholds for a grid, dropping any filtered elevation.
-fn calculate_contour_thresholds(
-    grid: &HeightGrid,
-    base_interval_meters: f32,
-    filtered_threshold: Option<f32>,
-) -> Vec<f32> {
-    let mut thresholds = grid.get_thresholds(base_interval_meters);
-    if let Some(filter_elevation) = filtered_threshold {
-        thresholds.retain(|&t| (t - filter_elevation).abs() > 1e-5);
-    }
-    thresholds
 }
 
 /// Simplifies and length-filters a contour line, returning `None` if the result
@@ -595,8 +516,7 @@ mod tests {
     #[test]
     fn a_zoom_with_a_zero_interval_traces_nothing() {
         let grid = HeightGrid::from_values(vec![0.0, 100.0, 200.0, 300.0], 2, 2);
-        let features =
-            generate_contours(&grid, 0, &IsolineOptions::default()).expect("a zero interval is not an error");
+        let features = generate_contours(&grid, 0, &IsolineOptions::default());
         assert!(features.is_empty());
     }
 
@@ -620,23 +540,13 @@ mod tests {
             .collect();
         let grid = HeightGrid::from_values(values, side, side);
 
-        let features = generate_contours(&grid, 0, &opts).expect("a ramp traces");
+        let features = generate_contours(&grid, 0, &opts);
         let major_elevations: Vec<i16> = features.iter().filter(|f| f.is_major).map(|f| f.elevation).collect();
 
         assert!(!major_elevations.is_empty(), "the ramp crosses 0 and 500");
         for elevation in major_elevations {
             assert_eq!(elevation % 500, 0);
         }
-    }
-
-    #[test]
-    fn filtered_threshold_is_dropped() {
-        let grid = HeightGrid::from_values(vec![-100.0, 100.0, -100.0, 100.0], 2, 2);
-        let with_filter = calculate_contour_thresholds(&grid, 100.0, Some(0.0));
-        let without_filter = calculate_contour_thresholds(&grid, 100.0, None);
-
-        assert!(without_filter.iter().any(|t| t.abs() < 1e-5));
-        assert!(!with_filter.iter().any(|t| t.abs() < 1e-5));
     }
 
     #[test]
@@ -689,7 +599,7 @@ mod tests {
             ..IsolineOptions::default()
         };
 
-        let features = generate_contours(&grid, 0, &opts).expect("a pyramid traces");
+        let features = generate_contours(&grid, 0, &opts);
         let ring = &features
             .iter()
             .find(|f| f.elevation == 50)
@@ -724,7 +634,7 @@ mod tests {
                 filtered_threshold: None,
                 ..IsolineOptions::default()
             };
-            let features = generate_contours(&grid, 0, &opts).expect("a pyramid traces");
+            let features = generate_contours(&grid, 0, &opts);
             let ring = features
                 .iter()
                 .find(|f| f.elevation == 50)
