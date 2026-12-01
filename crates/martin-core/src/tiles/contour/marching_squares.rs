@@ -141,7 +141,9 @@ pub fn trace_levels(grid: &HeightGrid, interval: f32, skip: Option<f32>, step: f
             };
             let corners = [cell.tl, cell.tr, cell.br, cell.bl];
             let max = corners.iter().flatten().copied().fold(f32::MIN, f32::max);
-            let min = corners.iter().try_fold(f32::MAX, |min, corner| corner.map(|v| min.min(v)));
+            let min = corners
+                .iter()
+                .try_fold(f32::MAX, |min, corner| corner.map(|v| min.min(v)));
             let first = min.map_or(lowest, |min| ((min / interval).floor() as i64).max(lowest));
             let last = ((max / interval).floor() as i64 + 1).min(highest);
             for level in (first..=last).filter(|&level| !skipped(level)) {
