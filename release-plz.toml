@@ -45,6 +45,7 @@ semver_check = false # this binary crate doesn't have a public API in the cargo-
 [[package]]
 name = "martin-ui"
 version_group = "martin"
+publish_allow_dirty = true # `dist/` is gitignored but packaged, and the release job builds it right before publishing
 changelog_update = false # its changes land in martin's changelog
 git_release_enable = false
 semver_check = false # no Rust API beyond the embedded files
