@@ -1,0 +1,48 @@
+name: Setup Windows OpenGL software driver
+description: >-
+  Install Mesa's llvmpipe as the system OpenGL driver of a Windows x64 runner,
+  and make Martin render through it.
+  From maplibre/mln-rs .github/actions/setup-windows-opengl-software.
+runs:
+  using: composite
+  steps:
+    - name: Install Mesa's llvmpipe WGL driver
+      shell: pwsh
+      run: | # zizmor: ignore[github-env] writes constants and a path inside the SHA-256-pinned Mesa archive
+        $ErrorActionPreference = "Stop"
+        $ProgressPreference = "SilentlyContinue"
+
+        $mesaVersion = "26.0.8"
+        $mesaArchive = Join-Path $env:RUNNER_TEMP "mesa3d-$mesaVersion-release-msvc.7z"
+        $mesaRoot = Join-Path $env:RUNNER_TEMP "mesa3d-wgl-$mesaVersion"
+        $mesaUrl = "https://github.com/pal1000/mesa-dist-win/releases/download/$mesaVersion/mesa3d-$mesaVersion-release-msvc.7z"
+        $expectedHash = "A438C26C2752726916E455F9AD121F8A7E3CFECF8626251ABF8E5B3E129D8497"
+
+        Invoke-WebRequest -Uri $mesaUrl -OutFile $mesaArchive -MaximumRetryCount 3 -RetryIntervalSec 5
+        $actualHash = (Get-FileHash $mesaArchive -Algorithm SHA256).Hash
+        if ($actualHash -ne $expectedHash) {
+          throw "Mesa archive hash mismatch: expected $expectedHash, got $actualHash"
+        }
+        7z x $mesaArchive "-o$mesaRoot" -y | Out-Null
+
+        $mesaWglDriver = Get-ChildItem $mesaRoot -Recurse -Filter libgallium_wgl.dll |
+          Where-Object { $_.FullName -match "x64" } |
+          Select-Object -First 1
+        if (-not $mesaWglDriver) {
+          throw "Missing Mesa WGL driver in $mesaArchive"
+        }
+
+        Copy-Item $mesaWglDriver.FullName (Join-Path $env:WINDIR "System32\mesadrv.dll") -Force
+
+        $openglDriverKey = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\OpenGLDrivers\MSOGL"
+        New-Item -Path $openglDriverKey -Force | Out-Null
+        New-ItemProperty -Path $openglDriverKey -Name DLL -PropertyType String -Value "mesadrv.dll" -Force | Out-Null
+        New-ItemProperty -Path $openglDriverKey -Name DriverVersion -PropertyType DWord -Value 1 -Force | Out-Null
+        New-ItemProperty -Path $openglDriverKey -Name Flags -PropertyType DWord -Value 1 -Force | Out-Null
+        New-ItemProperty -Path $openglDriverKey -Name Version -PropertyType DWord -Value 2 -Force | Out-Null
+
+        # The x64 driver also carries d3d12, which Mesa prefers when it is present.
+        "GALLIUM_DRIVER=llvmpipe" | Out-File -FilePath $env:GITHUB_ENV -Append
+        # Windows would pick Direct3D 12 ahead of OpenGL.
+        "MARTIN_MLN_BACKEND=gl" | Out-File -FilePath $env:GITHUB_ENV -Append
+        $mesaWglDriver.Directory.FullName | Out-File -FilePath $env:GITHUB_PATH -Append

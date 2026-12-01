@@ -189,6 +189,15 @@ jobs:
       - name: Put the Windows SDK's DXC on the PATH
         if: runner.os == 'Windows'
         run: echo 'C:\Program Files (x86)\Windows Kits\10\Redist\D3D\x64' >> "$GITHUB_PATH"
+      # The whole suite takes ~7 min on Direct3D 12 (WARP) and ~2 min on OpenGL (llvmpipe).
+      # Pull requests render a few tiles through Direct3D 12 on the untouched runner, as Windows users get them,
+      # then the whole suite through OpenGL. Other runs keep the whole suite on Direct3D 12.
+      - name: Run a few rendering tests on Direct3D 12
+        if: runner.os == 'Windows' && github.event_name == 'pull_request'
+        run: just test-rendering a_style_renders_as_a_png_tile
+      - name: Install Mesa's software OpenGL driver
+        if: runner.os == 'Windows' && github.event_name == 'pull_request'
+        uses: $/.github/actions/setup-windows-opengl-software
       - name: Run rendering tests
         run: just test-rendering
       - name: Upload the renders that differed from their reference
