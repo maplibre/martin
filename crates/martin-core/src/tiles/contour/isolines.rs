@@ -2,7 +2,7 @@
 
 use geo::ChaikinSmoothing as _;
 use geo::algorithm::simplify::Simplify as _;
-use geo_types::{Coord, LineString};
+use geo_types::{Coord, Line, LineString};
 
 use crate::tiles::contour::elevation::HeightGrid;
 use crate::tiles::contour::features::{ContourFeature, GeometryFeatures, GeometryTransform};
@@ -306,22 +306,21 @@ pub fn generate_contours(grid: &HeightGrid, zoom: u8, opts: &IsolineOptions) -> 
     )]
     let major_interval_meters = (opts.major_interval > 0).then_some(base_interval_meters * opts.major_interval as f32);
 
+    let (cols, rows) = grid.dimensions();
+    let edge = FieldEdge::new(cols, rows, opts.resolution);
     let mut features = Vec::new();
-    for (threshold, lines) in trace_levels(
-        grid,
-        base_interval_meters,
-        opts.filtered_threshold,
-        f64::from(opts.resolution),
-    ) {
+    for (threshold, rings) in trace_levels(grid, base_interval_meters, opts.filtered_threshold, opts.resolution) {
         let is_major = major_interval_meters.is_some_and(|interval| (threshold % interval).abs() < 1e-5);
         let elevation = opts.elevation_units.report(threshold);
-        for line in lines {
-            if let Some(geometry) = simplify_line(line, opts) {
-                features.push(ContourFeature {
-                    geometry,
-                    elevation,
-                    is_major,
-                });
+        for ring in rings {
+            for run in interior_runs(&ring, edge) {
+                if let Some(geometry) = simplify_line(run, opts) {
+                    features.push(ContourFeature {
+                        geometry,
+                        elevation,
+                        is_major,
+                    });
+                }
             }
         }
     }
@@ -330,6 +329,50 @@ pub fn generate_contours(grid: &HeightGrid, zoom: u8, opts: &IsolineOptions) -> 
 }
 
 const EDGE_EPSILON: f64 = 1e-6;
+
+/// The outer edge of the traced field, in the space the rings come back in.
+#[derive(Clone, Copy, Debug)]
+struct FieldEdge {
+    max_x: f64,
+    max_y: f64,
+}
+
+impl FieldEdge {
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "a grid side is a few hundred samples, exactly representable"
+    )]
+    fn new(cols: usize, rows: usize, resolution: f32) -> Self {
+        Self {
+            max_x: cols as f64 * f64::from(resolution),
+            max_y: rows as f64 * f64::from(resolution),
+        }
+    }
+
+    fn runs_along(self, segment: Line) -> bool {
+        let shared = |a: f64, b: f64, far: f64| {
+            (a.abs() < EDGE_EPSILON && b.abs() < EDGE_EPSILON)
+                || ((a - far).abs() < EDGE_EPSILON && (b - far).abs() < EDGE_EPSILON)
+        };
+        shared(segment.start.x, segment.end.x, self.max_x) || shared(segment.start.y, segment.end.y, self.max_y)
+    }
+}
+
+/// Splits a closed ring into the runs that do not follow the field edge.
+fn interior_runs(ring: &LineString, edge: FieldEdge) -> Vec<LineString> {
+    let mut segments: Vec<Line> = ring.lines().collect();
+    let Some(first_edge) = segments.iter().position(|s| edge.runs_along(*s)) else {
+        return vec![ring.clone()];
+    };
+    segments.rotate_left(first_edge);
+    segments
+        .split(|s| edge.runs_along(*s))
+        .filter_map(|run| {
+            let head = run.first()?;
+            Some(std::iter::once(head.start).chain(run.iter().map(|s| s.end)).collect())
+        })
+        .collect()
+}
 
 /// Splits `line` into open pieces that meet wherever it crosses an edge of the tile spanning `start..end` on both axes, since simplification and smoothing keep an open piece's ends.
 fn split_at_tile_edges(line: &LineString, (start, end): (f64, f64)) -> Vec<LineString> {
