@@ -949,7 +949,7 @@ test-packages-ci: fetch (cargo-install 'cargo-nextest')
 
 # Run the OpenMapTiles examples test, which debug builds skip as too slow
 test-omt: fetch (cargo-install 'cargo-nextest')
-    cargo nextest run --release --package martin --test osm_openmaptiles_test
+    cargo nextest run --cargo-profile release-test --package martin --test osm_openmaptiles_test
 
 # Run the end-to-end tests that drive the compiled martin and mbtiles binaries
 test-e2e *args: fetch (cargo-install 'cargo-nextest')

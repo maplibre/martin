@@ -309,3 +309,11 @@ unicode-ident.debug = false
 # Make release binaries a bit smaller
 lto = true
 codegen-units = 1
+
+# Release optimizations for tests too slow to run without them (`just test-omt`).
+# Without the fat LTO and single codegen unit, a pull request rebuilds them in
+# about 3 minutes instead of 10, and the test runs about as fast.
+[profile.release-test]
+inherits = "release"
+lto = false
+codegen-units = 16
