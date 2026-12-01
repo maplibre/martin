@@ -4,13 +4,14 @@ use std::collections::HashMap;
 use std::error::Error as _;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use deadpool_postgres::tokio_postgres::error::SqlState;
 use deadpool_postgres::tokio_postgres::{CancelToken, NoTls};
 use deadpool_postgres::{Manager, ManagerConfig, Object, Pool, PoolError, QueueMode, RecyclingMethod, Timeouts};
 use postgres::config::SslMode;
 use semver::Version;
+use tokio::time::Instant;
 use tracing::{info, warn};
 
 use crate::tiles::postgres::PostgresError::{
