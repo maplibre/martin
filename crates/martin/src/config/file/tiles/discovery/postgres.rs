@@ -306,7 +306,8 @@ mod tests {
         assert!(built.provenance.is_some());
     }
 
-    #[tokio::test]
+    // Paused, the clock skips the 30 s of retries instead of waiting them out.
+    #[tokio::test(start_paused = true)]
     async fn discover_with_bad_connection_string_errors() {
         // No container: a refused connection must surface as Err on the driver's error path,
         // never a panic.

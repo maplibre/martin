@@ -204,7 +204,7 @@ bless:
 
 # Run insta snapshot tests and save their output as the new expected output.
 bless-insta *args: fetch (cargo-install 'cargo-nextest') (cargo-install 'cargo-insta')
-    {{ insta_test }} --all-targets --workspace --exclude map-tile-toolkit --features martin/unstable-mlt-v2,martin-e2e-tests/test-mlt-v2 {{ args }}
+    {{ insta_test }} --all-targets --workspace --exclude map-tile-toolkit --exclude martin-vendored-cql2 --features martin/unstable-mlt-v2,martin-e2e-tests/test-mlt-v2 {{ args }}
 
 # Bless the end-to-end tests, including the ones that need the PostgreSQL database
 bless-e2e *args: fetch start (cargo-install 'cargo-nextest') (cargo-install 'cargo-insta')
@@ -949,7 +949,7 @@ test-packages-ci: fetch (cargo-install 'cargo-nextest')
 
 # Run the OpenMapTiles examples test, which debug builds skip as too slow
 test-omt: fetch (cargo-install 'cargo-nextest')
-    cargo nextest run --release --package martin --test osm_openmaptiles_test
+    cargo nextest run --cargo-profile release-test --package martin --test osm_openmaptiles_test
 
 # Run the end-to-end tests that drive the compiled martin and mbtiles binaries
 test-e2e *args: fetch (cargo-install 'cargo-nextest')
