@@ -125,7 +125,7 @@ fn backend() -> Option<BackendType> {
     }
 }
 
-/// One worker's graphics device, created with `gl_single_context` when the worker is built.
+/// One worker's graphics device, created when the worker is built.
 #[derive(Debug)]
 pub struct WorkerDevice {
     runtime: Arc<Runtime>,
@@ -136,7 +136,8 @@ impl WorkerDevice {
     /// Creates the device for a new worker of a pool of `runtime`.
     pub fn new(runtime: Arc<Runtime>) -> Result<Self, StyleError> {
         let options = DeviceOptions {
-            gl_single_context: true,
+            // WGL refuses a single context: its sessions have one each. Other backends ignore it.
+            gl_single_context: !cfg!(windows),
             ..DeviceOptions::default()
         };
         let device = match backend() {
