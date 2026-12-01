@@ -1,8 +1,4 @@
-//! Single-pass marching squares: each grid cell is visited once and traced at every threshold it spans.
-//!
-//! This is the scheme of maplibre-contour's `isolines.ts`, itself adapted from d3-contour.
-//! Tracing every threshold in one sweep keeps the cost close to one pass over the grid, where tracing threshold by threshold costs one pass each.
-//! Edges, crossings and stitching follow d3-contour, so the rings are the ones it traces threshold by threshold.
+//! Marching squares over all thresholds in one pass, with the rings d3-contour traces.
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
@@ -10,7 +6,7 @@ use geo_types::{Coord, LineString};
 
 use crate::tiles::contour::elevation::HeightGrid;
 
-/// Where a segment starts or ends inside a cell.
+/// A side of a cell.
 #[derive(Clone, Copy)]
 enum Side {
     Left,
@@ -19,7 +15,7 @@ enum Side {
     Bottom,
 }
 
-/// The segments through a cell, indexed by which corners sit at or above the threshold as `tl << 3 | tr << 2 | br << 1 | bl`.
+/// Segments through a cell, indexed by `tl << 3 | tr << 2 | br << 1 | bl` of the corners at or above the threshold.
 const CASES: [&[(Side, Side)]; 16] = {
     use Side::{Bottom, Left, Right, Top};
     [
@@ -42,13 +38,13 @@ const CASES: [&[(Side, Side)]; 16] = {
     ]
 };
 
-/// A ring still being stitched, ending at the cell edge `end`.
+/// A partly stitched ring ending at edge `end`.
 struct Fragment {
     end: usize,
     points: VecDeque<Coord>,
 }
 
-/// One cell, from its top-left sample `(x, y)`, with `None` for corners outside the grid.
+/// A cell by its top-left sample in the grid padded by one, with `None` for corners outside the grid.
 struct Cell {
     x: usize,
     y: usize,
@@ -59,13 +55,13 @@ struct Cell {
 }
 
 impl Cell {
-    /// The case index for `threshold`, a corner outside the grid lying below it.
+    /// Case index for `threshold`, with corners outside the grid below it.
     fn case(&self, threshold: f32) -> usize {
         let above = |corner: Option<f32>| usize::from(corner.is_some_and(|v| v >= threshold));
         (above(self.tl) << 3) | (above(self.tr) << 2) | (above(self.br) << 1) | above(self.bl)
     }
 
-    /// A key for `side` shared with the neighbouring cell across it, in a grid `cols` samples wide.
+    /// Key of `side`, shared with the neighbouring cell.
     const fn edge(&self, side: Side, cols: usize) -> usize {
         let (a, b) = match side {
             Side::Left => (2 * self.x, 2 * self.y + 1),
@@ -76,10 +72,7 @@ impl Cell {
         a + b * (2 * cols + 3)
     }
 
-    /// Where `threshold` crosses `side`, with sample `i` at `i + 0.5` grid units, scaled by `step`.
-    ///
-    /// The grid is shifted one cell, `x` and `y` counting from the padding outside it.
-    /// A side reaching outside the grid is crossed at its midpoint, the edge of the grid.
+    /// Point where `threshold` crosses `side`, at the midpoint when the side leaves the grid.
     #[expect(clippy::cast_precision_loss, reason = "a grid side is a few hundred samples")]
     fn crossing(&self, side: Side, threshold: f32, step: f32) -> Coord {
         let at = |edge: usize, from: Option<f32>, to: Option<f32>| match (from, to) {
@@ -100,14 +93,11 @@ impl Cell {
     }
 }
 
-/// Traces `grid` at every multiple of `interval` strictly above its lowest and up to its highest valid elevation, except `skip`.
-///
-/// Returns the rings of each threshold, lowest threshold first, in grid units scaled by `step`.
-/// Everything outside the grid lies below every threshold, so a ring reaching the edge of the grid closes along it.
+/// Rings at each multiple of `interval` in the grid's elevation range except `skip`, closed along the grid edge and scaled by `step`.
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
-    reason = "a level is an elevation divided by its interval, a few thousand at most"
+    reason = "levels and grid sides are small"
 )]
 pub fn trace_levels(grid: &HeightGrid, interval: f32, skip: Option<f32>, step: f32) -> Vec<(f32, Vec<LineString>)> {
     let thresholds = grid.get_thresholds(interval);
