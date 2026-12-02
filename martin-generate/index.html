@@ -2446,7 +2446,7 @@ for <code>.mbtiles</code> output only. Bulk mode refuses <code>--url-query</code
 workers are <code>--threads</code>), <code>--save-config</code>, and <code>max_feature_count</code> in the config or as
 <code>--max-feature-count</code>. Tile mode refuses <code>--memory</code>, <code>--temp-dir</code>, <code>--threads</code> and <code>--mvt-quirk</code>.</p>
 <p><code>--format mlt2</code> writes the same layers as <code>--format mlt</code> in the v2 wire format, and reads the v2-only
-<code>convert_to_mlt</code> keys <code>allow_delta2</code> and <code>allow_rans_vertices</code>, which <code>--format mlt</code> refuses.
+<code>convert_to_mlt</code> key <code>allow_delta2</code>, which <code>--format mlt</code> refuses.
 Unlike tile mode, it does not keep M ordinates yet.</p>
 <p><code>--format mlt2</code> also keeps a <code>jsonb</code> column whole, as tile mode does: a document is a nested column named
 after the column, with lists, maps and typed values. Every tile of a layer gives the column the same shape,
