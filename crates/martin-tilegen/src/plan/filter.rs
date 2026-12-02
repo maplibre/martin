@@ -88,6 +88,9 @@ pub enum TranslateError {
     /// Reads the relations a feature is a member of other than to test whether it has some of a set.
     #[error("reads `relations` other than as `size(relations.<set>) > 0` or `size(relations.<set>) == 0`")]
     Relations,
+    /// Reads the objects inside a polygon, which only the source's pass over the whole file finds.
+    #[error("reads `inside`, the objects inside a polygon")]
+    Inside,
 }
 
 /// A condition on a row with SQL's three-valued logic: the row passes only when it is true.

@@ -41,6 +41,7 @@ fn feature(plan: &Plan) -> SourceFeature {
         geometry: Geometry::Points(POINT.to_vec()),
         props,
         relations: Vec::new(),
+        inside: Vec::new(),
     }
 }
 

@@ -58,6 +58,7 @@ output layer, which comes where its first layer would. A run holds at most 256 l
 | `simplify`, `simplify_at_maxzoom` | Pixels of tolerance when simplifying lines and polygons          | [Simplification](#simplification-and-minimum-size) |
 | `min_size`, `min_size_at_maxzoom` | Pixels, below which lines and polygons are dropped               | [Simplification](#simplification-and-minimum-size) |
 | `geometry`                        | Only features of some types, or a point computed from each       | [Geometry](#geometry)                              |
+| `cut`                             | `osm` only: polygons minus the objects of a set inside them      | [Cut](#cut)                                        |
 | `where`                           | An expression: only features for which it is `true`              | [Features](#features)                              |
 | `attributes`                      | Which properties to write, and under which names                 | [Attributes](#attributes)                          |
 | `id`                              | `true` (default), `false`, or an expression                      | [Feature ids](#feature-ids)                        |
@@ -182,6 +183,71 @@ layers:
 ```
 
 This layer draws a cafe point as itself and a cafe polygon as a point on its surface, and leaves out cafe lines.
+
+### Cut
+
+`cut` cuts the objects of one of an [`osm` source's `inside` sets](sources-osm.md#objects-inside-a-polygon) out of
+each polygon they lie inside. A building keeps a gap where a passage runs through it, and a second layer draws the
+roof over the passage, so a fill-extrusion shows an archway.
+
+```yaml
+layers:
+  buildings:
+    geometry: polygon
+    where: "building != null"
+    cut:
+      inside: passages
+      width: "highway in ['service', 'residential'] ? 4.0 : 2.5"
+  building_roofs:
+    layer: buildings
+    geometry: polygon
+    where: "building != null && size(inside.passages) > 0"
+    cut: { inside: passages, width: "highway in ['service', 'residential'] ? 4.0 : 2.5", keep: covered }
+    attributes:
+      min_height: >-
+        inside.passages.map(p, p.maxheight != null && p.maxheight.matches('^[0-9]+([.][0-9]+)?$')
+        ? double(p.maxheight) : 3.0).max()
+```
+
+| Key         | Default     | Meaning                                                                                                                         |
+|-------------|-------------|---------------------------------------------------------------------------------------------------------------------------------|
+| `inside`    | required    | The set whose objects are cut                                                                                                   |
+| `width`     | required    | Meters: an expression over the set's `tags`, `id` and `osm_type` of each object                                                 |
+| `keep`      | `uncovered` | `uncovered`: the polygon minus the areas; `covered`: only the part the areas cover                                              |
+| `min_width` | 0           | Meters, at most 100: uncovered parts narrower than this that touch the areas move to the covered part, up to this far from them |
+
+Each object becomes an area `width` meters wide: a band with round ends along a line, a disc around a node, and a
+polygon grown by half the `width`. A `width` of `null` or 0 cuts nothing. A `width` that fails, is below 0, is above
+100, or is not a finite number cuts nothing either, and counts as a failed evaluation.
+
+- Without areas, `keep: uncovered` leaves the polygon as it is, and `keep: covered` leaves it out.
+- A layer with `keep: uncovered` and one with `keep: covered`, with the same set, `width`, and `min_width`, split each
+  polygon between them before either is simplified. The two parts never overlap, and only the dropped pieces below a
+  square millimeter are in neither.
+- `min_width` moves the uncovered parts narrower than it that touch the areas to the covered part, as far as
+  `min_width` from the areas, such as the pillars along an arcade. Of a long narrow wing that a passage crosses, only
+  the parts within `min_width` of the passage move. Wider parts keep their shape.
+- Then pieces below 0.01 square meters next to the other part move to it: first those of the covered part, then those
+  of the uncovered part. Pieces below a square millimeter, which the cut leaves along shared edges, are dropped.
+- Some invalid polygons, such as an outline that crosses itself, make the polygon library panic. A cut with a
+  `min_width` that panics is made again without it. Any other panic leaves the polygon uncut: `keep: uncovered` leaves
+  it as it is and `keep: covered` leaves it out. Each such polygon counts as a failed evaluation of `width`, and the
+  first one of each layer is logged. The polygon library's own panic message is printed too.
+- A polygon cut into pieces is one multi-polygon feature with the polygon's id. A cut that leaves nothing leaves the
+  feature out.
+- The cut is made once per feature, before it is simplified or sliced into tiles, so neighboring tiles agree.
+- `where`, `attributes`, and the layer's other expressions see the polygon before the cut: `area()` measures all of it.
+- `cut` needs a `geometry` that draws polygons. Other features of the layer pass as they are.
+
+Two layers of one output layer can write the rest of a building and its roof with the same id, which MVT allows.
+`merge_polygons` unions them back into one polygon if their attributes are equal, so give the roof its own attribute,
+such as `min_height`. A [`martin test`](martin-test.md) spec lists one feature per output layer and id, so it shows
+only one of them. `martin test generate` picks rows by the layers' paths, which do not depend on `inside` or on a
+`cut`, so its spec may hold no polygon that a `cut` changes.
+
+To cut only from zoom 15, write the output layer from two layers: one with `maxzoom: 14`, and one with `minzoom: 15`
+and the `cut`. The first layer's `simplify_at_maxzoom` and `min_size_at_maxzoom` then apply at zoom 14, so set them to
+what zoom 14 should get.
 
 ## Attributes
 

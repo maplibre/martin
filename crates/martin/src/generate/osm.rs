@@ -4,13 +4,13 @@ use std::path::Path;
 use std::sync::Arc;
 
 use martin_tilegen::osm::{NodeStore, Objects, OsmSource, OsmTable, columns};
-use martin_tilegen::plan::{ColumnDef, RelationSetDef, TableDef};
+use martin_tilegen::plan::{ColumnDef, InsideGeometry, InsideSetDef, RelationSetDef, TableDef};
 
 use super::layers::{LowerOptions, OutputLayers, SourceSettings, lower_source};
 use super::postgres::scan_bbox;
 use super::{GenerateError, GenerateOptions, GenerateResult, mlt_encoder};
 use crate::config::file::Config;
-use crate::config::file::osm::OsmSourceConfig;
+use crate::config::file::osm::{OsmInsideGeometry, OsmSourceConfig};
 
 /// The smallest and largest partition of a file, in bytes.
 const PARTITION_BYTES: std::ops::RangeInclusive<u64> = (1 << 20)..=(64 << 20);
@@ -79,7 +79,7 @@ fn lower_with(
     lower_source(id, &settings(source), table_columns(source), options, outputs)
 }
 
-/// The columns of `source`: its tags, and its relation sets if it has some.
+/// The columns of `source`: its tags, and its relation sets and inside sets if it has some.
 fn table_columns(source: &OsmSourceConfig) -> Vec<ColumnDef> {
     let mut columns = columns(&source.tags);
     if !source.relations.is_empty() {
@@ -91,6 +91,24 @@ fn table_columns(source: &OsmSourceConfig) -> Vec<ColumnDef> {
                     name: name.clone(),
                     filter: set.r#where.as_str().to_owned(),
                     tags: set.tags.clone(),
+                })
+                .collect(),
+        ));
+    }
+    if !source.inside.is_empty() {
+        columns.push(ColumnDef::Inside(
+            source
+                .inside
+                .iter()
+                .map(|(name, set)| InsideSetDef {
+                    name: name.clone(),
+                    filter: set.r#where.as_str().to_owned(),
+                    tags: set.tags.clone(),
+                    geometry: match set.geometry {
+                        None => InsideGeometry::Any,
+                        Some(OsmInsideGeometry::Line) => InsideGeometry::Line,
+                        Some(OsmInsideGeometry::Polygon) => InsideGeometry::Polygon,
+                    },
                 })
                 .collect(),
         ));

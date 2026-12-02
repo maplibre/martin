@@ -7,9 +7,9 @@ use std::ops::RangeInclusive;
 use indexmap::{IndexMap, IndexSet};
 use martin_core::tiles::postgres::column_def;
 use martin_tilegen::plan::{
-    AttributesDef, ColumnDef, ComputedAttr, DerivedPoint, GeometryDef, GeometryType, GridRank, IdDef, IdOrder,
-    LayerDef, RuleDef, SortDef, TableDef, ThinningGrid, ThinningMethod as PlanThinning, TileOp, TileOpDef, ValueDef,
-    ZoomDef,
+    AttributesDef, ColumnDef, ComputedAttr, CutDef, CutKeep as PlanCutKeep, DerivedPoint, GeometryDef, GeometryType,
+    GridRank, IdDef, IdOrder, LayerDef, RuleDef, SortDef, TableDef, ThinningGrid, ThinningMethod as PlanThinning,
+    TileOp, TileOpDef, ValueDef, ZoomDef,
 };
 use martin_tilegen::props::Prop;
 use martin_tilegen::{ClipMode, LayerGrid, MAX_ZOOM, PixelThreshold};
@@ -21,7 +21,7 @@ use super::{GenerateError, GenerateResult};
 use crate::config::args::OrderByType;
 use crate::config::file::postgres::TableInfo;
 use crate::config::file::tiling::{
-    Attributes, ByZoomRange, Columns, Expr, IdPolicy, Layer, Layers, Limit, Literal, MergeLines, MergeMulti,
+    Attributes, ByZoomRange, Columns, CutKeep, Expr, IdPolicy, Layer, Layers, Limit, Literal, MergeLines, MergeMulti,
     MergePolygons, MultiGeometry, NonEmpty, OutputGeometry, PerFeature, PerTile, Pixels, PropertySelector,
     RuleSettings, RuleThinning, Rules, SortKey, Thinning, ThinningMethod, Value, ValueSpec, Zoom, ZoomRange,
     ZoomSetting,
@@ -592,7 +592,10 @@ pub fn lower_source(
             .into_iter()
             .map(|column| match column {
                 ColumnDef::Keys(name) => ColumnDef::Document(name),
-                other @ (ColumnDef::Value(..) | ColumnDef::Document(_) | ColumnDef::Relations(_)) => other,
+                other @ (ColumnDef::Value(..)
+                | ColumnDef::Document(_)
+                | ColumnDef::Relations(_)
+                | ColumnDef::Inside(_)) => other,
             })
             .collect()
     } else {
@@ -600,7 +603,12 @@ pub fn lower_source(
     };
     let static_columns: Vec<&str> = columns
         .iter()
-        .filter(|column| !matches!(column, ColumnDef::Keys(_) | ColumnDef::Relations(_)))
+        .filter(|column| {
+            !matches!(
+                column,
+                ColumnDef::Keys(_) | ColumnDef::Relations(_) | ColumnDef::Inside(_)
+            )
+        })
         .map(ColumnDef::name)
         .collect();
     let documents: Option<Vec<&str>> = documents
@@ -729,6 +737,15 @@ fn lower_layer(
         id_order: None,
         per_tile: shared.per_tile.clone(),
         hidden: hidden_attributes(layer),
+        cut: layer.cut.as_ref().map(|cut| CutDef {
+            inside: cut.inside.clone(),
+            width: cut.width.as_str().to_owned(),
+            keep: match cut.keep {
+                CutKeep::Uncovered => PlanCutKeep::Uncovered,
+                CutKeep::Covered => PlanCutKeep::Covered,
+            },
+            min_width: cut.min_width,
+        }),
     }))
 }
 
@@ -1274,6 +1291,7 @@ mod tests {
                     id_order: None,
                     per_tile: [],
                     hidden: [],
+                    cut: None,
                 },
             ],
         }
@@ -1330,6 +1348,7 @@ mod tests {
                     id_order: None,
                     per_tile: [],
                     hidden: [],
+                    cut: None,
                 },
             ],
         }
@@ -1436,6 +1455,7 @@ mod tests {
                     id_order: None,
                     per_tile: [],
                     hidden: [],
+                    cut: None,
                 },
                 LayerDef {
                     name: "road_points",
@@ -1474,6 +1494,7 @@ mod tests {
                     id_order: None,
                     per_tile: [],
                     hidden: [],
+                    cut: None,
                 },
                 LayerDef {
                     name: "areas",
@@ -1512,6 +1533,7 @@ mod tests {
                     id_order: None,
                     per_tile: [],
                     hidden: [],
+                    cut: None,
                 },
             ],
         }

@@ -12,6 +12,7 @@
 //! skipped by osmflow before they are decoded, and each object is checked before its way nodes are looked up.
 
 mod condition;
+mod inside;
 mod members;
 
 use std::collections::{HashMap, HashSet};
@@ -29,18 +30,19 @@ use tracing::{debug, info};
 use xxhash_rust::xxh3::Xxh3DefaultBuilder;
 
 use crate::osm::condition::{Row, matches, may_be_in_block, may_have_type};
+use crate::osm::inside::{InsideIndex, InsidePass};
 use crate::osm::members::{FoundRelations, MemberKind, Members, SetFilters};
 use crate::plan::{ColumnDef, Condition, GeometryType, Plan, PlanError, RowFilter, ValueKind};
 use crate::props::{KeyId, KeyInterner, Prop, SourceStr};
 use crate::source::{
-    Crs, FeatureBatch, FeatureReader, FeatureSource, Geometry, SourceError, SourceFeature, SourceResult,
+    Crs, FeatureBatch, FeatureReader, FeatureSource, Geometry, InsideMember, SourceError, SourceFeature, SourceResult,
 };
 use crate::{MAX_ZOOM, TileGenError, TileGenResult};
 
 /// The column holding what an object is: `node`, `way` or `relation`.
 pub const OSM_TYPE: &str = "osm_type";
 /// The column holding an object's OSM id, an integer.
-pub const OSM_ID: &str = "osm_id";
+pub const OSM_ID: &str = crate::plan::SOURCE_ID;
 
 /// Features per batch sent to the render workers.
 const BATCH_FEATURES: usize = 4096;
@@ -281,6 +283,41 @@ struct Scan {
     member_ways: HashMap<i64, Vec<i64>>,
     /// The relations of the table's relation sets, and their member nodes and ways.
     members: Members,
+    /// The members of the table's inside sets, if some layer reads them.
+    inside: Option<InsideScan>,
+}
+
+/// The members of a table's inside sets, and the polygons that see them.
+struct InsideScan {
+    index: InsideIndex,
+    /// The rows some layer reading `inside` takes, if they can be told apart.
+    rows: Option<Condition>,
+}
+
+impl InsideScan {
+    /// The members `pass` finds in `file`, at `path`, with node locations from `store`, for the polygons of `rows`.
+    fn find(
+        pass: &InsidePass<'_>,
+        file: &PbfReader,
+        path: &Path,
+        store: &Store,
+        rows: RowFilter,
+    ) -> Result<Self, PbfError> {
+        let started = std::time::Instant::now();
+        let (index, missing) = pass.run(file, store)?;
+        info!(
+            osm.file = %path.display(),
+            osm.inside_objects = index.members(),
+            osm.skipped = missing,
+            elapsed = ?started.elapsed(),
+            "Found the objects of the inside sets"
+        );
+        let rows = match rows {
+            RowFilter::Matching(condition) => Some(condition),
+            RowFilter::All | RowFilter::Untranslatable(_) => None,
+        };
+        Ok(Self { index, rows })
+    }
 }
 
 /// The node locations of a file whose ways are read.
@@ -332,7 +369,9 @@ impl OsmSource {
 }
 
 impl Scan {
-    /// Opens table `index` of `plan`: its pushdown, its relations, and its node store if it reads ways or relations.
+    /// Opens table `index` of `plan`: its pushdown, its relations, its node store if it reads ways or relations or
+    /// has inside sets to find, and the members of those sets.
+    #[expect(clippy::too_many_lines, reason = "the passes over the file in the order they run")]
     fn open(plan: &Plan, index: usize, table: OsmTable, layer_types: &[GeometryType]) -> Result<Self, OsmError> {
         let read_error = read_error(&table.path);
         let condition = match (&table.objects, plan.row_filter(index, 0..=MAX_ZOOM)) {
@@ -403,11 +442,21 @@ impl Scan {
         } = pass
             .run(&base, block_test(&[GeometryType::Polygon]))
             .map_err(read_error)?;
+        // Only polygons see the objects inside them, so a read without polygons, such as of one node, skips the pass.
+        let polygons = may(Kind::Way, &[GeometryType::Polygon]) || areas;
+        let inside_pass = InsidePass::new(if polygons { plan.inside_sets(index) } else { &[] });
         let store = match &table.node_store {
-            _ if !ways && relations.is_empty() => None,
+            _ if !ways && relations.is_empty() && inside_pass.is_empty() => None,
             NodeStore::Shared(nodes) => Some(nodes.get(&base, &table.path)?),
             NodeStore::Memory => Some(Arc::new(load_nodes(&base, &table.path, None)?)),
             NodeStore::Paged(dir) => Some(Arc::new(load_nodes(&base, &table.path, Some(dir))?)),
+        };
+        let inside = match &store {
+            Some(store) if !inside_pass.is_empty() => Some(
+                InsideScan::find(&inside_pass, &base, &table.path, store, plan.inside_row_filter(index))
+                    .map_err(read_error)?,
+            ),
+            _ => None,
         };
         info!(
             osm.file = %table.path.display(),
@@ -433,7 +482,39 @@ impl Scan {
             relations,
             member_ways,
             members,
+            inside,
         })
+    }
+
+    /// The members of the table's inside sets inside the polygon made of `polygons`, of the object of type `kind`
+    /// with OSM id `id` whose scanned columns `tag` gives by position, with their text copied by `copy`; none if no
+    /// layer reading `inside` takes the object.
+    fn inside_of<'t>(
+        &self,
+        kind: Kind,
+        id: i64,
+        tag: &dyn Fn(usize) -> Option<&'t str>,
+        polygons: &[Polygon<f64>],
+        copy: &mut impl FnMut(&str) -> SourceStr,
+    ) -> Vec<InsideMember> {
+        let Some(inside) = &self.inside else {
+            return Vec::new();
+        };
+        let taken = inside.rows.as_ref().is_none_or(|condition| {
+            let row = ObjectRow {
+                columns: &self.positions,
+                kind,
+                id,
+                tag,
+                geometry: GeometryType::Polygon,
+                member: &self.member_of(kind, id),
+            };
+            matches(condition, &row)
+        });
+        if !taken {
+            return Vec::new();
+        }
+        inside.index.within(kind, id, polygons, copy)
     }
 
     /// Whether the closed way with OSM id `id` whose scanned columns `tag` gives by position is read as an outline too.
@@ -587,8 +668,9 @@ impl RelationPass<'_> {
                 })
         });
         let (relations, members) = self.read(&file)?;
+        let wanted: HashSet<i64> = relations.iter().flat_map(|r| r.ways.iter().copied()).collect();
         Ok(RelationsRead {
-            member_ways: member_ways(base, &relations)?,
+            member_ways: member_ways(base, &wanted)?,
             relations,
             members,
         })
@@ -655,9 +737,8 @@ impl RelationPass<'_> {
     }
 }
 
-/// The node ids of every way of `file` that is a member of one of `relations`, by way id.
-fn member_ways(file: &PbfReader, relations: &[Relation]) -> Result<HashMap<i64, Vec<i64>>, PbfError> {
-    let wanted: HashSet<i64> = relations.iter().flat_map(|r| r.ways.iter().copied()).collect();
+/// The node ids of each of the `wanted` ways of `file`, by way id.
+fn member_ways(file: &PbfReader, wanted: &HashSet<i64>) -> Result<HashMap<i64, Vec<i64>>, PbfError> {
     if wanted.is_empty() {
         return Ok(HashMap::new());
     }
@@ -782,20 +863,23 @@ impl NodeReader for StoreReader<'_> {
     }
 }
 
+impl Store {
+    /// A lookup of the store's locations for one thread.
+    fn locator(&self) -> Locator<StoreReader<'_>> {
+        Locator::new(match self {
+            Self::Memory(store) => StoreReader::Memory(store.reader()),
+            Self::Paged { store, .. } => StoreReader::Paged(store.reader()),
+        })
+    }
+}
+
 impl<'a> OsmReader<'a> {
     /// A reader with a node lookup in each scan's store.
     fn new(source: &'a OsmSource) -> Self {
         let locators = source
             .scans
             .iter()
-            .map(|scan| {
-                scan.store.as_ref().map(|store| {
-                    Locator::new(match &**store {
-                        Store::Memory(store) => StoreReader::Memory(store.reader()),
-                        Store::Paged { store, .. } => StoreReader::Paged(store.reader()),
-                    })
-                })
-            })
+            .map(|scan| scan.store.as_ref().map(|store| store.locator()))
             .collect();
         Self { source, locators }
     }
@@ -935,8 +1019,8 @@ impl Batches<'_> {
     }
 }
 
-/// What an OSM object is.
-#[derive(Clone, Copy, PartialEq, Eq)]
+/// What an OSM object is, ordered as files order them.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Kind {
     /// A node, read as a point.
     Node,
@@ -1041,6 +1125,7 @@ fn read_nodes(scan: &Scan, block: &Block, keys: &[Option<TagKey<'_>>], out: &mut
             geometry: Geometry::Point(coord),
             props,
             relations,
+            inside: Vec::new(),
         })?;
     }
     Ok(())
@@ -1098,26 +1183,38 @@ fn read_ways(
         let relations = scan.members.of(MemberKind::Way, way.id(), &mut |text| out.str(text));
         match (polygon && ring.is_closed(), line) {
             (true, true) => {
-                let area = Geometry::Polygon(Polygon::new(ring.clone(), Vec::new()));
+                let area = Polygon::new(ring.clone(), Vec::new());
+                let inside = scan.inside_of(Kind::Way, way.id(), &tag, std::slice::from_ref(&area), &mut |text| {
+                    out.str(text)
+                });
                 out.push(SourceFeature {
                     id,
-                    geometry: area,
+                    geometry: Geometry::Polygon(area),
                     props: props.clone(),
                     relations: relations.clone(),
+                    inside,
                 })?;
                 out.push(SourceFeature {
                     id,
                     geometry: Geometry::Outline(ring),
                     props,
                     relations,
+                    inside: Vec::new(),
                 })?;
             }
-            (true, false) => out.push(SourceFeature {
-                id,
-                geometry: Geometry::Polygon(Polygon::new(ring, Vec::new())),
-                props,
-                relations,
-            })?,
+            (true, false) => {
+                let area = Polygon::new(ring, Vec::new());
+                let inside = scan.inside_of(Kind::Way, way.id(), &tag, std::slice::from_ref(&area), &mut |text| {
+                    out.str(text)
+                });
+                out.push(SourceFeature {
+                    id,
+                    geometry: Geometry::Polygon(area),
+                    props,
+                    relations,
+                    inside,
+                })?;
+            }
             (false, true) => out.push(SourceFeature {
                 id,
                 geometry: if can_be_polygon {
@@ -1127,6 +1224,7 @@ fn read_ways(
                 },
                 props,
                 relations,
+                inside: Vec::new(),
             })?,
             (false, false) => {}
         }
@@ -1162,19 +1260,19 @@ fn read_relations_of(
         {
             continue;
         }
-        let polygons = area.0;
-        let geometry = match <[_; 1]>::try_from(polygons) {
+        let tag = |pos: usize| relation.values[pos].as_deref();
+        let inside = scan.inside_of(Kind::Relation, relation.id, &tag, &area.0, &mut |text| out.str(text));
+        let geometry = match <[_; 1]>::try_from(area.0) {
             Ok([polygon]) => Geometry::Polygon(polygon),
             Err(polygons) => Geometry::Polygons(polygons),
         };
-        let props = out.props(Kind::Relation, relation.id, &scan.columns, |pos| {
-            relation.values[pos].as_deref()
-        });
+        let props = out.props(Kind::Relation, relation.id, &scan.columns, tag);
         out.push(SourceFeature {
             id: Kind::Relation.feature_id(relation.id),
             geometry,
             props,
             relations: Vec::new(),
+            inside,
         })?;
     }
     if incomplete > 0 {

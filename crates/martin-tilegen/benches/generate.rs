@@ -77,6 +77,7 @@ fn city() -> Vec<(TableDef, Vec<SourceFeature>)> {
         geometry,
         props,
         relations: Vec::new(),
+        inside: Vec::new(),
     };
     let (k0, k1) = (KeyId::new(0), KeyId::new(1));
     let names = ["Main St", "Oak Ave", "Elm Rd", "Hauptstraße"];

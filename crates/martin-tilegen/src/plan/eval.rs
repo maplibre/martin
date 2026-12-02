@@ -7,6 +7,7 @@ use std::sync::atomic::Ordering;
 
 use tracing::warn;
 
+use super::cut::Cut;
 use super::{
     AttributesDef, Case, IdOrder, Plan, PlannedAttr, PlannedAttrs, PlannedId, PlannedLayer, PlannedOutput,
     PlannedTable, PlannedValue, PlannedZoom,
@@ -99,6 +100,7 @@ impl Plan {
             sort: Vec::new(),
             dynamic: vec![Vec::new(); self.layers.len()],
             slots: PropSlots::default(),
+            member_slots: PropSlots::default(),
             names: self.keys.names.clone(),
             errors: vec![0; self.exprs.len()],
             kinds: LayerKinds::default(),
@@ -229,7 +231,8 @@ impl Plan {
         let mut slots = PropSlots::default();
         let view = slots
             .bind(&names.0, &feature.props)
-            .with_relations(&self.tables[table].relation_sets, &feature.relations);
+            .with_relations(&self.tables[table].relation_sets, &feature.relations)
+            .with_inside(&self.tables[table].inside_sets, &feature.inside);
         match geom.map(|geom| Areas::of(&feature.geometry, geom)) {
             Some(areas) => f(&view.with_areas(&areas)),
             None => f(&view),
@@ -352,6 +355,8 @@ pub struct Evaluator<'p> {
     /// Output key of each table key interned after the declared columns, by layer; filled lazily.
     dynamic: Vec<Vec<DynamicKey>>,
     slots: PropSlots,
+    /// The slots of the inside members a `cut` evaluates its width for.
+    member_slots: PropSlots,
     /// Key names expressions read, by table, and how many of the table's keys they hold.
     names: Vec<(ExprKeys, u32)>,
     /// Failed evaluations by expression of the plan.
@@ -381,6 +386,7 @@ impl Evaluator<'_> {
             sort,
             dynamic,
             slots,
+            member_slots,
             names,
             errors,
             kinds,
@@ -397,6 +403,7 @@ impl Evaluator<'_> {
                 .bind(&names[index].0, &feature.props)
                 .with_areas(&areas)
                 .with_relations(&planned.relation_sets, &feature.relations)
+                .with_inside(&planned.inside_sets, &feature.inside)
         });
         let view = view.as_ref();
         for layer_index in planned.layers.clone() {
@@ -421,6 +428,17 @@ impl Evaluator<'_> {
                     None => continue,
                 },
                 None => (layer.zooms.clone(), &layer.fallback),
+            };
+            let cut = match (&layer.cut, geom) {
+                (Some(cut), FeatureGeom::Polygons(polygons)) => {
+                    plan.cut(cut, polygons, &feature.inside, member_slots, errors)
+                }
+                _ => Cut::Unchanged,
+            };
+            let geom = match &cut {
+                Cut::Unchanged => geom,
+                Cut::Dropped => continue,
+                Cut::Polygons(polygons) => FeatureGeom::Polygons(polygons),
             };
             let attrs = &case.attrs;
             props.clear();

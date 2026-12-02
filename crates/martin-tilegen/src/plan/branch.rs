@@ -9,12 +9,12 @@ use geo::BoundingRect;
 use geo_types::{Coord, Rect};
 
 use crate::error::TileGenResult;
-use crate::expr::{AREA, Cel, FEATURE, FeatureView, condition_of, eval_part, feature_key};
+use crate::expr::{AREA, Cel, FEATURE, FeatureView, InsideReads, condition_of, eval_part, feature_key};
 use crate::phase1::project_geometry;
 use crate::plan::{
     Case, ColumnDef, CompareOp, Condition, ExprRef, Filter, GeometryType, Literal, Plan, PlannedAttrs, PlannedExpr,
     PlannedId, PlannedLayer, PlannedValue, PlannedZoom, Polarity, Term, TranslateError, Untranslatable, ValueKind,
-    key_id,
+    key_id, reads_inside,
 };
 use crate::props::{Prop, SourceStr};
 use crate::source::{Crs, Geometry, SourceFeature, WkbError};
@@ -415,7 +415,7 @@ impl<'a> LayerPaths<'a, '_> {
             .filter_map(|c| c.when.map(|w| w.index))
             .collect();
         for (index, planned) in self.exprs.iter().enumerate() {
-            if planned.layer != self.layer_index || filter == Some(index) || whens.contains(&index) {
+            if !self.of_layer(planned) || filter == Some(index) || whens.contains(&index) {
                 continue;
             }
             let source = planned.source.as_str();
@@ -498,7 +498,7 @@ impl<'a> LayerPaths<'a, '_> {
         let read: Vec<String> = self
             .exprs
             .iter()
-            .filter(|planned| planned.layer == self.layer_index)
+            .filter(|planned| self.of_layer(planned))
             .flat_map(|planned| read_columns(planned.expr.ast()))
             .collect();
         for known in self.known.iter().filter(|k| read.contains(&k.column)) {
@@ -652,11 +652,16 @@ impl<'a> LayerPaths<'a, '_> {
         self.exprs[index].source.clone()
     }
 
+    /// Whether `planned` is an expression of the layer over its features, not over the members a `cut` reads.
+    fn of_layer(&self, planned: &PlannedExpr) -> bool {
+        planned.layer == self.layer_index && !planned.member
+    }
+
     /// Whether some column the layer reads has known values.
     fn has_values(&self) -> bool {
         self.exprs
             .iter()
-            .filter(|planned| planned.layer == self.layer_index)
+            .filter(|planned| self.of_layer(planned))
             .flat_map(|planned| read_columns(planned.expr.ast()))
             .any(|column| self.known.iter().any(|k| k.column == column))
     }
@@ -701,6 +706,7 @@ impl<'a> LayerPaths<'a, '_> {
             geometry: Geometry::Point(Coord { x: 0.0, y: 0.0 }),
             props,
             relations: Vec::new(),
+            inside: Vec::new(),
         };
         self.plan
             .with_view(self.table, &feature, None, |view| eval_part(expr, view))
@@ -886,12 +892,13 @@ impl<'a> LayerPaths<'a, '_> {
     /// the columns it reads.
     fn translate(&self, expr: &IdedExpr, polarity: Polarity) -> Result<Condition, TranslateError> {
         self.no_keys()?;
-        condition_of(
-            expr,
-            self.columns,
-            &self.plan.tables[self.table].relation_sets,
-            polarity,
-        )
+        let table = &self.plan.tables[self.table];
+        let inside = if table.inside_sets.is_empty() {
+            InsideReads::Column
+        } else {
+            InsideReads::Refuse
+        };
+        condition_of(expr, self.columns, &table.relation_sets, inside, polarity)
     }
 
     /// `column == value` compared as `kind`, which no source can check while a `jsonb` column may replace the columns
@@ -986,7 +993,11 @@ fn compared_as(columns: &[ColumnDef], column: &str, value: &Literal) -> Option<R
     let read_as = columns.iter().find_map(|c| match c {
         ColumnDef::Value(name, read_as) if name == column => Some(*read_as),
         ColumnDef::Document(name) if name == column => Some(None),
-        ColumnDef::Value(..) | ColumnDef::Keys(_) | ColumnDef::Document(_) | ColumnDef::Relations(_) => None,
+        ColumnDef::Value(..)
+        | ColumnDef::Keys(_)
+        | ColumnDef::Document(_)
+        | ColumnDef::Relations(_)
+        | ColumnDef::Inside(_) => None,
     });
     match read_as {
         Some(Some(read_as)) => read_as.common(kind).map(Ok),
@@ -1177,15 +1188,16 @@ fn read_columns(expr: &IdedExpr) -> Vec<String> {
     out
 }
 
-/// Whether `expr` may read more than [`read_columns`] finds: it calls `area`, which reads the geometry, or has a
-/// macro, map or message, whose insides [`walk`] skips.
+/// Whether `expr` may read more than [`read_columns`] finds: it calls `area`, which reads the geometry, reads
+/// `inside`, the objects inside the feature, or has a macro, map or message, whose insides [`walk`] skips.
 fn reads_beyond_columns(expr: &IdedExpr) -> bool {
     let mut found = false;
     walk(expr, &mut |e| {
         found |= match &e.expr {
             Expr::Call(call) => call.func_name == AREA,
+            Expr::Ident(name) => reads_inside(name),
             Expr::Comprehension(_) | Expr::Map(_) | Expr::Struct(_) => true,
-            Expr::Unspecified | Expr::Ident(_) | Expr::Literal(_) | Expr::Select(_) | Expr::List(_) => false,
+            Expr::Unspecified | Expr::Literal(_) | Expr::Select(_) | Expr::List(_) => false,
         };
         !found
     });

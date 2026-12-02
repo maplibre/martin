@@ -139,7 +139,39 @@ pub struct Layer {
     pub sort_by: Option<NonEmpty<SortKey>>,
     pub id: IdPolicy,
     pub per_tile: PerTile,
+    /// Cuts the objects of an `osm` source's inside set out of each polygon, or keeps only what they cover.
+    pub cut: Option<Cut>,
     pub unrecognized: UnrecognizedValues,
+}
+
+/// A layer's `cut`: each object of an `osm` source's inside set inside a polygon becomes an area `width` meters wide,
+/// which the polygon loses or, with `keep: covered`, is all it keeps.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Cut {
+    /// The inside set whose objects are cut.
+    pub inside: String,
+    /// Meters: an expression over the set's `tags`, `id` and `osm_type` of each object. `null` and 0 cut nothing; a
+    /// width below 0, above 100, or not finite is a failed evaluation.
+    pub width: Expr,
+    /// What the polygon keeps.
+    #[serde(default)]
+    pub keep: CutKeep,
+    /// Meters, at most 100: uncovered parts narrower than this that touch the areas, such as the pillars of an arcade,
+    /// move to the covered part, up to this far from the areas. 0, the default, moves none.
+    #[serde(default)]
+    pub min_width: f64,
+}
+
+/// What a `cut` keeps of a polygon.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CutKeep {
+    /// The polygon minus the objects' areas; a polygon without areas is kept as it is.
+    #[default]
+    Uncovered,
+    /// The part of the polygon the objects' areas cover; a polygon without areas is left out.
+    Covered,
 }
 
 /// A layer as written in YAML, where each per-tile operation is a key of the layer itself.
@@ -169,6 +201,7 @@ struct RawLayer {
     thinning: Option<ByZoomRange<Thinning>>,
     merge_multi: Option<ByZoomRange<MergeMulti>>,
     limit: Option<ByZoomRange<Limit>>,
+    cut: Option<Cut>,
     #[serde(flatten, skip_serializing)]
     unrecognized: UnrecognizedValues,
 }
@@ -199,6 +232,7 @@ impl From<RawLayer> for Layer {
                 merge_multi: raw.merge_multi,
                 limit: raw.limit,
             },
+            cut: raw.cut,
             unrecognized: raw.unrecognized,
         }
     }
@@ -228,6 +262,7 @@ impl From<Layer> for RawLayer {
             thinning: layer.per_tile.thinning,
             merge_multi: layer.per_tile.merge_multi,
             limit: layer.per_tile.limit,
+            cut: layer.cut,
             unrecognized: UnrecognizedValues::default(),
         }
     }
@@ -509,6 +544,43 @@ mod tests {
         insta::assert_snapshot!(
             rejection("roads: { id: 7 }"),
             @"error: line 1 column 10: invalid type: integer `7`, expected `true`, `false` or an expression"
+        );
+    }
+
+    #[test]
+    fn a_cut_keeps_the_uncovered_part_unless_it_says_covered() {
+        let layers = parse(indoc! {r#"
+            buildings:
+              cut: { inside: passages, width: "highway == 'service' ? 4.0 : 2.5" }
+            roofs:
+              cut: { inside: passages, width: "4", keep: covered, min_width: 3 }
+        "#});
+        let cut = |name: &str| layers.get(name).expect("layer exists").cut.clone().expect("has a cut");
+        assert_eq!(
+            cut("buildings"),
+            Cut {
+                inside: "passages".to_owned(),
+                width: Expr::new("highway == 'service' ? 4.0 : 2.5").expect("valid CEL"),
+                keep: CutKeep::Uncovered,
+                min_width: 0.0,
+            }
+        );
+        assert_eq!((cut("roofs").keep, cut("roofs").min_width), (CutKeep::Covered, 3.0));
+    }
+
+    #[test]
+    fn a_cut_without_a_width_or_with_an_unknown_key_or_keep_is_rejected() {
+        insta::assert_snapshot!(
+            rejection("buildings: { cut: { inside: passages } }"),
+            @"error: line 1 column 21: missing field `width`"
+        );
+        insta::assert_snapshot!(
+            rejection("buildings: { cut: { inside: passages, width: '4', keep: both } }"),
+            @"error: line 1 column 57: unknown variant `both`, expected one of uncovered, covered"
+        );
+        insta::assert_snapshot!(
+            rejection("buildings: { cut: { inside: passages, width: '4', with: 2 } }"),
+            @"error: line 1 column 51: unknown field `with`, expected one of inside, width, keep, min_width"
         );
     }
 

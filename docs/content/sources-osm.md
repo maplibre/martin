@@ -48,6 +48,7 @@ A run renders `osm` and [`shapefile`](sources-shapefile.md) sources together, or
 | `path`                                | The `.osm.pbf` file                                                  |
 | `tags`                                | The tag keys the layers read, each a string property                 |
 | `relations`                           | Named [relation sets](#relation-membership) that members can read    |
+| `inside`                              | Named [sets](#objects-inside-a-polygon) of objects inside polygons   |
 | `layers`                              | Output layers, as for [table sources](sources-pg-layers.md)          |
 | `minzoom`, `maxzoom`                  | Narrow the zooms of `--min-zoom` and `--max-zoom`                    |
 | `extent`, `buffer`, `clip_geom`       | Defaults for the contained layers                                    |
@@ -141,6 +142,73 @@ Martin finds the relations of the sets, and the nodes and ways that are their me
 before the nodes and ways, in the same pass that reads the `multipolygon` and `boundary` relations. Memory grows with
 the number of members: about 16 bytes per membership.
 
+## Objects inside a polygon
+
+A polygon can read the objects that lie inside it, such as the building parts of a building outline or the passages
+through it. `inside` names sets of objects. Each set has a `where` over the object, as a layer's `where` reads it,
+and the `tags` the polygon sees.
+
+```yaml
+osm:
+  sources:
+    munich:
+      path: munich.osm.pbf
+      tags: [building, "building:part", tunnel, highway, maxheight]
+      inside:
+        parts:
+          where: "feature['building:part'] != null && feature['building:part'] != 'no'"
+        passages:
+          where: "tunnel == 'building_passage'"
+          tags: [highway, maxheight]
+          geometry: line
+      layers:
+        buildings:
+          geometry: polygon
+          where: "building != null || feature['building:part'] != null"
+          attributes:
+            hide_3d: "building != null && size(inside.parts) > 0 ? true : null"
+```
+
+In layer expressions, `inside.<set>` is a list with one map per object of the set inside the polygon:
+
+| Key                | Value                                                        |
+|--------------------|--------------------------------------------------------------|
+| each of the `tags` | The object's tag, a string, `null` where it does not have it |
+| `id`               | The object's OSM id                                          |
+| `osm_type`         | `node`, `way` or `relation`                                  |
+
+A set holds tagged nodes, tagged ways, and `type=multipolygon` relations. Its nodes are points, and its `geometry`
+decides what its ways and relations are:
+
+| `geometry` | Ways                                                    | `multipolygon` relations |
+|------------|---------------------------------------------------------|--------------------------|
+| unset      | A closed way is a polygon unless `area=no`, else a line | Polygons                 |
+| `line`     | Every way is a line, a closed one a ring                | Not in the set           |
+| `polygon`  | Only closed ways without `area=no`, as polygons         | Polygons                 |
+
+An object is inside a polygon when:
+
+| Object  | Inside when                                                        |
+|---------|--------------------------------------------------------------------|
+| Point   | It lies in the polygon's interior                                  |
+| Line    | Some part of it runs through the interior, not only along the edge |
+| Polygon | Its point on surface lies in the interior                          |
+
+- The list is ordered by type, nodes first, then by id.
+- A polygon is never inside itself, so a way tagged both `building` and `building:part` does not see itself.
+- Only polygons see objects: a closed way's polygon, and a `multipolygon` or `boundary` relation. Points and lines get
+  empty lists. Naming a set that `inside` does not define fails the run.
+- No zoom changes which objects are inside, and `--bbox` and [`martin test`](martin-test.md) do not limit them.
+- A set's `tags` must be keys of the source's `tags`, and cannot be `id`, `osm_id` or `osm_type`.
+
+A closed footway around a courtyard is a polygon unless the set's `geometry` is `line`. As a polygon, a
+[`cut`](sources-pg-layers.md#cut) takes the courtyard with it.
+
+Martin finds the objects in up to three more passes over the whole file after it loads the node locations, and only
+for the sets some layer reads or cuts by. Memory grows with the objects of the sets: about 100 bytes per object, plus
+its tags, plus 16 bytes per node of a line. In a set a `cut` uses, each object also keeps its shape, with 16 more bytes
+per node of a way or relation.
+
 ## Reading only what the layers take
 
 The `where` and `geometry` of every layer are checked while the file is read, as PostgreSQL checks them for table
@@ -158,6 +226,8 @@ reads every tagged object and checks `where` itself, with the same result.
 A `where` can read `relations` as `size(relations.<set>) > 0` or `size(relations.<set>) == 0`: the object is checked
 against the members the relation pass found, but no block is skipped for it. Any other use of `relations` in a
 `where` has no equivalent, and Martin then reads every object that is tagged or a member of a relation set.
+To skip blocks, Martin treats each test in a `where` that reads `inside` as true, so the rest of the `where` still
+skips them: `building != null && size(inside.parts) > 0` skips the blocks without a `building` tag.
 
 ## Node locations
 

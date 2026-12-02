@@ -2,7 +2,7 @@ use std::borrow::Cow;
 
 use cel::{ExecutionError, Value};
 
-use super::coerce::{to_filter, to_id, to_prop, to_zoom};
+use super::coerce::{to_filter, to_id, to_prop, to_width, to_zoom};
 use crate::expr::sort::{SortValue, to_sort};
 use crate::props::Prop;
 
@@ -28,6 +28,18 @@ pub struct Id;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Attr;
+
+/// A `cut` width in meters, over a member of an inside set.
+#[derive(Clone, Copy, Debug)]
+pub struct Width;
+
+impl Role for Width {
+    type Out = Option<f64>;
+
+    fn coerce(&self, value: Value) -> Result<Option<f64>, ExecutionError> {
+        to_width(&value)
+    }
+}
 
 /// A `thinning` key: any scalar, compared by type and value.
 #[derive(Clone, Copy, Debug)]
