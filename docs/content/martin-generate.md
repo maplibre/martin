@@ -157,7 +157,7 @@ workers are `--threads`), `--save-config`, and `max_feature_count` in the config
 `--max-feature-count`. Tile mode refuses `--memory`, `--temp-dir`, `--threads` and `--mvt-quirk`.
 
 `--format mlt2` writes the same layers as `--format mlt` in the v2 wire format, and reads the v2-only
-`convert_to_mlt` keys `allow_delta2` and `allow_rans_vertices`, which `--format mlt` refuses.
+`convert_to_mlt` key `allow_delta2`, which `--format mlt` refuses.
 Unlike tile mode, it does not keep M ordinates yet.
 
 `--format mlt2` also keeps a `jsonb` column whole, as tile mode does: a document is a nested column named

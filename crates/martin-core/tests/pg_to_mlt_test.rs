@@ -473,7 +473,8 @@ mod m_values {
     fn an_interior_ring_loses_its_closing_vertex_too() {
         let polygon = Polygon::new(
             coords(&[(0, 0), (100, 0), (100, 100), (0, 100), (0, 0)]),
-            vec![coords(&[(10, 10), (20, 10), (20, 20), (10, 20), (10, 10)])],
+            // wound against the exterior, as a hole must be, or the encoder reverses it with its measures
+            vec![coords(&[(10, 10), (10, 20), (20, 20), (20, 10), (10, 10)])],
         );
         let m_values = Some(vec![1.0, 2.0, 3.0, 4.0, 1.0, 5.0, 6.0, 7.0, 8.0, 5.0]);
         assert_eq!(
