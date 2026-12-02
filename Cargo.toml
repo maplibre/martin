@@ -170,7 +170,7 @@ flume = "0.12"
 fnv = "1"
 futures = "0.3"
 # no `earcut`: geo 0.33.1 pins it to =0.4.5, mlt-core needs ^0.4.10
-geo = { version = "0.33.1", default-features = false, features = ["multithreading"] }
+geo = { version = "0.34.0", default-features = false, features = ["multithreading"] }
 geo-index = { version = "0.4.0", features = ["rayon"] }
 geo-traits = "0.3"
 geo-types = "0.7.19"
