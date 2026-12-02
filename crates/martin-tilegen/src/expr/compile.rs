@@ -9,7 +9,7 @@ use super::area::AreaUnit;
 use super::env::{AREA, SHARED, Shared};
 use super::fast::FastExpr;
 use super::{FEATURE, FeatureView};
-use crate::plan::RELATIONS;
+use crate::plan::{INSIDE, RELATIONS};
 
 const OPERATORS: [&str; 21] = [
     operators::CONDITIONAL,
@@ -51,6 +51,10 @@ pub enum ExprError {
     #[error("`{expr}` reads unknown relation set `{name}`")]
     UnknownRelationSet { expr: String, name: String },
 
+    /// `inside.<set>` naming a set the table does not have.
+    #[error("`{expr}` reads unknown inside set `{name}`")]
+    UnknownInsideSet { expr: String, name: String },
+
     /// `area` called on a target or without exactly one unit.
     #[error("`{expr}` must call `area` with one unit and no target, e.g. `area('m2')`")]
     AreaCall { expr: String },
@@ -69,24 +73,34 @@ pub struct CompiledExpr {
     needs_all_keys: bool,
     /// Whether the expression calls `area`, which measures the feature's whole geometry.
     measures_area: bool,
+    /// The inside sets the expression reads, as `inside.<set>`, or all of them when it reads `inside` itself.
+    inside: BTreeSet<String>,
     /// The expression without the interpreter, when it is simple enough.
     fast: Option<FastExpr>,
+}
+
+/// The names of a table's relation sets and inside sets, which expressions read as `relations.<set>` and
+/// `inside.<set>`. Without sets of a kind, its name is a property like any other.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Sets<'a> {
+    pub(crate) relations: &'a [&'a str],
+    pub(crate) inside: &'a [&'a str],
 }
 
 impl CompiledExpr {
     /// `columns` are the known property names. With `dynamic_props`, any other identifier is a property
     /// too, else it is an error.
     pub fn compile<S: AsRef<str>>(source: &str, columns: &[S], dynamic_props: bool) -> Result<Self, ExprError> {
-        Self::compile_with_relations(source, columns, dynamic_props, &[] as &[&str])
+        Self::compile_with_sets(source, columns, dynamic_props, Sets::default())
     }
 
-    /// [`compile`](Self::compile), where `relations.<set>` reads the relations of each of `relation_sets` that the
-    /// feature is a member of; without sets, `relations` is a property like any other.
-    pub fn compile_with_relations<S: AsRef<str>, R: AsRef<str>>(
+    /// [`compile`](Self::compile), where `relations.<set>` reads the relations of each of `sets.relations` that the
+    /// feature is a member of, and `inside.<set>` the objects of each of `sets.inside` inside it.
+    pub(crate) fn compile_with_sets<S: AsRef<str>>(
         source: &str,
         columns: &[S],
         dynamic_props: bool,
-        relation_sets: &[R],
+        sets: Sets<'_>,
     ) -> Result<Self, ExprError> {
         let shared = &*SHARED;
         let mut expr = shared.env.parser().parse(source).map_err(|e| ExprError::Parse {
@@ -97,11 +111,13 @@ impl CompiledExpr {
             shared,
             known: columns.iter().map(AsRef::as_ref).collect(),
             dynamic_props,
-            relation_sets: relation_sets.iter().map(AsRef::as_ref).collect(),
+            relation_sets: sets.relations.iter().copied().collect(),
+            inside_sets: sets.inside.iter().copied().collect(),
             bound: Vec::new(),
             columns: BTreeSet::new(),
             needs_all_keys: false,
             measures_area: false,
+            inside: BTreeSet::new(),
         };
         analyzer.walk(&mut expr).map_err(|e| e.into_error(source))?;
         let fast = FastExpr::new(&expr, &analyzer.columns);
@@ -110,6 +126,7 @@ impl CompiledExpr {
             columns: analyzer.columns,
             needs_all_keys: analyzer.needs_all_keys,
             measures_area: analyzer.measures_area,
+            inside: analyzer.inside,
             fast,
         })
     }
@@ -134,6 +151,11 @@ impl CompiledExpr {
     #[must_use]
     pub fn measures_area(&self) -> bool {
         self.measures_area
+    }
+
+    /// The inside sets the expression reads, the objects of them inside the feature.
+    pub(crate) fn inside_sets(&self) -> impl Iterator<Item = &str> {
+        self.inside.iter().map(String::as_str)
     }
 
     /// The property this expression only reads, unchanged: a bare identifier or `feature['k']`.
@@ -186,6 +208,8 @@ enum WalkError {
     Property(String),
     /// `relations.<set>` of a set the table does not have.
     RelationSet(String),
+    /// `inside.<set>` of a set the table does not have.
+    InsideSet(String),
     /// A call of `area` that is not `area(unit)`.
     AreaCall,
     /// A literal unit of `area` that is no area unit.
@@ -199,6 +223,7 @@ impl WalkError {
             Self::Function(name) => ExprError::UnknownFunction { expr, name },
             Self::Property(name) => ExprError::UnknownProperty { expr, name },
             Self::RelationSet(name) => ExprError::UnknownRelationSet { expr, name },
+            Self::InsideSet(name) => ExprError::UnknownInsideSet { expr, name },
             Self::AreaCall => ExprError::AreaCall { expr },
             Self::AreaUnit(unit) => ExprError::UnknownAreaUnit { expr, unit },
         }
@@ -211,11 +236,15 @@ struct Analyzer<'a> {
     dynamic_props: bool,
     /// The names of the table's relation sets; `relations` is a property when there are none.
     relation_sets: BTreeSet<&'a str>,
+    /// The names of the table's inside sets; `inside` is a property when there are none.
+    inside_sets: BTreeSet<&'a str>,
     bound: Vec<String>,
     columns: BTreeSet<String>,
     needs_all_keys: bool,
     /// Whether some call is `area`.
     measures_area: bool,
+    /// The inside sets it reads.
+    inside: BTreeSet<String>,
 }
 
 impl Analyzer<'_> {
@@ -232,6 +261,13 @@ impl Analyzer<'_> {
         matches!(&expr.expr, Expr::Ident(name) if name == RELATIONS)
             && !self.relation_sets.is_empty()
             && !self.is_bound(RELATIONS)
+    }
+
+    /// Whether `expr` is `inside`, the inside sets of a table that has some.
+    fn is_inside(&self, expr: &IdedExpr) -> bool {
+        matches!(&expr.expr, Expr::Ident(name) if name == INSIDE)
+            && !self.inside_sets.is_empty()
+            && !self.is_bound(INSIDE)
     }
 
     fn key(&mut self, name: &str) -> Result<(), WalkError> {
@@ -267,6 +303,10 @@ impl Analyzer<'_> {
         match &mut expr.expr {
             Expr::Unspecified | Expr::Literal(_) => Ok(()),
             Expr::Ident(name) if name == RELATIONS && !self.relation_sets.is_empty() && !self.is_bound(name) => Ok(()),
+            Expr::Ident(name) if name == INSIDE && !self.inside_sets.is_empty() && !self.is_bound(name) => {
+                self.inside.extend(self.inside_sets.iter().map(|&set| set.to_owned()));
+                Ok(())
+            }
             Expr::Ident(name) => {
                 if self.is_bound(name) {
                     Ok(())
@@ -285,6 +325,17 @@ impl Analyzer<'_> {
             Expr::Select(select) if self.is_relations(&select.operand) => {
                 if !self.relation_sets.contains(select.field.as_str()) {
                     return Err(WalkError::RelationSet(select.field.clone()));
+                }
+                Ok(())
+            }
+            Expr::Select(select) if self.is_inside(&select.operand) => {
+                if !self.inside_sets.contains(select.field.as_str()) {
+                    return Err(WalkError::InsideSet(select.field.clone()));
+                }
+                self.inside.insert(select.field.clone());
+                if !select.test {
+                    // One identifier per set, so that evaluating it builds only that set's list.
+                    expr.expr = Expr::Ident(format!("{INSIDE}.{}", select.field));
                 }
                 Ok(())
             }

@@ -12,9 +12,9 @@ use mlt_core::PropValueRef;
 
 use super::area::{AreaBase, Areas};
 use super::{FEATURE, NULL};
-use crate::plan::{PlannedRelationSet, RELATIONS};
+use crate::plan::{INSIDE, MEMBER_ID, MEMBER_TYPE, PlannedInsideSet, PlannedRelationSet, RELATIONS};
 use crate::props::{KeyId, Prop};
-use crate::source::Membership;
+use crate::source::{InsideMember, Membership};
 
 /// Property names of one table and their key ids. Built once per table, shared by every worker.
 #[derive(Debug, Default, Clone)]
@@ -93,6 +93,7 @@ impl PropSlots {
             props,
             areas: None,
             relations: None,
+            inside: None,
         }
     }
 }
@@ -107,6 +108,8 @@ pub struct FeatureView<'a, S> {
     areas: Option<&'a Areas<'a>>,
     /// The relations the feature is a member of, when its table has relation sets.
     relations: Option<Relations<'a>>,
+    /// The objects inside the feature, when its table has inside sets.
+    inside: Option<Inside<'a>>,
 }
 
 /// The relation sets of a table, and the relations of them that one feature is a member of.
@@ -148,6 +151,56 @@ impl<'a> Relations<'a> {
     }
 }
 
+/// The inside sets of a table, and the objects of them inside one feature.
+#[derive(Clone, Copy, Debug)]
+struct Inside<'a> {
+    sets: &'a [PlannedInsideSet],
+    members: &'a [InsideMember],
+}
+
+impl<'a> Inside<'a> {
+    /// `inside`: each set by name, as its [`list`](Self::list).
+    fn to_val(self) -> CelMap<'a> {
+        let mut sets: HashMap<CelMapKey<'a>, Box<dyn Val + 'a>> = HashMap::with_capacity(self.sets.len());
+        for (index, set) in self.sets.iter().enumerate() {
+            sets.insert(CelMapKey::from(set.def.name.as_str()), Box::new(self.list(index, set)));
+        }
+        CelMap::from(sets)
+    }
+
+    /// `inside.<name>`, the [`list`](Self::list) of the set `name`, `None` if the table has no such set.
+    fn set(self, name: &str) -> Option<CelList<'a>> {
+        let (index, set) = self.sets.iter().enumerate().find(|(_, set)| set.def.name == name)?;
+        Some(self.list(index, set))
+    }
+
+    /// The [`member`](Self::member) maps of the set at `index` inside the feature.
+    fn list(self, index: usize, set: &'a PlannedInsideSet) -> CelList<'a> {
+        let members: Vec<Box<dyn Val + 'a>> = self
+            .members
+            .iter()
+            .filter(|member| usize::from(member.set) == index)
+            .map(|member| Box::new(Self::member(set, member)) as Box<dyn Val + 'a>)
+            .collect();
+        CelList::from(members)
+    }
+
+    /// One `member` of `set`: the set's tags, `null` when missing, its `id` and its `osm_type`.
+    fn member(set: &'a PlannedInsideSet, member: &'a InsideMember) -> CelMap<'a> {
+        let mut map: HashMap<CelMapKey<'a>, Box<dyn Val + 'a>> = HashMap::with_capacity(set.def.tags.len() + 2);
+        for (tag, value) in set.def.tags.iter().zip(&member.tags) {
+            let value: Box<dyn Val + 'a> = match value {
+                Some(value) => Box::new(CelString::from(&**value)),
+                None => Box::new(CelNull),
+            };
+            map.insert(CelMapKey::from(tag.as_str()), value);
+        }
+        map.insert(CelMapKey::from(MEMBER_ID), Box::new(CelInt::from(member.id)));
+        map.insert(CelMapKey::from(MEMBER_TYPE), Box::new(CelString::from(member.osm_type)));
+        CelMap::from(map)
+    }
+}
+
 impl<S> Clone for FeatureView<'_, S> {
     fn clone(&self) -> Self {
         *self
@@ -172,6 +225,16 @@ impl<'a, S> FeatureView<'a, S> {
     pub(crate) fn with_relations(self, sets: &'a [PlannedRelationSet], members: &'a [Membership]) -> Self {
         Self {
             relations: (!sets.is_empty()).then_some(Relations { sets, members }),
+            ..self
+        }
+    }
+
+    /// This view, with `inside` reading the objects of `sets` inside the feature; a table without sets keeps `inside`
+    /// a property.
+    #[must_use]
+    pub(crate) fn with_inside(self, sets: &'a [PlannedInsideSet], members: &'a [InsideMember]) -> Self {
+        Self {
+            inside: (!sets.is_empty()).then_some(Inside { sets, members }),
             ..self
         }
     }
@@ -335,6 +398,18 @@ impl<S: AsRef<str> + Debug + Send + Sync> VariableResolver for FeatureView<'_, S
             && let Some(relations) = self.relations
         {
             return Some(CowVal::owned(relations.to_val()));
+        }
+        if let Some(inside) = self.inside
+            && let Some(rest) = variable.strip_prefix(INSIDE)
+        {
+            if rest.is_empty() {
+                return Some(CowVal::owned(inside.to_val()));
+            }
+            if let Some(set) = rest.strip_prefix('.')
+                && let Some(list) = inside.set(set)
+            {
+                return Some(CowVal::owned(list));
+            }
         }
         let key = self.keys.get(variable)?;
         Some(prop_val(self.prop(key)))

@@ -1,33 +1,61 @@
-//! Translates a filter expression into a [`Condition`] true for exactly the features it keeps.
+//! Translates a filter expression into a [`Condition`] true for the features it keeps, or a superset where it reads
+//! `inside`.
 
-use cel::common::ast::{CallExpr, Expr, IdedExpr, LiteralValue, operators};
+use cel::common::ast::{CallExpr, EntryExpr, Expr, IdedExpr, LiteralValue, operators};
 
 use super::env::SHARED;
 use super::{CompiledExpr, FEATURE};
 use crate::plan::{
     ColumnDef, CompareOp, Condition, Literal, Pattern, PlannedRelationSet, Polarity, RELATIONS, Term, TranslateError,
-    ValueKind,
+    ValueKind, reads_inside,
 };
 
 impl CompiledExpr {
-    /// The rows this filter keeps, reading only `columns` and the members of `relation_sets`.
+    /// The rows this filter may keep, reading only `columns` and the members of `relation_sets`, as `inside` says
+    /// for the parts that read the objects inside a feature.
     pub(crate) fn condition(
         &self,
         columns: &[ColumnDef],
         relation_sets: &[PlannedRelationSet],
+        inside: InsideReads,
     ) -> Result<Condition, TranslateError> {
-        Translator { columns, relation_sets }.condition(&self.expr, Polarity::AsWritten)
+        Translator {
+            columns,
+            relation_sets,
+            inside,
+        }
+        .condition(&self.expr, Polarity::AsWritten)
     }
 }
 
-/// A part of an expression as a condition of `polarity`, reading only `columns` and the members of `relation_sets`.
+/// A part of an expression as a condition of `polarity`, reading only `columns` and the members of `relation_sets`,
+/// as `inside` says for the parts that read the objects inside a feature.
 pub(crate) fn condition_of(
     expr: &IdedExpr,
     columns: &[ColumnDef],
     relation_sets: &[PlannedRelationSet],
+    inside: InsideReads,
     polarity: Polarity,
 ) -> Result<Condition, TranslateError> {
-    Translator { columns, relation_sets }.condition(expr, polarity)
+    Translator {
+        columns,
+        relation_sets,
+        inside,
+    }
+    .condition(expr, polarity)
+}
+
+/// What a translation makes of a test that reads `inside`, the objects inside a feature, which only the source's
+/// pass over its whole file can tell.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum InsideReads {
+    /// The table has no inside sets, so `inside` is a column like any other.
+    Column,
+    /// `true` for every row, whatever its negation: a superset of the rows, for a source that only skips rows, since
+    /// each feature it reads is checked again.
+    Any,
+    /// No condition, for a translation that must be exact.
+    Refuse,
 }
 
 /// Translates expressions over a table's columns, pushing negations down to the comparisons.
@@ -35,6 +63,7 @@ struct Translator<'a> {
     columns: &'a [ColumnDef],
     /// The table's relation sets, which `relations` reads when there are some.
     relation_sets: &'a [PlannedRelationSet],
+    inside: InsideReads,
 }
 
 /// One side of a comparison.
@@ -83,6 +112,12 @@ impl StringFn {
 impl Translator<'_> {
     /// `expr` as a condition of `polarity`.
     fn condition(&self, expr: &IdedExpr, polarity: Polarity) -> Result<Condition, TranslateError> {
+        if self.inside != InsideReads::Column && !is_logical(expr) && reads_ident(expr, reads_inside) {
+            return match self.inside {
+                InsideReads::Any => Ok(Condition::Const(true)),
+                InsideReads::Column | InsideReads::Refuse => Err(TranslateError::Inside),
+            };
+        }
         match &expr.expr {
             Expr::Literal(LiteralValue::Boolean(value)) => Ok(Condition::Const(*value.inner() != polarity.negated())),
             Expr::Call(call) => self.call(call, polarity),
@@ -342,7 +377,11 @@ impl Translator<'_> {
             .iter()
             .find_map(|column| match column {
                 ColumnDef::Value(column, kind) if column == name => Some(*kind),
-                ColumnDef::Value(..) | ColumnDef::Keys(_) | ColumnDef::Document(_) | ColumnDef::Relations(_) => None,
+                ColumnDef::Value(..)
+                | ColumnDef::Keys(_)
+                | ColumnDef::Document(_)
+                | ColumnDef::Relations(_)
+                | ColumnDef::Inside(_) => None,
             })
             .ok_or_else(|| TranslateError::NotAColumn(name.to_owned()))
     }
@@ -528,6 +567,45 @@ impl RowValue {
                 Err(TranslateError::FunctionToColumn)
             }
         }
+    }
+}
+
+/// Whether `expr` is a `!`, `&&`, `||` or `? :`, which a translation splits into the tests it joins.
+fn is_logical(expr: &IdedExpr) -> bool {
+    matches!(&expr.expr, Expr::Call(call) if call.target.is_none() && matches!(
+        call.func_name.as_str(),
+        operators::LOGICAL_NOT | operators::LOGICAL_AND | operators::LOGICAL_OR | operators::CONDITIONAL
+    ))
+}
+
+/// Whether `expr` or any part of it, macros included, is the identifier `name`.
+fn reads_ident(expr: &IdedExpr, name: fn(&str) -> bool) -> bool {
+    let reads = |expr: &IdedExpr| reads_ident(expr, name);
+    match &expr.expr {
+        Expr::Ident(ident) => name(ident),
+        Expr::Select(select) => reads(&select.operand),
+        Expr::Call(call) => call.target.as_deref().into_iter().chain(&call.args).any(reads),
+        Expr::Comprehension(comp) => [
+            &comp.iter_range,
+            &comp.accu_init,
+            &comp.loop_cond,
+            &comp.loop_step,
+            &comp.result,
+        ]
+        .into_iter()
+        .any(reads),
+        Expr::List(list) => list.elements.iter().any(reads),
+        Expr::Map(map) => map.entries.iter().any(|entry| entry_reads_ident(&entry.expr, name)),
+        Expr::Struct(message) => message.entries.iter().any(|entry| entry_reads_ident(&entry.expr, name)),
+        Expr::Unspecified | Expr::Literal(_) => false,
+    }
+}
+
+/// Whether a map or message entry reads the identifier `name`.
+fn entry_reads_ident(entry: &EntryExpr, name: fn(&str) -> bool) -> bool {
+    match entry {
+        EntryExpr::StructField(field) => reads_ident(&field.value, name),
+        EntryExpr::MapEntry(entry) => reads_ident(&entry.key, name) || reads_ident(&entry.value, name),
     }
 }
 

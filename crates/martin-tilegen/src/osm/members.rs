@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use cel::Value;
 use osmflow::{Block, MemberType, Relation, TagKey};
 
-use crate::expr::{ExprKeys, PropSlots};
+use crate::expr::{ExprKeys, InsideReads, PropSlots};
 use crate::plan::{ColumnDef, Condition, PlannedRelationSet, ValueKind};
 use crate::props::{KeyId, Prop, SourceStr};
 use crate::source::Membership;
@@ -77,7 +77,7 @@ impl<'p> SetFilters<'p> {
                         .iter()
                         .map(|name| ColumnDef::Value(name.clone(), Some(ValueKind::String)))
                         .collect();
-                    set.filter.condition(&defs, &[]).ok()
+                    set.filter.condition(&defs, &[], InsideReads::Column).ok()
                 });
                 SetFilter {
                     set,

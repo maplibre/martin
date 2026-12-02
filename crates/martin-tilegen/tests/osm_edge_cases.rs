@@ -14,9 +14,11 @@ use indoc::indoc;
 use martin_tilegen::LayerGrid;
 use martin_tilegen::osm::{NodeStore, Objects, OsmSource, OsmTable, columns};
 use martin_tilegen::plan::{
-    AttributesDef, ColumnDef, ComputedAttr, GeometryType, LayerDef, RelationSetDef, TableDef, ValueDef,
+    AttributesDef, ColumnDef, ComputedAttr, GeometryType, InsideGeometry, InsideSetDef, LayerDef, Plan, RelationSetDef,
+    TableDef, ValueDef,
 };
 use martin_tilegen::source::{FeatureSource as _, Geometry};
+use tilejson::Bounds;
 use wkt::ToWkt as _;
 
 const GRID: LayerGrid = LayerGrid {
@@ -254,14 +256,19 @@ fn read_error(store: Store, optional_features: &[&str], opl: &str) -> String {
 }
 
 fn layer_features(def: TableDef, opl: &str) -> String {
+    layer_features_of(def, opl, Objects::Taken, None)
+}
+
+/// The props each layer gives the features of `opl` that a table reading `objects` within `bounds` reads.
+fn layer_features_of(def: TableDef, opl: &str, objects: Objects, bounds: Option<Bounds>) -> String {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("test.osm.pbf");
     write_pbf(&path, &[], opl);
     let table = OsmTable {
         path,
         node_store: NodeStore::Memory,
-        bounds: None,
-        objects: Objects::Taken,
+        bounds,
+        objects,
     };
     let source = OsmSource::new(vec![(def, table)], 1).unwrap();
     let mut evaluator = source.plan().evaluator();
@@ -1483,4 +1490,328 @@ fn an_unknown_relation_set_is_refused() {
     };
     let error = OsmSource::new(vec![(def, table)], 1).unwrap_err();
     insta::assert_snapshot!(error, @"layer `roads`: `size(relations.route) > 0` reads unknown relation set `route`");
+}
+
+/// A table reading `tags`, with the inside sets `sets` and the layers `layers`.
+fn inside_table(tags: &[&str], sets: Vec<InsideSetDef>, layers: Vec<LayerDef>) -> TableDef {
+    let tags: Vec<String> = tags.iter().map(|&tag| tag.to_owned()).collect();
+    TableDef {
+        columns: [columns(&tags), vec![ColumnDef::Inside(sets)]].concat(),
+        layers,
+    }
+}
+
+/// The inside set `name` holding the objects for which `filter` holds, which polygons see with `tags`.
+fn inside_set(name: &str, filter: &str, tags: &[&str]) -> InsideSetDef {
+    InsideSetDef {
+        name: name.to_owned(),
+        filter: filter.to_owned(),
+        tags: tags.iter().map(|&tag| tag.to_owned()).collect(),
+        geometry: InsideGeometry::Any,
+    }
+}
+
+/// A layer `name` of polygons for which `filter` holds, with the attribute `value` from `expr`.
+fn polygon_layer(name: &str, filter: &str, expr: &str) -> LayerDef {
+    LayerDef {
+        geometry: vec![GeometryType::Polygon.into()],
+        filter: Some(filter.to_owned()),
+        attributes: AttributesDef::Computed {
+            attributes: vec![ComputedAttr {
+                name: "value".to_owned(),
+                value: ValueDef::Expr(expr.to_owned()),
+                zooms: 0..=14,
+            }],
+            prefixes: vec![],
+        },
+        ..LayerDef::new(name, 0..=14, GRID)
+    }
+}
+
+/// The nodes `n1` to `n4` of an outline about 111 by 111 meters at `(0, 0)`, which the tests close as way `w10`.
+const OUTLINE: &str = "
+    n1 x0 y0
+    n2 x0.001 y0
+    n3 x0.001 y0.001
+    n4 x0 y0.001
+";
+
+/// The layers of building outlines, with `value` from `expr`.
+fn outlines(expr: &str) -> Vec<LayerDef> {
+    vec![polygon_layer("buildings", "building != null", expr)]
+}
+
+/// The inside set of building parts, which polygons see with their `building:part`.
+fn parts() -> Vec<InsideSetDef> {
+    vec![inside_set(
+        "parts",
+        "feature['building:part'] != null && feature['building:part'] != 'no'",
+        &["building:part"],
+    )]
+}
+
+/// Each member of `inside.<set>` as its type and id.
+fn members_of(set: &str) -> String {
+    format!("inside.{set}.map(m, m.osm_type + ' ' + string(m.id)).join(', ')")
+}
+
+#[test]
+fn an_outline_sees_the_parts_whose_point_on_surface_is_inside_it() {
+    let def = inside_table(&["building", "building:part"], parts(), outlines(&members_of("parts")));
+    let opl = format!(
+        "{OUTLINE}{}",
+        indoc! {"
+            n5 x0.0002 y0.0002
+            n6 x0.0004 y0.0002
+            n7 x0.0004 y0.0004
+            n8 x0.0002 y0.0004
+            n9 x0.0009 y0.0002
+            n11 x0.0015 y0.0002
+            n12 x0.0015 y0.0004
+            n13 x0.0009 y0.0004
+            n14 x0.002 y0
+            n15 x0.003 y0
+            n16 x0.003 y0.001
+            n17 x0.002 y0.001
+            ---
+            w10 Tbuilding=yes Nn1,n2,n3,n4,n1
+            w20 Tbuilding:part=yes Nn5,n6,n7,n8,n5
+            w30 Tbuilding:part=yes Nn9,n11,n12,n13,n9
+            w40 Tbuilding=university,building:part=university Nn14,n15,n16,n17,n14
+            w50 Tbuilding:part=no Nn5,n6,n7,n8,n5
+        "}
+    );
+    insta::assert_snapshot!(layer_features(def, &opl), @r#"
+    102 {"value": Str("way 20")}
+    402 {"value": Str("")}
+    "#);
+}
+
+#[test]
+fn multipolygon_relations_are_parts_and_outlines() {
+    let def = inside_table(
+        &["building", "building:part", "type"],
+        parts(),
+        outlines(&members_of("parts")),
+    );
+    let opl = format!(
+        "{OUTLINE}{}",
+        indoc! {"
+            n5 x0.0002 y0.0002
+            n6 x0.0004 y0.0002
+            n7 x0.0004 y0.0004
+            n8 x0.0002 y0.0004
+            n14 x0.002 y0
+            n15 x0.003 y0
+            n16 x0.003 y0.001
+            n17 x0.002 y0.001
+            n18 x0.0022 y0.0002
+            n19 x0.0024 y0.0002
+            n21 x0.0024 y0.0004
+            n22 x0.0022 y0.0004
+            ---
+            w10 Tbuilding=yes Nn1,n2,n3,n4,n1
+            w51 Nn5,n6,n7,n8,n5
+            w61 Nn14,n15,n16,n17,n14
+            w62 Tbuilding:part=roof Nn18,n19,n21,n22,n18
+            ---
+            r50 Ttype=multipolygon,building:part=yes Mw51@outer
+            r60 Ttype=multipolygon,building=yes Mw61@outer
+        "}
+    );
+    insta::assert_snapshot!(layer_features(def, &opl), @r#"
+    102 {"value": Str("relation 50")}
+    603 {"value": Str("way 62")}
+    "#);
+}
+
+#[test]
+fn a_node_is_inside_when_it_is_in_the_interior() {
+    let def = inside_table(
+        &["building", "entrance"],
+        vec![inside_set("entrances", "entrance != null", &["entrance"])],
+        outlines("inside.entrances.map(e, string(e.id) + ' ' + e.entrance).join(', ')"),
+    );
+    let opl = format!(
+        "{OUTLINE}{}",
+        indoc! {"
+            n100 x0.0005 y0.0005 Tentrance=main
+            n101 x0.001 y0.0005 Tentrance=service
+            n102 x0.002 y0.0005 Tentrance=garage
+            ---
+            w10 Tbuilding=yes Nn1,n2,n3,n4,n1
+        "}
+    );
+    insta::assert_snapshot!(layer_features(def, &opl), @r#"102 {"value": Str("100 main")}"#);
+}
+
+#[test]
+fn a_line_is_inside_when_it_runs_through_the_interior() {
+    let def = inside_table(
+        &["building", "tunnel"],
+        vec![inside_set("passages", "tunnel == 'building_passage'", &[])],
+        outlines(&members_of("passages")),
+    );
+    let opl = format!(
+        "{OUTLINE}{}",
+        indoc! {"
+            n20 x-0.0005 y0.0005
+            n21 x0.0015 y0.0005
+            n22 x0.0005 y-0.0005
+            n23 x0.0005 y0.0005
+            n24 x0.002 y0
+            ---
+            w10 Tbuilding=yes Nn1,n2,n3,n4,n1
+            w70 Ttunnel=building_passage Nn20,n21
+            w71 Ttunnel=building_passage Nn1,n2,n24
+            w72 Ttunnel=building_passage Nn22,n23
+            w73 Ttunnel=culvert Nn20,n21
+        "}
+    );
+    insta::assert_snapshot!(layer_features(def, &opl), @r#"102 {"value": Str("way 70, way 72")}"#);
+}
+
+#[test]
+fn members_are_ordered_by_type_then_id_with_the_tags_of_their_set() {
+    let def = inside_table(
+        &["building", "amenity", "name", "type"],
+        vec![inside_set("amenities", "amenity != null", &["amenity", "name"])],
+        outlines(
+            "inside.amenities.map(a, a.osm_type + ' ' + string(a.id) + ' ' + a.amenity + ' ' + \
+             (a.name == null ? 'null' : a.name)).join(', ')",
+        ),
+    );
+    let opl = format!(
+        "{OUTLINE}{}",
+        indoc! {"
+            n5 x0.0002 y0.0002
+            n6 x0.0004 y0.0002
+            n7 x0.0004 y0.0004
+            n8 x0.0002 y0.0004
+            n9 x0.0006 y0.0006
+            n11 x0.0008 y0.0006
+            n12 x0.0008 y0.0008
+            n13 x0.0006 y0.0008
+            n102 x0.0006 y0.0005 Tamenity=waste_basket,name=Bin
+            n150 x0.0005 y0.0005 Tamenity=bench
+            ---
+            w10 Tbuilding=yes Nn1,n2,n3,n4,n1
+            w80 Tamenity=shelter,name=Hut Nn9,n11,n12,n13,n9
+            w91 Nn5,n6,n7,n8,n5
+            ---
+            r90 Ttype=multipolygon,amenity=parking,name=P Mw91@outer
+        "}
+    );
+    insta::assert_snapshot!(layer_features(def, &opl), @r#"102 {"value": Str("node 102 waste_basket Bin, node 150 bench null, way 80 shelter Hut, relation 90 parking P")}"#);
+}
+
+/// A part `w20` inside the east half of [`OUTLINE`].
+const EAST_PART: &str = "
+    n5 x0.0007 y0.0002
+    n6 x0.0009 y0.0002
+    n7 x0.0009 y0.0004
+    n8 x0.0007 y0.0004
+    ---
+    w10 Tbuilding=yes Nn1,n2,n3,n4,n1
+    w20 Tbuilding:part=yes Nn5,n6,n7,n8,n5
+";
+
+#[test]
+fn reading_only_one_object_still_finds_every_member() {
+    let def = inside_table(&["building", "building:part"], parts(), outlines(&members_of("parts")));
+    let opl = format!("{OUTLINE}{EAST_PART}");
+    insta::assert_snapshot!(layer_features_of(def, &opl, Objects::One(102), None), @r#"102 {"value": Str("way 20")}"#);
+}
+
+#[test]
+fn bounds_do_not_limit_the_members() {
+    let def = inside_table(&["building", "building:part"], parts(), outlines(&members_of("parts")));
+    let opl = format!("{OUTLINE}{EAST_PART}");
+    let west = Bounds::new(-0.001, -0.001, 0.0005, 0.002);
+    insta::assert_snapshot!(layer_features_of(def, &opl, Objects::Taken, Some(west)), @r#"102 {"value": Str("way 20")}"#);
+}
+
+#[test]
+fn a_line_or_point_sees_no_members() {
+    let def = inside_table(
+        &["building", "building:part"],
+        parts(),
+        vec![LayerDef {
+            filter: Some("building != null".to_owned()),
+            attributes: AttributesDef::Computed {
+                attributes: vec![ComputedAttr {
+                    name: "value".to_owned(),
+                    value: ValueDef::Expr(members_of("parts")),
+                    zooms: 0..=14,
+                }],
+                prefixes: vec![],
+            },
+            ..LayerDef::new("any", 0..=14, GRID)
+        }],
+    );
+    let opl = format!("{OUTLINE}{EAST_PART}n30 x0.0008 y0.0003 Tbuilding=yes\n");
+    insta::assert_snapshot!(layer_features(def, &opl), @r#"
+    301 {"value": Str("")}
+    102 {"value": Str("way 20")}
+    "#);
+}
+
+/// Why planning `def` fails.
+fn plan_error(def: TableDef) -> String {
+    Plan::new(vec![def]).unwrap_err().to_string()
+}
+
+#[test]
+fn an_unknown_inside_set_is_refused() {
+    let def = inside_table(
+        &["building", "building:part"],
+        parts(),
+        outlines("size(inside.walls) > 0"),
+    );
+    insta::assert_snapshot!(plan_error(def), @"layer `buildings`: `size(inside.walls) > 0` reads unknown inside set `walls`");
+}
+
+#[test]
+fn an_inside_set_reading_a_key_the_source_does_not_read_is_refused() {
+    let sets = vec![inside_set("parts", "feature['roof:shape'] != null", &[])];
+    let def = inside_table(&["building", "building:part"], sets, outlines("size(inside.parts)"));
+    insta::assert_snapshot!(plan_error(def), @"inside set `parts`: `feature['roof:shape'] != null` references unknown property `roof:shape`");
+}
+
+#[test]
+fn an_inside_set_tag_must_be_a_source_tag_and_not_a_member_key() {
+    let errors: Vec<String> = ["roof:shape", "id", "osm_id", "osm_type"]
+        .into_iter()
+        .map(|tag| {
+            let sets = vec![inside_set("parts", "feature['building:part'] != null", &[tag])];
+            plan_error(inside_table(
+                &["building", "building:part"],
+                sets,
+                outlines("size(inside.parts)"),
+            ))
+        })
+        .collect();
+    insta::assert_snapshot!(errors.join("\n"), @"
+    inside set `parts`: tag `roof:shape` must be one of the source's `tags`, and not `id`, `osm_id` or `osm_type`, which every object has
+    inside set `parts`: tag `id` must be one of the source's `tags`, and not `id`, `osm_id` or `osm_type`, which every object has
+    inside set `parts`: tag `osm_id` must be one of the source's `tags`, and not `id`, `osm_id` or `osm_type`, which every object has
+    inside set `parts`: tag `osm_type` must be one of the source's `tags`, and not `id`, `osm_id` or `osm_type`, which every object has
+    ");
+}
+
+#[test]
+fn a_where_reading_inside_takes_every_row_it_could_take_and_keeps_the_other_layers_pushdown() {
+    let layers = vec![
+        polygon_layer("buildings", "building != null && size(inside.parts) == 0", "null"),
+        polygon_layer(
+            "parts",
+            "!(inside.parts.exists(p, p.id > 5)) && feature['building:part'] != null",
+            "null",
+        ),
+        polygon_layer("roads", "highway == 'primary'", "null"),
+    ];
+    let def = inside_table(&["building", "building:part", "highway"], parts(), layers);
+    let plan = Plan::new(vec![def]).unwrap();
+    let rows = plan.row_filter(0, 0..=14);
+    insta::assert_snapshot!(rows.condition().unwrap(), @r#"(geometry is a Polygon AND building IS NOT NULL) OR (geometry is a Polygon AND "building:part" IS NOT NULL) OR (geometry is a Polygon AND highway = 'primary')"#);
 }

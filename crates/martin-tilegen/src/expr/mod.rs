@@ -20,9 +20,9 @@ use cel::common::types::CelNull;
 
 pub(crate) use crate::expr::area::Areas;
 pub use crate::expr::compile::ExprError;
-pub(crate) use crate::expr::compile::{CompiledExpr, eval_part};
+pub(crate) use crate::expr::compile::{CompiledExpr, Sets, eval_part};
 pub(crate) use crate::expr::env::AREA;
-pub(crate) use crate::expr::pushdown::condition_of;
+pub(crate) use crate::expr::pushdown::{InsideReads, condition_of};
 pub use crate::expr::role::{Attr, ExprRef, Filter, Id, Role, SortBy, ThinningKey, Zoom};
 pub(crate) use crate::expr::sort::SortValue;
 pub(crate) use crate::expr::unparse::Cel;
