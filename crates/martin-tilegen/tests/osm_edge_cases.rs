@@ -1779,6 +1779,17 @@ fn an_inside_set_reading_a_key_the_source_does_not_read_is_refused() {
 }
 
 #[test]
+fn an_inside_set_calling_area_is_refused() {
+    let sets = vec![inside_set(
+        "parts",
+        "feature['building:part'] != null && area('m2') > 1.0",
+        &[],
+    )];
+    let def = inside_table(&["building", "building:part"], sets, outlines("size(inside.parts)"));
+    insta::assert_snapshot!(plan_error(def), @"inside set `parts`: `feature['building:part'] != null && area('m2') > 1.0` calls `area`, which an inside set's `where` cannot read");
+}
+
+#[test]
 fn an_inside_set_tag_must_be_a_source_tag_and_not_a_member_key() {
     let errors: Vec<String> = ["roof:shape", "id", "osm_id", "osm_type"]
         .into_iter()

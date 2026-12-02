@@ -90,6 +90,10 @@ pub enum PlanError {
     )]
     InsideSetTag { set: String, tag: String },
 
+    /// An inside set whose `where` calls `area`, which the pass finding its objects does not measure.
+    #[error("inside set `{set}`: `{expr}` calls `area`, which an inside set's `where` cannot read")]
+    InsideSetArea { set: String, expr: String },
+
     #[error("layer `{layer}`: {error}")]
     InvalidLayer { layer: String, error: RenderLayerError },
 
@@ -1288,6 +1292,12 @@ fn plan_inside_sets(columns: &mut Vec<ColumnDef>) -> Result<Vec<PlannedInsideSet
             set: def.name.clone(),
             error,
         })?;
+        if filter.measures_area() {
+            return Err(PlanError::InsideSetArea {
+                set: def.name,
+                expr: def.filter,
+            });
+        }
         let columns = if filter.needs_all_keys() {
             values.iter().map(|&name| name.to_owned()).collect()
         } else {

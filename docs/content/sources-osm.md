@@ -200,6 +200,7 @@ An object is inside a polygon when:
   empty lists. Naming a set that `inside` does not define fails the run.
 - No zoom changes which objects are inside, and `--bbox` and [`martin test`](martin-test.md) do not limit them.
 - A set's `tags` must be keys of the source's `tags`, and cannot be `id`, `osm_id` or `osm_type`.
+- A set's `where` cannot call `area`.
 
 Martin finds the objects in up to three more passes over the whole file after it loads the node locations, and only
 for the sets some layer reads. Memory grows with the objects of the sets: about 100 bytes per object, plus its tags,
