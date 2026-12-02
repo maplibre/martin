@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0](https://github.com/maplibre/martin/compare/martin-core-v0.19.0...martin-core-v0.20.0) - 2026-12-02
+
+### Added
+
+- *(contour)* smooth traced lines with an elevation blur and Chaikin passes ([#4151](https://github.com/maplibre/martin/pull/4151))
+- *(contour)* narrow the default interval past z12 to 20 m and 10 m ([#4150](https://github.com/maplibre/martin/pull/4150))
+- *(catalog)* report rendering limits and optional endpoints in settings ([#4147](https://github.com/maplibre/martin/pull/4147))
+
+### Fixed
+
+- *(deps)* update rust crate mlt-core to 0.25.0 ([#4161](https://github.com/maplibre/martin/pull/4161))
+
+### Other
+
+- *(contour)* trace all thresholds in one pass ([#4155](https://github.com/maplibre/martin/pull/4155))
+- *(postgres)* skip the 30 s of retries against an unreachable database ([#4157](https://github.com/maplibre/martin/pull/4157))
+- *(windows)* render the whole suite through OpenGL in pull requests ([#4158](https://github.com/maplibre/martin/pull/4158))
+- *(lint)* turn on needless_raw_strings and map_with_unused_argument_over_ranges ([#4135](https://github.com/maplibre/martin/pull/4135))
+- *(lint)* every lint suppression now include an expect-reason ([#4136](https://github.com/maplibre/martin/pull/4136))
+
 ## [0.19.0](https://github.com/maplibre/martin/compare/martin-core-v0.18.0...martin-core-v0.19.0) - 2026-11-29
 
 ### Added

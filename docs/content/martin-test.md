@@ -11,7 +11,7 @@ tags:
 # Testing Layers
 
 !!! warning "Unstable"
-    `martin test` is in the release binaries since 2.0.0-beta.6, but its spec file may still change.
+    `martin test` is in the release binaries since 2.0, but its spec file may still change.
 
 `martin test` renders real rows through the [`layers`](sources-pg-layers.md) of table sources in
 [bulk mode](martin-generate.md), and keeps the result in a spec file.
