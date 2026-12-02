@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.2](https://github.com/maplibre/martin/compare/mbtiles-v0.24.1...mbtiles-v0.24.2) - 2026-12-02
+
+### Other
+
+- *(lint)* every lint suppression now include an expect-reason ([#4136](https://github.com/maplibre/martin/pull/4136))
+
 ## [0.24.1](https://github.com/maplibre/martin/compare/mbtiles-v0.24.0...mbtiles-v0.24.1) - 2026-11-29
 
 ### Fixed

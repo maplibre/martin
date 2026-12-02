@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.7](https://github.com/maplibre/martin/compare/python-cog-tiles-v0.1.6...python-cog-tiles-v0.1.7) - 2026-12-02
+
+### Other
+
+- update Cargo.lock dependencies
+- *(lint)* turn on needless_raw_strings and map_with_unused_argument_over_ranges ([#4135](https://github.com/maplibre/martin/pull/4135))
+- *(lint)* every lint suppression now include an expect-reason ([#4136](https://github.com/maplibre/martin/pull/4136))
+
 ## [0.1.6](https://github.com/maplibre/martin/compare/python-cog-tiles-v0.1.5...python-cog-tiles-v0.1.6) - 2026-11-29
 
 ### Added

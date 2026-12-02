@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2](https://github.com/maplibre/martin/compare/martin-tilegen-v0.3.1...martin-tilegen-v0.3.2) - 2026-12-02
+
+### Other
+
+- *(lint)* turn on needless_raw_strings and map_with_unused_argument_over_ranges ([#4135](https://github.com/maplibre/martin/pull/4135))
+- *(lint)* every lint suppression now include an expect-reason ([#4136](https://github.com/maplibre/martin/pull/4136))
+
 ## [0.3.1](https://github.com/maplibre/martin/compare/martin-tilegen-v0.3.0...martin-tilegen-v0.3.1) - 2026-11-29
 
 ### Other
