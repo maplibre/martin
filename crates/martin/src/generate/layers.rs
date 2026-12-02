@@ -744,6 +744,7 @@ fn lower_layer(
                 CutKeep::Uncovered => PlanCutKeep::Uncovered,
                 CutKeep::Covered => PlanCutKeep::Covered,
             },
+            min_width: cut.min_width,
         }),
     }))
 }

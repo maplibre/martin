@@ -1838,16 +1838,17 @@ fn valid_at_z15(polygons: &[Polygon<f64>]) -> bool {
 /// Buildings cut by the passages inside them, each as wide as `width`: the rest at `buildings`, and the part over the
 /// passages at `roofs`.
 fn passage_table(width: &str) -> TableDef {
-    passage_table_with(width, InsideGeometry::Any)
+    passage_table_with(width, 0.0, InsideGeometry::Any)
 }
 
-/// [`passage_table`] with passages of `geometry`.
-fn passage_table_with(width: &str, geometry: InsideGeometry) -> TableDef {
+/// [`passage_table`] with a `min_width`, and passages of `geometry`.
+fn passage_table_with(width: &str, min_width: f64, geometry: InsideGeometry) -> TableDef {
     let layer = |name: &str, keep: CutKeep| LayerDef {
         cut: Some(CutDef {
             inside: "passages".to_owned(),
             width: width.to_owned(),
             keep,
+            min_width,
         }),
         ..polygon_layer(name, "building != null", "null")
     };
@@ -2112,7 +2113,7 @@ fn a_closed_passage_is_a_ring_in_a_set_of_lines_and_an_area_in_a_set_of_polygons
             w80 Ttunnel=building_passage Nn31,n32,n33,n34,n31
         "}
     );
-    let cut = |geometry| cut_features(passage_table_with("4", geometry), &opl);
+    let cut = |geometry| cut_features(passage_table_with("4", 0.0, geometry), &opl);
     insta::assert_snapshot!(cut(InsideGeometry::Line), @"
     buildings 102: 2 polygons, 0.9428
     roofs 102: 1 polygons, 0.0572
@@ -2135,7 +2136,44 @@ fn an_open_passage_is_not_in_a_set_of_polygons() {
             w70 Ttunnel=building_passage Nn20,n21
         "}
     );
-    insta::assert_snapshot!(cut_features(passage_table_with("4", InsideGeometry::Polygon), &opl), @"buildings 102: 1 polygons, 1.0000");
+    insta::assert_snapshot!(cut_features(passage_table_with("4", 0.0, InsideGeometry::Polygon), &opl), @"buildings 102: 1 polygons, 1.0000");
+}
+
+/// An arcade: a passage along a wall, behind a strip of pillars narrower than `min_width`, which the roof then takes.
+#[test]
+fn a_min_width_gives_the_roof_the_strip_of_wall_beside_a_passage() {
+    let opl = format!(
+        "{OUTLINE}{}",
+        indoc! {"
+            n20 x-0.0005 y0.00003
+            n21 x0.0015 y0.00003
+            ---
+            w10 Tbuilding=yes Nn1,n2,n3,n4,n1
+            w70 Ttunnel=building_passage Nn20,n21
+        "}
+    );
+    let cut = |min_width| cut_features(passage_table_with("4", min_width, InsideGeometry::Any), &opl);
+    insta::assert_snapshot!(cut(0.0), @"
+    buildings 102: 2 polygons, 0.9641
+    roofs 102: 1 polygons, 0.0359
+    ");
+    insta::assert_snapshot!(cut(3.0), @"
+    buildings 102: 1 polygons, 0.9520
+    roofs 102: 1 polygons, 0.0480
+    ");
+}
+
+#[test]
+fn a_min_width_must_be_at_least_zero_and_at_most_100_meters() {
+    let errors: Vec<String> = [-1.0, 101.0, f64::NAN]
+        .into_iter()
+        .map(|min_width| plan_error(passage_table_with("4", min_width, InsideGeometry::Any)))
+        .collect();
+    insta::assert_snapshot!(errors.join("\n"), @"
+    layer `buildings`: `cut.min_width` must be at least 0 and at most 100 meters, got -1
+    layer `buildings`: `cut.min_width` must be at least 0 and at most 100 meters, got 101
+    layer `buildings`: `cut.min_width` must be at least 0 and at most 100 meters, got NaN
+    ");
 }
 
 /// A passage 222 kilometers long and a millimeter wide, of which only the part near the building cuts. The 1 mm gap
@@ -2241,6 +2279,7 @@ fn a_cut_by_an_unknown_set_or_on_a_layer_without_polygons_is_refused() {
             inside: inside.to_owned(),
             width: "4".to_owned(),
             keep: CutKeep::Uncovered,
+            min_width: 0.0,
         })
     };
     let unknown = LayerDef {
@@ -2275,6 +2314,7 @@ fn a_cut_width_reads_only_the_tags_of_its_set() {
             inside: "parts".to_owned(),
             width: "double(building)".to_owned(),
             keep: CutKeep::Uncovered,
+            min_width: 0.0,
         }),
         ..LayerDef::new("buildings", 0..=14, GRID)
     };

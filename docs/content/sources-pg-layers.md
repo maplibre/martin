@@ -209,26 +209,30 @@ layers:
         ? double(p.maxheight) : 3.0).max()
 ```
 
-| Key      | Default     | Meaning                                                                            |
-|----------|-------------|------------------------------------------------------------------------------------|
-| `inside` | required    | The set whose objects are cut                                                      |
-| `width`  | required    | Meters: an expression over the set's `tags`, `id` and `osm_type` of each object    |
-| `keep`   | `uncovered` | `uncovered`: the polygon minus the areas; `covered`: only the part the areas cover |
+| Key         | Default     | Meaning                                                                                                                         |
+|-------------|-------------|---------------------------------------------------------------------------------------------------------------------------------|
+| `inside`    | required    | The set whose objects are cut                                                                                                   |
+| `width`     | required    | Meters: an expression over the set's `tags`, `id` and `osm_type` of each object                                                 |
+| `keep`      | `uncovered` | `uncovered`: the polygon minus the areas; `covered`: only the part the areas cover                                              |
+| `min_width` | 0           | Meters, at most 100: uncovered parts narrower than this that touch the areas move to the covered part, up to this far from them |
 
 Each object becomes an area `width` meters wide: a band with round ends along a line, a disc around a node, and a
 polygon grown by half the `width`. A `width` of `null` or 0 cuts nothing. A `width` that fails, is below 0, is above
 100, or is not a finite number cuts nothing either, and counts as a failed evaluation.
 
 - Without areas, `keep: uncovered` leaves the polygon as it is, and `keep: covered` leaves it out.
-- A layer with `keep: uncovered` and one with `keep: covered`, with the same set and `width`, split each polygon
-  between them before either is simplified. The two parts never overlap, and only the dropped pieces below a square
-  millimeter are in neither.
+- A layer with `keep: uncovered` and one with `keep: covered`, with the same set, `width`, and `min_width`, split each
+  polygon between them before either is simplified. The two parts never overlap, and only the dropped pieces below a
+  square millimeter are in neither.
+- `min_width` moves the uncovered parts narrower than it that touch the areas to the covered part, as far as
+  `min_width` from the areas, such as the pillars along an arcade. Of a long narrow wing that a passage crosses, only
+  the parts within `min_width` of the passage move. Wider parts keep their shape.
 - Then pieces below 0.01 square meters next to the other part move to it: first those of the covered part, then those
   of the uncovered part. Pieces below a square millimeter, which the cut leaves along shared edges, are dropped.
-- Some invalid polygons, such as an outline that crosses itself, make the polygon library panic. A panic leaves the
-  polygon uncut: `keep: uncovered` leaves it as it is and `keep: covered` leaves it out. Each such polygon counts as a
-  failed evaluation of `width`, and the first one of each layer is logged. The polygon library's own panic message is
-  printed too.
+- Some invalid polygons, such as an outline that crosses itself, make the polygon library panic. A cut with a
+  `min_width` that panics is made again without it. Any other panic leaves the polygon uncut: `keep: uncovered` leaves
+  it as it is and `keep: covered` leaves it out. Each such polygon counts as a failed evaluation of `width`, and the
+  first one of each layer is logged. The polygon library's own panic message is printed too.
 - A polygon cut into pieces is one multi-polygon feature with the polygon's id. A cut that leaves nothing leaves the
   feature out.
 - The cut is made once per feature, before it is simplified or sliced into tiles, so neighboring tiles agree.
