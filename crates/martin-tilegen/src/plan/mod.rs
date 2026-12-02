@@ -1,6 +1,7 @@
 //! What to generate: source tables, and the output layers each table feeds.
 
 mod branch;
+mod cut;
 mod eval;
 mod filter;
 
@@ -17,7 +18,8 @@ use mlt_core::encoder::{EncoderConfig, Network, Profile};
 use tilejson::Bounds;
 
 use crate::expr::{
-    Attr, CompiledExpr, ExprError, ExprRef, Filter, Id, InsideReads, Role, Sets, SortBy, ThinningKey, Zoom,
+    Attr, CompiledExpr, ExprError, ExprKeys, ExprRef, Filter, Id, InsideReads, Role, Sets, SortBy, ThinningKey, Width,
+    Zoom,
 };
 use crate::phase1::TILE_PIXELS;
 use crate::phase2::{LayerInfo, OpKind};
@@ -93,6 +95,17 @@ pub enum PlanError {
     /// An inside set whose `where` calls `area`, which the pass finding its objects does not measure.
     #[error("inside set `{set}`: `{expr}` calls `area`, which an inside set's `where` cannot read")]
     InsideSetArea { set: String, expr: String },
+
+    /// A `cut` naming an inside set the table does not have.
+    #[error(
+        "layer `{layer}`: `cut` reads inside set `{set}`, which the source does not define; only `osm` sources have \
+         `inside` sets"
+    )]
+    UnknownCutSet { layer: String, set: String },
+
+    /// A `cut` on a layer that draws no polygons.
+    #[error("layer `{layer}`: `cut` needs a `geometry` that draws polygons")]
+    CutWithoutPolygons { layer: String },
 
     #[error("layer `{layer}`: {error}")]
     InvalidLayer { layer: String, error: RenderLayerError },
@@ -235,6 +248,26 @@ pub enum InsideGeometry {
     Polygon,
 }
 
+/// What a layer's `cut` keeps of each polygon feature.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CutKeep {
+    /// The polygon minus the areas of the objects: a feature whose objects give no area is unchanged.
+    #[default]
+    Uncovered,
+    /// Only the part of the polygon the areas of the objects cover: a feature whose objects give no area is dropped.
+    Covered,
+}
+
+/// Cuts the areas of the objects of an inside set out of each polygon feature, or keeps only the part they cover.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CutDef {
+    /// The inside set whose objects are cut.
+    pub inside: String,
+    /// A CEL expression over an object's tags, `id` and `osm_type`: the width of its area in meters on the ground.
+    pub width: String,
+    pub keep: CutKeep,
+}
+
 /// The tile-local square a fill record stands for, including the buffer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LayerGrid {
@@ -287,6 +320,8 @@ pub struct LayerDef {
     pub per_tile: Vec<TileOpDef>,
     /// Output attributes that `per_tile` operations read but tiles leave out.
     pub hidden: Vec<String>,
+    /// Cuts each polygon feature by the members of an inside set inside it, before it is simplified and sliced.
+    pub cut: Option<CutDef>,
 }
 
 impl LayerDef {
@@ -315,6 +350,7 @@ impl LayerDef {
             id_order: None,
             per_tile: Vec::new(),
             hidden: Vec::new(),
+            cut: None,
         }
     }
 }
@@ -769,8 +805,10 @@ pub(crate) struct PlannedInsideSet {
         expect(dead_code, reason = "only the OSM reader reads inside sets")
     )]
     pub(crate) columns: Vec<String>,
-    /// Whether some layer reads the set, so the source must find its members.
+    /// Whether some layer reads the set or cuts by it, so the source must find its members.
     pub(crate) read: bool,
+    /// Whether some layer cuts by the set, so each member keeps its shape.
+    pub(crate) cut: bool,
 }
 
 #[derive(Debug)]
@@ -778,6 +816,8 @@ pub(crate) struct PlannedExpr {
     pub(crate) expr: CompiledExpr,
     pub(crate) source: String,
     pub(crate) layer: usize,
+    /// Whether it reads a member of an inside set, as a `cut` width does, rather than the feature.
+    pub(crate) member: bool,
 }
 
 /// A layer definition, as it takes features and renders them for its output layer.
@@ -803,12 +843,27 @@ pub(crate) struct PlannedLayer {
     pub(crate) fallback: Case,
     pub(crate) sort_by: Vec<ExprRef<SortBy>>,
     pub(crate) id_order: Option<IdOrder>,
-    /// Whether some expression of the layer reads `inside`.
+    /// Whether some expression of the layer reads `inside`, or it has a `cut`.
     #[cfg_attr(
         not(feature = "osm"),
         expect(dead_code, reason = "only the OSM reader finds the objects inside a polygon")
     )]
     pub(crate) reads_inside: bool,
+    pub(crate) cut: Option<PlannedCut>,
+}
+
+/// A layer's `cut`, with its inside set resolved and its width compiled.
+#[derive(Debug)]
+pub(crate) struct PlannedCut {
+    /// The position of the set among the table's inside sets.
+    pub(crate) set: usize,
+    /// Over the member's keys, [`Self::keys`].
+    pub(crate) width: ExprRef<Width>,
+    /// The set's tags, then `id` and `osm_type`, as the width reads them.
+    pub(crate) keys: ExprKeys,
+    pub(crate) keep: CutKeep,
+    /// Whether a cut that failed was logged.
+    pub(crate) warned: AtomicBool,
 }
 
 impl PlannedLayer {
@@ -954,6 +1009,7 @@ impl Plan {
                     values: &values,
                     dynamic_props: values.len() < table.columns.len(),
                     relation_sets: &set_names,
+                    inside_sets: &inside_sets,
                     inside_names: &inside_names,
                     reads: &mut reads,
                     inside_read: &mut inside_read,
@@ -966,8 +1022,8 @@ impl Plan {
                 layers.push(layer);
             }
             let table_layers = &mut layers[start..];
-            mark_inside_sets(&mut inside_sets, &inside_read);
-            let all_keys = exprs[first_expr..].iter().any(|planned| planned.expr.needs_all_keys());
+            mark_inside_sets(&mut inside_sets, table_layers, &inside_read);
+            let all_keys = exprs[first_expr..].iter().any(|e| !e.member && e.expr.needs_all_keys());
             let other_keys = all_keys
                 || reads.iter().any(|name| !values.contains(&name.as_str()))
                 || table_layers.iter().any(|layer| match &layer.attributes {
@@ -1160,7 +1216,8 @@ struct Compiler<'a> {
     dynamic_props: bool,
     /// The names of the table's relation sets.
     relation_sets: &'a [&'a str],
-    /// The names of the table's inside sets.
+    /// The table's inside sets, and their names.
+    inside_sets: &'a [PlannedInsideSet],
     inside_names: &'a [&'a str],
     reads: &'a mut BTreeSet<String>,
     /// The inside sets the table's expressions read.
@@ -1189,11 +1246,43 @@ impl Compiler<'_> {
         Ok(expr)
     }
 
+    /// The layer's `cut`, with its width compiled over the keys of the set's members.
+    fn cut(&mut self, cut: &CutDef) -> Result<PlannedCut, PlanError> {
+        let (index, set) = self
+            .inside_sets
+            .iter()
+            .enumerate()
+            .find(|(_, set)| set.def.name == cut.inside)
+            .ok_or_else(|| PlanError::UnknownCutSet {
+                layer: self.name.clone(),
+                set: cut.inside.clone(),
+            })?;
+        let names = member_keys(&set.def);
+        let width = CompiledExpr::compile(&cut.width, &names, false).map_err(|error| PlanError::LayerExpr {
+            layer: self.name.clone(),
+            error,
+        })?;
+        self.exprs.push(PlannedExpr {
+            expr: width,
+            source: cut.width.clone(),
+            layer: self.layer,
+            member: true,
+        });
+        Ok(PlannedCut {
+            set: index,
+            width: ExprRef::new(self.exprs.len() - 1, Width),
+            keys: ExprKeys::columns(&names),
+            keep: cut.keep,
+            warned: AtomicBool::new(false),
+        })
+    }
+
     fn add<R: Role>(&mut self, source: &str, expr: CompiledExpr, role: R) -> ExprRef<R> {
         self.exprs.push(PlannedExpr {
             expr,
             source: source.to_owned(),
             layer: self.layer,
+            member: false,
         });
         ExprRef::new(self.exprs.len() - 1, role)
     }
@@ -1255,10 +1344,23 @@ fn plan_relation_sets(columns: &mut Vec<ColumnDef>) -> Result<Vec<PlannedRelatio
     Ok(sets)
 }
 
-/// Marks which of `sets` the source must find: those named in `read`.
-fn mark_inside_sets(sets: &mut [PlannedInsideSet], read: &BTreeSet<String>) {
-    for set in sets {
-        set.read = read.contains(&set.def.name);
+/// The keys a member of the inside set `def` has: the set's tags, then [`MEMBER_ID`] and [`MEMBER_TYPE`].
+pub(crate) fn member_keys(def: &InsideSetDef) -> Vec<&str> {
+    def.tags
+        .iter()
+        .map(String::as_str)
+        .chain([MEMBER_ID, MEMBER_TYPE])
+        .collect()
+}
+
+/// Marks which of `sets` some of `layers` cuts by, and which the source must find: those cut by, and those named in
+/// `read`.
+fn mark_inside_sets(sets: &mut [PlannedInsideSet], layers: &[PlannedLayer], read: &BTreeSet<String>) {
+    for (index, set) in sets.iter_mut().enumerate() {
+        set.cut = layers
+            .iter()
+            .any(|layer| layer.cut.as_ref().is_some_and(|cut| cut.set == index));
+        set.read = set.cut || read.contains(&set.def.name);
     }
 }
 
@@ -1308,6 +1410,7 @@ fn plan_inside_sets(columns: &mut Vec<ColumnDef>) -> Result<Vec<PlannedInsideSet
             filter,
             columns,
             read: false,
+            cut: false,
         });
     }
     Ok(sets)
@@ -1597,6 +1700,14 @@ fn plan_layer(
         })
         .collect::<Result<_, PlanError>>()?;
     check_hidden(&def, &keys)?;
+    let cut = def.cut.as_ref().map(|cut| compiler.cut(cut)).transpose()?;
+    if cut.is_some()
+        && !geometry
+            .iter()
+            .any(|entry| entry.point.is_none() && entry.takes.is_none_or(|kind| kind == GeometryType::Polygon))
+    {
+        return Err(PlanError::CutWithoutPolygons { layer: def.name });
+    }
     let render = RenderLayer::new(index, def.zooms.clone(), def.grid)
         .map_err(|error| PlanError::InvalidLayer {
             layer: def.name.clone(),
@@ -1621,7 +1732,8 @@ fn plan_layer(
         fallback,
         sort_by,
         id_order: draft.id_order.as_ref().map(|(order, _)| *order),
-        reads_inside: compiler.reads_inside,
+        reads_inside: compiler.reads_inside || cut.is_some(),
+        cut,
     };
     Ok((layer, keys))
 }
@@ -1748,6 +1860,7 @@ fn plan_per_tile(
                             expr,
                             source: source.clone(),
                             layer: *layer,
+                            member: false,
                         });
                         Ok(ExprRef::new(exprs.len() - 1, ThinningKey))
                     })
@@ -2134,8 +2247,8 @@ mod tests {
     use super::*;
     use crate::LayerGrid;
 
-    /// A layer of polygons with the attribute `value` from `expr`.
-    fn layer(name: &str, expr: &str) -> LayerDef {
+    /// A layer of polygons with the attribute `value` from `expr`, cut by `cut` if set.
+    fn layer(name: &str, expr: &str, cut: Option<&str>) -> LayerDef {
         LayerDef {
             geometry: vec![GeometryType::Polygon.into()],
             attributes: AttributesDef::Computed {
@@ -2146,6 +2259,11 @@ mod tests {
                 }],
                 prefixes: vec![],
             },
+            cut: cut.map(|set| CutDef {
+                inside: set.to_owned(),
+                width: "4".to_owned(),
+                keep: CutKeep::Uncovered,
+            }),
             ..LayerDef::new(
                 name,
                 0..=14,
@@ -2157,8 +2275,8 @@ mod tests {
         }
     }
 
-    /// The names of the inside sets the source must find the members of.
-    fn found(layers: Vec<LayerDef>) -> Vec<String> {
+    /// The names of the inside sets the source must find the members of, and of those whose members keep a shape.
+    fn found(layers: Vec<LayerDef>) -> (Vec<String>, Vec<String>) {
         let set = |name: &str| InsideSetDef {
             name: name.to_owned(),
             filter: "building != null".to_owned(),
@@ -2173,29 +2291,38 @@ mod tests {
             layers,
         };
         let plan = Plan::new(vec![def]).expect("valid plan");
-        let sets = plan.inside_sets(0).iter().filter(|set| set.read);
-        sets.map(|set| set.def.name.clone()).collect()
+        let names = |keep: fn(&PlannedInsideSet) -> bool| {
+            let sets = plan.inside_sets(0).iter().filter(|set| keep(set));
+            sets.map(|set| set.def.name.clone()).collect()
+        };
+        (names(|set| set.read), names(|set| set.cut))
     }
 
     #[test]
-    fn only_the_inside_sets_some_layer_reads_are_found() {
-        let read = found(vec![
-            layer("buildings", "size(inside.parts)"),
-            layer("roofs", "size(inside.passages) > 0 ? building : null"),
+    fn only_the_inside_sets_some_layer_reads_or_cuts_by_are_found() {
+        let (read, cut) = found(vec![
+            layer("buildings", "size(inside.parts)", Some("passages")),
+            layer("roofs", "building", None),
         ]);
-        assert_eq!(read, ["parts", "passages"]);
-    }
-
-    #[test]
-    fn reading_inside_itself_finds_every_set() {
         assert_eq!(
-            found(vec![layer("buildings", "size(inside)")]),
-            ["parts", "passages", "walls"]
+            (read, cut),
+            (
+                vec!["parts".to_owned(), "passages".to_owned()],
+                vec!["passages".to_owned()]
+            )
         );
     }
 
     #[test]
+    fn reading_inside_itself_finds_every_set() {
+        let (read, cut) = found(vec![layer("buildings", "size(inside)", None)]);
+        assert_eq!(read, ["parts", "passages", "walls"]);
+        assert_eq!(cut, [] as [String; 0]);
+    }
+
+    #[test]
     fn no_set_is_found_when_no_layer_reads_inside() {
-        assert_eq!(found(vec![layer("buildings", "building")]), [] as [String; 0]);
+        let (read, cut) = found(vec![layer("buildings", "building", None)]);
+        assert_eq!((read.len(), cut.len()), (0, 0));
     }
 }

@@ -68,7 +68,7 @@ pub struct OsmSourceConfig {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub relations: BTreeMap<String, OsmRelationSet>,
     /// Named sets of objects: in layer expressions, a polygon sees the objects of a set that lie inside it as
-    /// `inside.<name>`.
+    /// `inside.<name>`, and a layer's `cut` can cut them out of it.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub inside: BTreeMap<String, OsmInsideSet>,
     /// Output layers, keyed by name.

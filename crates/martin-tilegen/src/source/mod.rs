@@ -2,6 +2,8 @@
 
 mod chain;
 
+use std::sync::Arc;
+
 use bytes::Bytes;
 use geo_traits::to_geo::{ToGeoCoord as _, ToGeoGeometry as _, ToGeoLineString, ToGeoPolygon};
 use geo_traits::{
@@ -223,6 +225,8 @@ pub struct InsideMember {
     pub id: i64,
     /// The object's value of each of the set's tags, by position, `None` when it has no such tag.
     pub tags: Vec<Option<SourceStr>>,
+    /// The object's point, line or polygon in Web Mercator unit coordinates, when some layer cuts by its set.
+    pub shape: Option<Arc<GeoGeometry<f64>>>,
 }
 
 /// Consecutive features of one partition and table: feature `i` is row `first_row + i`.
