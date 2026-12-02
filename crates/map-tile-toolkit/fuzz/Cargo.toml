@@ -9,7 +9,7 @@ cargo-fuzz = true
 
 [dependencies]
 arbitrary = { version = "1", features = ["derive"] }
-geo = "0.33.1"
+geo = "0.34.0"
 geo-types = "0.7.19"
 libfuzzer-sys = "0.4"
 
