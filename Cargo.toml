@@ -197,7 +197,7 @@ martin-config-macros = { path = "./crates/martin-config-macros", version = "0.1.
 martin-core = { path = "./crates/martin-core", version = "0.20.0", default-features = false }
 martin-tile-utils = { path = "./crates/martin-tile-utils", version = "0.9.6" }
 martin-tilegen = { path = "./crates/martin-tilegen", version = "0.3.2", default-features = false }
-martin-ui = { path = "./crates/martin-ui", version = "=2.0.0-beta.9" }
+martin-ui = { path = "./crates/martin-ui", version = "=2.0.0" }
 mbtiles = { path = "./crates/mbtiles", version = "0.24.2" }
 md5 = "0.8.0"
 memmap2 = "0.9.11"

@@ -5923,7 +5923,7 @@ checksum = "3e2e65a1a2e43cfcb47a895c4c8b10d1f4a61097f9f254f183aee60cad9c651d"
 
 [[package]]
 name = "martin"
-version = "2.0.0-beta.9"
+version = "2.0.0"
 dependencies = [
  "actix-cors",
  "actix-http",
@@ -6214,7 +6214,7 @@ dependencies = [
 
 [[package]]
 name = "martin-ui"
-version = "2.0.0-beta.9"
+version = "2.0.0"
 dependencies = [
  "static-files 0.2.5",
 ]
