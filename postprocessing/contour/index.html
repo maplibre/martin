@@ -2460,7 +2460,7 @@ Martin smooths them in two stages, both on by default:</p>
 <li><code>smoothing_iterations</code> runs Chaikin corner cutting on each line after simplification.
   Every pass replaces each corner with two points a quarter of the way along its segments, so the line rounds off and its vertex count doubles.</li>
 </ul>
-<p><img alt="the same contours at z14.5 on the Matterhorn, without smoothing on the left and with the defaults on the right" src="../../images/postprocess/contour-smoothing.webp" /></p>
+<p><img alt="the same contours at z14.5 on the Matterhorn at a 50 m interval, without smoothing on the left and with the default smoothing on the right" src="../../images/postprocess/contour-smoothing.webp" /></p>
 <p>Martin cuts every line where it crosses the tile edge and keeps those points through simplification and smoothing, so a line leaves one tile exactly where it enters the next.</p>
 <p>With both on, tiles are about a quarter larger and tracing takes a few milliseconds longer per tile.
 Set either to <code>0</code> to switch that stage off.
