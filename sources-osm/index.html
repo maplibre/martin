@@ -1699,6 +1699,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#objects-inside-a-polygon" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Objects inside a polygon
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reading-only-what-the-layers-take" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2499,6 +2510,10 @@ The tile serving mode can only serve them after they are brought into a more sui
 <td>Named <a href="#relation-membership">relation sets</a> that members can read</td>
 </tr>
 <tr>
+<td><code>inside</code></td>
+<td>Named <a href="#objects-inside-a-polygon">sets</a> of objects inside polygons</td>
+</tr>
+<tr>
 <td><code>layers</code></td>
 <td>Output layers, as for <a href="../sources-pg-layers/">table sources</a></td>
 </tr>
@@ -2663,6 +2678,118 @@ An expression reading a key not in <code>tags</code> fails the run. A tag such a
 <p>Martin finds the relations of the sets, and the nodes and ways that are their members, while it reads the relations
 before the nodes and ways, in the same pass that reads the <code>multipolygon</code> and <code>boundary</code> relations. Memory grows with
 the number of members: about 16 bytes per membership.</p>
+<h2 id="objects-inside-a-polygon">Objects inside a polygon</h2>
+<p>A polygon can read the objects that lie inside it, such as the building parts of a building outline or the passages
+through it. <code>inside</code> names sets of objects. Each set has a <code>where</code> over the object, as a layer's <code>where</code> reads it,
+and the <code>tags</code> the polygon sees.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">osm</span><span class="p">:</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">sources</span><span class="p">:</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">munich</span><span class="p">:</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">      </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">munich.osm.pbf</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">      </span><span class="nt">tags</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">building</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"building:part"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">tunnel</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">highway</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">maxheight</span><span class="p p-Indicator">]</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">      </span><span class="nt">inside</span><span class="p">:</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">        </span><span class="nt">parts</span><span class="p">:</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">          </span><span class="nt">where</span><span class="p">:</span><span class="w"> </span><span class="s">"feature['building:part']</span><span class="nv"> </span><span class="s">!=</span><span class="nv"> </span><span class="s">null</span><span class="nv"> </span><span class="s">&amp;&amp;</span><span class="nv"> </span><span class="s">feature['building:part']</span><span class="nv"> </span><span class="s">!=</span><span class="nv"> </span><span class="s">'no'"</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">        </span><span class="nt">passages</span><span class="p">:</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">          </span><span class="nt">where</span><span class="p">:</span><span class="w"> </span><span class="s">"tunnel</span><span class="nv"> </span><span class="s">==</span><span class="nv"> </span><span class="s">'building_passage'"</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">          </span><span class="nt">tags</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">highway</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">maxheight</span><span class="p p-Indicator">]</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">          </span><span class="nt">geometry</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">line</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">      </span><span class="nt">layers</span><span class="p">:</span>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">        </span><span class="nt">buildings</span><span class="p">:</span>
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">          </span><span class="nt">geometry</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">polygon</span>
+</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="w">          </span><span class="nt">where</span><span class="p">:</span><span class="w"> </span><span class="s">"building</span><span class="nv"> </span><span class="s">!=</span><span class="nv"> </span><span class="s">null</span><span class="nv"> </span><span class="s">||</span><span class="nv"> </span><span class="s">feature['building:part']</span><span class="nv"> </span><span class="s">!=</span><span class="nv"> </span><span class="s">null"</span>
+</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="w">          </span><span class="nt">attributes</span><span class="p">:</span>
+</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="w">            </span><span class="nt">hide_3d</span><span class="p">:</span><span class="w"> </span><span class="s">"building</span><span class="nv"> </span><span class="s">!=</span><span class="nv"> </span><span class="s">null</span><span class="nv"> </span><span class="s">&amp;&amp;</span><span class="nv"> </span><span class="s">size(inside.parts)</span><span class="nv"> </span><span class="s">&gt;</span><span class="nv"> </span><span class="s">0</span><span class="nv"> </span><span class="s">?</span><span class="nv"> </span><span class="s">true</span><span class="nv"> </span><span class="s">:</span><span class="nv"> </span><span class="s">null"</span>
+</span></code></pre></div>
+<p>In layer expressions, <code>inside.&lt;set&gt;</code> is a list with one map per object of the set inside the polygon:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>each of the <code>tags</code></td>
+<td>The object's tag, a string, <code>null</code> where it does not have it</td>
+</tr>
+<tr>
+<td><code>id</code></td>
+<td>The object's OSM id</td>
+</tr>
+<tr>
+<td><code>osm_type</code></td>
+<td><code>node</code>, <code>way</code> or <code>relation</code></td>
+</tr>
+</tbody>
+</table>
+<p>A set holds tagged nodes, tagged ways, and <code>type=multipolygon</code> relations. Its nodes are points, and its <code>geometry</code>
+decides what its ways and relations are:</p>
+<table>
+<thead>
+<tr>
+<th><code>geometry</code></th>
+<th>Ways</th>
+<th><code>multipolygon</code> relations</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>unset</td>
+<td>A closed way is a polygon unless <code>area=no</code>, else a line</td>
+<td>Polygons</td>
+</tr>
+<tr>
+<td><code>line</code></td>
+<td>Every way is a line, a closed one a ring</td>
+<td>Not in the set</td>
+</tr>
+<tr>
+<td><code>polygon</code></td>
+<td>Only closed ways without <code>area=no</code>, as polygons</td>
+<td>Polygons</td>
+</tr>
+</tbody>
+</table>
+<p>An object is inside a polygon when:</p>
+<table>
+<thead>
+<tr>
+<th>Object</th>
+<th>Inside when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Point</td>
+<td>It lies in the polygon's interior</td>
+</tr>
+<tr>
+<td>Line</td>
+<td>Some part of it runs through the interior, not only along the edge</td>
+</tr>
+<tr>
+<td>Polygon</td>
+<td>Its point on surface lies in the interior</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The list is ordered by type, nodes first, then by id.</li>
+<li>A polygon is never inside itself, so a way tagged both <code>building</code> and <code>building:part</code> does not see itself.</li>
+<li>Only polygons see objects: a closed way's polygon, and a <code>multipolygon</code> or <code>boundary</code> relation. Points and lines get
+  empty lists. Naming a set that <code>inside</code> does not define fails the run.</li>
+<li>No zoom changes which objects are inside, and <code>--bbox</code> and <a href="../martin-test/"><code>martin test</code></a> do not limit them.</li>
+<li>A set's <code>tags</code> must be keys of the source's <code>tags</code>, and cannot be <code>id</code>, <code>osm_id</code> or <code>osm_type</code>.</li>
+<li>A set's <code>where</code> cannot call <code>area</code>.</li>
+</ul>
+<p>A closed footway around a courtyard is a polygon unless the set's <code>geometry</code> is <code>line</code>. As a polygon, a
+<a href="../sources-pg-layers/#cut"><code>cut</code></a> takes the courtyard with it.</p>
+<p>Martin finds the objects in up to three more passes over the whole file after it loads the node locations, and only
+for the sets some layer reads or cuts by. Memory grows with the objects of the sets: about 100 bytes per object, plus
+its tags, plus 16 bytes per node of a line. In a set a <code>cut</code> uses, each object also keeps its shape, with 16 more bytes
+per node of a way or relation.</p>
 <h2 id="reading-only-what-the-layers-take">Reading only what the layers take</h2>
 <p>The <code>where</code> and <code>geometry</code> of every layer are checked while the file is read, as PostgreSQL checks them for table
 sources:</p>
@@ -2678,7 +2805,9 @@ sources:</p>
 reads every tagged object and checks <code>where</code> itself, with the same result.
 A <code>where</code> can read <code>relations</code> as <code>size(relations.&lt;set&gt;) &gt; 0</code> or <code>size(relations.&lt;set&gt;) == 0</code>: the object is checked
 against the members the relation pass found, but no block is skipped for it. Any other use of <code>relations</code> in a
-<code>where</code> has no equivalent, and Martin then reads every object that is tagged or a member of a relation set.</p>
+<code>where</code> has no equivalent, and Martin then reads every object that is tagged or a member of a relation set.
+To skip blocks, Martin treats each test in a <code>where</code> that reads <code>inside</code> as true, so the rest of the <code>where</code> still
+skips them: <code>building != null &amp;&amp; size(inside.parts) &gt; 0</code> skips the blocks without a <code>building</code> tag.</p>
 <h2 id="node-locations">Node locations</h2>
 <p>Martin builds ways and relations from node locations, which it loads before it reads the file. For a PBF of up to
 512 MiB, it keeps them in memory, about 30 bytes per node. For a larger file, it keeps them in a file of about

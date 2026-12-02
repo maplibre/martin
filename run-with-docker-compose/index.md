@@ -5,7 +5,7 @@ You can use example [`docker-compose.yml`](<https://raw.githubusercontent.com/ma
 ```yml
 services:
   martin:
-    image: ghcr.io/maplibre/martin:2.0.0-beta.9
+    image: ghcr.io/maplibre/martin:2.0.0
     restart: unless-stopped
     ports:
       - "3000:3000"
@@ -49,7 +49,7 @@ If Martin listens on a port other than `3000`, set `MARTIN_HEALTH_URL` to the he
 ```yml
 services:
   martin:
-    image: ghcr.io/maplibre/martin:2.0.0-beta.9
+    image: ghcr.io/maplibre/martin:2.0.0
     ports:
       - "8080:8080"
     command:

@@ -4,7 +4,7 @@
 >
 > **Not fully implemented**
 >
-> The bulk mode of `martin cp` is in the release binaries since 2.0.0-beta.6, but parts of what these pages describe are not implemented yet, and the configuration of `layers` may still change.
+> The bulk mode of `martin cp` is in the release binaries since 2.0, but parts of what these pages describe are not implemented yet, and the configuration of `layers` may still change.
 >
 > - [x] Rendering points, lines and polygons, with fill ranges for covered tiles
 > - [x] Tile grouping, MLT and MVT encoding, compression and deduplication
