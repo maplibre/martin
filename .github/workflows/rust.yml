@@ -671,6 +671,7 @@ jobs:
         env:
           TMPDIR: /tmp
           DATABASE_URL: postgres://${{ env.PGUSER }}:${{ env.PGUSER }}@${{ env.PGHOST }}:${{ job.services.postgres.ports[5432] }}/${{ env.PGDATABASE }}?sslmode=require
+          MARTIN_E2E_READY_TIMEOUT: 180
 
       - name: The linux/amd64 image's HEALTHCHECK reports healthy
         run: .github/files/docker-healthcheck.sh ${{ github.repository }}:linux${{ matrix.suffix }}
