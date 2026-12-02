@@ -319,6 +319,8 @@ impl<'p> InsidePass<'p> {
             let can_be_polygon = closed && area_key.and_then(|key| way.tag(key)) != Some("no");
             let mut as_line = None;
             let mut as_polygon = None;
+            let mut line_shape = None;
+            let mut polygon_shape = None;
             for set in sets {
                 let test_set = &self.sets[set];
                 let polygon = match test_set.set.def.geometry {
@@ -327,14 +329,18 @@ impl<'p> InsidePass<'p> {
                     InsideGeometry::Polygon if can_be_polygon => true,
                     InsideGeometry::Polygon => continue,
                 };
-                let form = if polygon {
-                    as_polygon.get_or_insert_with(|| polygon_form(&line))
+                let test = if polygon {
+                    as_polygon.get_or_insert_with(|| polygon_test(&line))
                 } else {
-                    as_line.get_or_insert_with(|| Some(line_form(&line)))
+                    as_line.get_or_insert_with(|| Some(Test::Line(line.clone())))
                 };
-                let Some((test, shape)) = form else {
+                let Some(test) = test else {
                     continue;
                 };
+                let shape = test_set.set.cut.then(|| {
+                    let shape = if polygon { &mut polygon_shape } else { &mut line_shape };
+                    Arc::clone(shape.get_or_insert_with(|| way_shape(&line, polygon)))
+                });
                 found.push((
                     test_set.position,
                     Member {
@@ -342,7 +348,7 @@ impl<'p> InsidePass<'p> {
                         id: way.id(),
                         tags: keys[set].tags(&tag),
                         test: test.clone(),
-                        shape: test_set.set.cut.then(|| Arc::clone(shape)),
+                        shape,
                     },
                 ));
             }
@@ -421,7 +427,8 @@ impl<'p> InsidePass<'p> {
                 failed += 1;
                 continue;
             };
-            let shape = Arc::new(Geometry::MultiPolygon(area.map_coords(from_lonlat)));
+            let cut = relation.sets.iter().any(|&(set, _)| self.sets[set].set.cut);
+            let shape = cut.then(|| Arc::new(Geometry::MultiPolygon(area.map_coords(from_lonlat))));
             for (set, tags) in relation.sets {
                 let test_set = &self.sets[set];
                 found.push((
@@ -431,7 +438,7 @@ impl<'p> InsidePass<'p> {
                         id: relation.id,
                         tags,
                         test: Test::Point(point.0),
-                        shape: test_set.set.cut.then(|| Arc::clone(&shape)),
+                        shape: shape.as_ref().filter(|_| test_set.set.cut).map(Arc::clone),
                     },
                 ));
             }
@@ -451,24 +458,21 @@ impl<'p> InsidePass<'p> {
     }
 }
 
-/// A way as a line or as a polygon: what must lie in a polygon, and its shape in Web Mercator unit
-/// coordinates; `None` for a polygon without a point on its surface.
-type WayForm = Option<(Test, Arc<Geometry<f64>>)>;
-
-/// The way as a line, a closed one as a ring.
-fn line_form(line: &LineString<f64>) -> (Test, Arc<Geometry<f64>>) {
-    let shape = Geometry::LineString(line.map_coords(from_lonlat));
-    (Test::Line(line.clone()), Arc::new(shape))
+/// What must lie in a polygon for the closed way, read as a polygon, to be inside it: its point on surface, `None`
+/// without one.
+fn polygon_test(line: &LineString<f64>) -> Option<Test> {
+    let point = Polygon::new(line.clone(), Vec::new()).interior_point()?;
+    Some(Test::Point(point.0))
 }
 
-/// The closed way as a polygon.
-fn polygon_form(line: &LineString<f64>) -> WayForm {
-    let polygon = Polygon::new(line.clone(), Vec::new());
-    let point = polygon.interior_point()?;
-    Some((
-        Test::Point(point.0),
-        Arc::new(Geometry::Polygon(polygon.map_coords(from_lonlat))),
-    ))
+/// The way in Web Mercator unit coordinates, as a polygon or as a line, a closed one as a ring.
+fn way_shape(line: &LineString<f64>, polygon: bool) -> Arc<Geometry<f64>> {
+    let line = line.map_coords(from_lonlat);
+    Arc::new(if polygon {
+        Geometry::Polygon(Polygon::new(line, Vec::new()))
+    } else {
+        Geometry::LineString(line)
+    })
 }
 
 /// A `multipolygon` relation that some sets hold.
