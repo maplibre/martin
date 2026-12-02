@@ -40,7 +40,7 @@ mbtiles = ["dep:mbtiles", "dep:tokio"]
 pmtiles = ["pmtiles/write", "dep:serde_json"]
 internals = []
 # Reading OpenStreetMap PBF files as a feature source
-osm = ["dep:osmflow"]
+osm = ["dep:geo-index", "dep:osmflow"]
 # Reading ESRI shapefiles, plain or zipped, as a feature source
 shapefile = ["dep:shapefile", "dep:zip"]
 # Nested columns of the MLT v2 wire format, which is not stable yet
@@ -52,6 +52,7 @@ bytestring.workspace = true
 cel.workspace = true
 flume.workspace = true
 geo.workspace = true
+geo-index = { workspace = true, optional = true }
 geo-traits.workspace = true
 geo-types.workspace = true
 hotpath = { workspace = true, features = ["flume"] }

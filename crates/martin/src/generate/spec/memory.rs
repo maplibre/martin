@@ -60,6 +60,7 @@ impl TestBackend for Memory {
                         .filter_map(|(i, column)| Some((KeyId::new(i), prop(row.get(column)?)?)))
                         .collect(),
                     relations: Vec::new(),
+                    inside: Vec::new(),
                 })
             })
             .collect();

@@ -229,7 +229,8 @@ impl Plan {
         let mut slots = PropSlots::default();
         let view = slots
             .bind(&names.0, &feature.props)
-            .with_relations(&self.tables[table].relation_sets, &feature.relations);
+            .with_relations(&self.tables[table].relation_sets, &feature.relations)
+            .with_inside(&self.tables[table].inside_sets, &feature.inside);
         match geom.map(|geom| Areas::of(&feature.geometry, geom)) {
             Some(areas) => f(&view.with_areas(&areas)),
             None => f(&view),
@@ -397,6 +398,7 @@ impl Evaluator<'_> {
                 .bind(&names[index].0, &feature.props)
                 .with_areas(&areas)
                 .with_relations(&planned.relation_sets, &feature.relations)
+                .with_inside(&planned.inside_sets, &feature.inside)
         });
         let view = view.as_ref();
         for layer_index in planned.layers.clone() {

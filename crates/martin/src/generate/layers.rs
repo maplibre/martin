@@ -592,7 +592,10 @@ pub fn lower_source(
             .into_iter()
             .map(|column| match column {
                 ColumnDef::Keys(name) => ColumnDef::Document(name),
-                other @ (ColumnDef::Value(..) | ColumnDef::Document(_) | ColumnDef::Relations(_)) => other,
+                other @ (ColumnDef::Value(..)
+                | ColumnDef::Document(_)
+                | ColumnDef::Relations(_)
+                | ColumnDef::Inside(_)) => other,
             })
             .collect()
     } else {
@@ -600,7 +603,12 @@ pub fn lower_source(
     };
     let static_columns: Vec<&str> = columns
         .iter()
-        .filter(|column| !matches!(column, ColumnDef::Keys(_) | ColumnDef::Relations(_)))
+        .filter(|column| {
+            !matches!(
+                column,
+                ColumnDef::Keys(_) | ColumnDef::Relations(_) | ColumnDef::Inside(_)
+            )
+        })
         .map(ColumnDef::name)
         .collect();
     let documents: Option<Vec<&str>> = documents

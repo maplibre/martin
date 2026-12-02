@@ -781,6 +781,7 @@ impl FeatureReader for ShapefileReader<'_> {
                 geometry,
                 props,
                 relations: Vec::new(),
+                inside: Vec::new(),
             });
             if batch.len() >= BATCH_FEATURES {
                 let features = std::mem::replace(&mut batch, Vec::with_capacity(BATCH_FEATURES));

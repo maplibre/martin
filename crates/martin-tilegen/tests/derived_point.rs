@@ -38,6 +38,7 @@ fn a_centroid_of_a_concave_polygon_can_lie_outside_it() {
             geometry: Geometry::Polygons(vec![Polygon::new(u_shape, vec![])]),
             props: vec![],
             relations: Vec::new(),
+            inside: Vec::new(),
         }],
     }];
     let plan = Plan::new(vec![TableDef {
@@ -106,6 +107,7 @@ fn a_point_on_surface_of_a_concave_polygon_lies_inside_it() {
             geometry: Geometry::Polygons(vec![Polygon::new(u_shape, vec![])]),
             props: vec![],
             relations: Vec::new(),
+            inside: Vec::new(),
         }],
     }];
     let plan = Plan::new(vec![TableDef {
@@ -178,6 +180,7 @@ fn a_point_on_surface_of_a_multi_polygon_lies_in_its_widest_part() {
             ]),
             props: vec![],
             relations: Vec::new(),
+            inside: Vec::new(),
         }],
     }];
     let plan = Plan::new(vec![TableDef {
@@ -243,6 +246,7 @@ fn a_centroid_if_convex_of_a_convex_polygon_is_its_centroid() {
             )),
             props: vec![],
             relations: Vec::new(),
+            inside: Vec::new(),
         }],
     }];
     let plan = Plan::new(vec![TableDef {
@@ -309,6 +313,7 @@ fn a_centroid_if_convex_counts_a_dent_below_a_thousandth_of_a_turn_as_convex() {
             )),
             props: vec![],
             relations: Vec::new(),
+            inside: Vec::new(),
         }],
     }];
     let plan = Plan::new(vec![TableDef {
@@ -393,6 +398,7 @@ fn a_centroid_if_convex_of_a_concave_holed_or_multi_polygon_is_a_point_on_its_su
                 )),
                 props: vec![],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(2),
@@ -402,6 +408,7 @@ fn a_centroid_if_convex_of_a_concave_holed_or_multi_polygon_is_a_point_on_its_su
                 )),
                 props: vec![],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(3),
@@ -411,6 +418,7 @@ fn a_centroid_if_convex_of_a_concave_holed_or_multi_polygon_is_a_point_on_its_su
                 ]),
                 props: vec![],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
         ],
     }];
@@ -496,6 +504,7 @@ fn a_centroid_if_convex_of_a_concave_polygon_with_repeated_corners_is_a_point_on
             )),
             props: vec![],
             relations: Vec::new(),
+            inside: Vec::new(),
         }],
     }];
     let plan = Plan::new(vec![TableDef {
@@ -561,6 +570,7 @@ fn a_centroid_if_convex_of_a_multi_polygon_of_one_convex_part_is_a_point_on_its_
             )]),
             props: vec![],
             relations: Vec::new(),
+            inside: Vec::new(),
         }],
     }];
     let plan = Plan::new(vec![TableDef {
@@ -633,6 +643,7 @@ fn a_centroid_of_a_multi_polygon_weighs_each_part_by_its_area() {
             ]),
             props: vec![],
             relations: Vec::new(),
+            inside: Vec::new(),
         }],
     }];
     let plan = Plan::new(vec![TableDef {
@@ -694,6 +705,7 @@ fn a_centroid_of_a_line_weighs_each_segment_by_its_length() {
             ])]),
             props: vec![],
             relations: Vec::new(),
+            inside: Vec::new(),
         }],
     }];
     let plan = Plan::new(vec![TableDef {
@@ -765,12 +777,14 @@ fn a_derived_point_layer_takes_only_the_features_of_its_geometry_type() {
                 ]),
                 props: vec![],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(2),
                 geometry: Geometry::Lines(vec![LineString::from(vec![(0.0, 0.0), (400.0 * UNIT, 0.0)])]),
                 props: vec![],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(3),
@@ -786,6 +800,7 @@ fn a_derived_point_layer_takes_only_the_features_of_its_geometry_type() {
                 )]),
                 props: vec![],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
         ],
     }];
@@ -894,6 +909,7 @@ fn a_layer_with_several_geometries_leaves_out_the_types_none_of_them_takes() {
                 }),
                 props: vec![],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(2),
@@ -903,6 +919,7 @@ fn a_layer_with_several_geometries_leaves_out_the_types_none_of_them_takes() {
                 ])]),
                 props: vec![],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(3),
@@ -922,6 +939,7 @@ fn a_layer_with_several_geometries_leaves_out_the_types_none_of_them_takes() {
                 )]),
                 props: vec![],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
         ],
     }];
@@ -993,6 +1011,7 @@ fn the_first_geometry_entry_taking_a_features_type_draws_it() {
                 ])]),
                 props: vec![],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(3),
@@ -1012,6 +1031,7 @@ fn the_first_geometry_entry_taking_a_features_type_draws_it() {
                 )]),
                 props: vec![],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
         ],
     }];
@@ -1091,6 +1111,7 @@ fn a_derived_point_is_drawn_only_in_the_tiles_its_point_reaches() {
             )]),
             props: vec![],
             relations: Vec::new(),
+            inside: Vec::new(),
         }],
     }];
     let plan = Plan::new(vec![TableDef {
@@ -1185,12 +1206,14 @@ fn a_closed_way_read_as_polygon_and_outline_is_drawn_once_by_a_layer_taking_both
                 geometry: Geometry::Polygon(Polygon::new(ring.clone(), vec![])),
                 props: vec![],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(1),
                 geometry: Geometry::Outline(ring),
                 props: vec![],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
         ],
     }];

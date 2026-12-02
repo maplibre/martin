@@ -259,6 +259,7 @@ fn feature(
         geometry,
         props,
         relations: Vec::new(),
+        inside: Vec::new(),
     })
 }
 

@@ -194,6 +194,9 @@ pub struct SourceFeature {
     pub props: Vec<(KeyId, Prop<SourceStr>)>,
     /// The relations of its table's relation sets that it is a member of, by set, then relation id, then role.
     pub relations: Vec<Membership>,
+    /// The objects of its table's inside sets that lie inside it, when it is a polygon some layer reading them may
+    /// take, by set, then type (nodes, ways, relations), then id.
+    pub inside: Vec<InsideMember>,
 }
 
 /// A relation that a feature is a member of, as one of its table's relation sets has it.
@@ -206,6 +209,19 @@ pub struct Membership {
     /// The feature's role in the relation, empty when it has none.
     pub role: SourceStr,
     /// The relation's value of each of the set's tags, by position, `None` when it has no such tag.
+    pub tags: Vec<Option<SourceStr>>,
+}
+
+/// An object of one of its table's inside sets, as a polygon it lies inside sees it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct InsideMember {
+    /// The position of the set among the table's inside sets.
+    pub set: u16,
+    /// What the object is: `node`, `way` or `relation`.
+    pub osm_type: &'static str,
+    /// The object's OSM id.
+    pub id: i64,
+    /// The object's value of each of the set's tags, by position, `None` when it has no such tag.
     pub tags: Vec<Option<SourceStr>>,
 }
 

@@ -28,6 +28,7 @@ fn limit_keeps_the_first_features_in_sort_by_order() {
             geometry: Geometry::Points(vec![Coord { x: 10.0, y: 10.0 }]),
             props: vec![(KeyId::new(0), Prop::I64(rank))],
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let mut batches = vec![FeatureBatch {
@@ -87,6 +88,7 @@ fn a_limit_of_zero_leaves_the_layer_out_of_the_tile() {
             geometry: Geometry::Points(vec![Coord { x: 10.0, y: 10.0 }]),
             props: vec![],
             relations: Vec::new(),
+            inside: Vec::new(),
         }],
     }];
     let plan = Plan::new(vec![TableDef {
@@ -134,6 +136,7 @@ fn a_tile_whose_every_layer_a_limit_of_zero_empties_is_left_out() {
             geometry: Geometry::Points(vec![Coord { x: 10.0, y: 10.0 }]),
             props: vec![],
             relations: Vec::new(),
+            inside: Vec::new(),
         }],
     }];
     let plan = Plan::new(vec![TableDef {
@@ -167,6 +170,7 @@ fn an_operation_passes_features_through_outside_its_zooms() {
             geometry: Geometry::Points(vec![Coord { x: 10.0, y: 10.0 }]),
             props: vec![],
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let batches = vec![FeatureBatch {
@@ -224,6 +228,7 @@ fn grid_thinning_keeps_the_first_points_of_each_square_in_sort_by_order() {
             geometry: Geometry::Points(vec![Coord { x: lon, y: 10.0 }]),
             props: vec![(KeyId::new(0), Prop::I64(rank))],
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let mut batches = vec![FeatureBatch {
@@ -296,6 +301,7 @@ fn grid_thinning_with_keys_counts_each_key_apart_and_never_thins_a_null_key() {
                 .into_iter()
                 .collect(),
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let mut batches = vec![FeatureBatch {
@@ -362,6 +368,7 @@ fn grid_thinning_splits_a_multi_point_and_counts_each_point() {
             ]),
             props: vec![],
             relations: Vec::new(),
+            inside: Vec::new(),
         }],
     }];
     let plan = Plan::new(vec![TableDef {
@@ -430,6 +437,7 @@ fn grid_thinning_keeps_both_copies_of_a_point_wrapped_across_the_antimeridian() 
             geometry: Geometry::Points(vec![Coord { x: lon, y: 0.0 }]),
             props: vec![(KeyId::new(0), Prop::I64(rank))],
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let mut batches = vec![FeatureBatch {
@@ -511,6 +519,7 @@ fn grid_thinning_keeps_the_same_points_of_a_multi_point_in_both_wrapped_copies()
             geometry: Geometry::Points(vec![Coord { x: -179.64, y: 0.0 }, Coord { x: -179.5, y: 0.0 }]),
             props: vec![],
             relations: Vec::new(),
+            inside: Vec::new(),
         }],
     }];
     let plan = Plan::new(vec![TableDef {
@@ -582,12 +591,14 @@ fn grid_thinning_counts_multi_point_points_rounded_together_in_their_own_squares
                 geometry: Geometry::Points(vec![Coord { x: -90.0036, y: 10.0 }]),
                 props: vec![],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(2),
                 geometry: Geometry::Points(vec![Coord { x: -90.0036, y: 10.0 }, Coord { x: -89.9964, y: 10.0 }]),
                 props: vec![],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
         ],
     }];
@@ -659,6 +670,7 @@ fn grid_thinning_keeps_the_wrapped_copy_of_the_point_it_keeps_when_only_some_poi
             geometry: Geometry::Points(vec![Coord { x: -144.0, y: 0.0 }, Coord { x: -179.64, y: 0.0 }]),
             props: vec![],
             relations: Vec::new(),
+            inside: Vec::new(),
         }],
     }];
     let plan = Plan::new(vec![TableDef {
@@ -732,6 +744,7 @@ fn a_rule_replaces_the_layer_grid_thinning_and_an_empty_one_turns_it_off() {
             geometry: Geometry::Points(vec![Coord { x: lon, y: 10.0 }]),
             props: vec![(KeyId::new(0), Prop::Str(kind.into()))],
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let mut batches = vec![FeatureBatch {
@@ -797,6 +810,7 @@ fn grid_rank_writes_each_point_position_in_its_square_plus_the_offset_unless_it_
             geometry: Geometry::Points(vec![Coord { x: lon, y: 10.0 }]),
             props: rank.map(|rank| (KeyId::new(0), Prop::I64(rank))).into_iter().collect(),
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let mut batches = vec![FeatureBatch {
@@ -867,6 +881,7 @@ fn grid_rank_counts_only_the_kept_points_of_each_key_and_adds_its_attribute() {
             geometry: Geometry::Points(vec![Coord { x: lon, y: 10.0 }]),
             props: vec![(KeyId::new(0), Prop::Str(kind.into()))],
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let mut batches = vec![FeatureBatch {
@@ -936,6 +951,7 @@ fn grid_rank_ranks_the_points_of_every_definition_of_an_output_layer_in_one_squa
             geometry: Geometry::Points(vec![Coord { x: lon, y: 10.0 }]),
             props: vec![(KeyId::new(0), Prop::Str(kind.into()))],
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let mut batches = vec![FeatureBatch {
@@ -1015,6 +1031,7 @@ fn points_of_different_grid_sizes_share_a_counter_when_their_groups_are_equal() 
             geometry: Geometry::Points(vec![Coord { x: lon, y: lat }]),
             props: vec![(KeyId::new(0), Prop::Str(kind.into()))],
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let mut batches = vec![FeatureBatch {
@@ -1084,6 +1101,7 @@ fn neighboring_tiles_keep_the_same_point_of_a_square_crossing_their_edge() {
             geometry: Geometry::Points(vec![Coord { x: lon, y: 10.0 }]),
             props: vec![(KeyId::new(0), Prop::I64(rank))],
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let mut batches = vec![FeatureBatch {
@@ -1161,12 +1179,14 @@ fn merge_multi_combines_each_group_and_type_at_its_first_member() {
         geometry: Geometry::Points(vec![Coord { x: lon, y: 10.0 }]),
         props: vec![(KeyId::new(0), Prop::Str(kind.into()))],
         relations: Vec::new(),
+        inside: Vec::new(),
     };
     let line = |id, lon, kind: &str| SourceFeature {
         id: Some(id),
         geometry: Geometry::Lines(vec![LineString::from(vec![(lon, 10.0), (lon + 5.0, 12.0)])]),
         props: vec![(KeyId::new(0), Prop::Str(kind.into()))],
         relations: Vec::new(),
+        inside: Vec::new(),
     };
     let mut batches = vec![FeatureBatch {
         table: 0,
@@ -1232,12 +1252,14 @@ fn merge_multi_leaves_types_outside_its_geometry_alone() {
         geometry: Geometry::Lines(vec![LineString::from(vec![(lon, 10.0), (lon + 5.0, 12.0)])]),
         props: vec![],
         relations: Vec::new(),
+        inside: Vec::new(),
     };
     let point = |id, lon| SourceFeature {
         id: Some(id),
         geometry: Geometry::Points(vec![Coord { x: lon, y: 10.0 }]),
         props: vec![],
         relations: Vec::new(),
+        inside: Vec::new(),
     };
     let mut batches = vec![FeatureBatch {
         table: 0,
@@ -1299,6 +1321,7 @@ fn merge_multi_keeps_only_the_group_by_attributes_even_for_a_group_of_one() {
             (KeyId::new(1), Prop::Str(name.into())),
         ],
         relations: Vec::new(),
+        inside: Vec::new(),
     };
     let mut batches = vec![FeatureBatch {
         table: 0,
@@ -1369,18 +1392,21 @@ fn merge_multi_groups_features_missing_a_group_by_attribute_together() {
                 geometry: Geometry::Points(vec![Coord { x: 10.0, y: 10.0 }]),
                 props: vec![],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(2),
                 geometry: Geometry::Points(vec![Coord { x: 20.0, y: 10.0 }]),
                 props: vec![(KeyId::new(0), Prop::Str("shop".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(3),
                 geometry: Geometry::Points(vec![Coord { x: 30.0, y: 10.0 }]),
                 props: vec![],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
         ],
     }];
@@ -1433,6 +1459,7 @@ fn merge_multi_keeps_an_integer_a_float_and_a_string_of_the_same_value_apart() {
         geometry: Geometry::Points(vec![Coord { x: lon, y: 10.0 }]),
         props: vec![(KeyId::new(0), kind)],
         relations: Vec::new(),
+        inside: Vec::new(),
     };
     let mut batches = vec![FeatureBatch {
         table: 0,
@@ -1500,6 +1527,7 @@ fn limit_runs_after_merge_multi_whatever_their_order() {
             }]),
             props: vec![],
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let mut batches = vec![FeatureBatch {
@@ -1571,6 +1599,7 @@ fn tile_thinning_keeps_the_first_feature_of_each_key_in_the_tile() {
             geometry: Geometry::Points(vec![Coord { x: lon, y: 10.0 }]),
             props: vec![(KeyId::new(0), Prop::Str(name.into()))],
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let mut batches = vec![FeatureBatch {
@@ -1627,6 +1656,7 @@ fn tile_thinning_keeps_an_integer_and_an_unsigned_key_of_the_same_value_apart() 
             geometry: Geometry::Points(vec![Coord { x: lon, y: 10.0 }]),
             props: vec![(KeyId::new(0), Prop::Str(kind.into()))],
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let mut batches = vec![FeatureBatch {
@@ -1683,6 +1713,7 @@ fn distance_thinning_keeps_features_of_one_key_farther_apart() {
             geometry: Geometry::Points(vec![Coord { x: lon, y: 10.0 }]),
             props: vec![(KeyId::new(0), Prop::Str("Main St".into()))],
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let mut batches = vec![FeatureBatch {
@@ -1739,6 +1770,7 @@ fn distance_thinning_without_keys_keeps_any_two_features_farther_apart() {
             geometry: Geometry::Points(vec![Coord { x: lon, y: 10.0 }]),
             props: vec![],
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let mut batches = vec![FeatureBatch {
@@ -1795,6 +1827,7 @@ fn distance_thinning_drops_a_feature_across_a_corner_of_its_square() {
             geometry: Geometry::Points(vec![Coord { x: lon, y: lat }]),
             props: vec![(KeyId::new(0), Prop::Str("Main St".into()))],
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let mut batches = vec![FeatureBatch {
@@ -1866,6 +1899,7 @@ fn distance_thinning_of_zero_drops_only_features_at_the_same_point() {
             geometry: Geometry::Points(vec![Coord { x: lon, y: lat }]),
             props: vec![(KeyId::new(0), Prop::Str("Main St".into()))],
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let mut batches = vec![FeatureBatch {
@@ -1940,6 +1974,7 @@ fn thinning_never_drops_a_feature_whose_key_is_all_null_and_counts_failed_keys()
                 .into_iter()
                 .collect(),
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let mut batches = vec![FeatureBatch {
@@ -2005,6 +2040,7 @@ fn thinning_keys_read_output_attributes_by_their_output_names() {
             geometry: Geometry::Points(vec![Coord { x: 10.0, y: 10.0 }]),
             props: vec![(KeyId::new(0), Prop::Str(name.into()))],
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let mut batches = vec![FeatureBatch {
@@ -2072,6 +2108,7 @@ fn a_hidden_attribute_keys_thinning_but_is_left_out_of_the_tile() {
                 (KeyId::new(1), Prop::Str(number.into())),
             ],
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let mut batches = vec![FeatureBatch {
@@ -2152,6 +2189,7 @@ fn an_attribute_one_definition_hides_is_left_out_for_every_definition_of_its_out
             geometry: Geometry::Points(vec![Coord { x: lon, y: 10.0 }]),
             props: vec![(KeyId::new(0), Prop::Str(kind.into()))],
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let mut batches = vec![FeatureBatch {
@@ -2224,6 +2262,7 @@ fn merge_lines_keeps_lines_apart_whose_hidden_attributes_differ() {
                     (KeyId::new(1), Prop::I64(1)),
                 ],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(2),
@@ -2233,18 +2272,21 @@ fn merge_lines_keeps_lines_apart_whose_hidden_attributes_differ() {
                     (KeyId::new(1), Prop::I64(2)),
                 ],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(3),
                 geometry: Geometry::Lines(vec![LineString::from(vec![(0e+00, 5e+00), (1e+01, 5e+00)])]),
                 props: vec![(KeyId::new(0), Prop::Str("primary".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(4),
                 geometry: Geometry::Lines(vec![LineString::from(vec![(1e+01, 5e+00), (2e+01, 5e+00)])]),
                 props: vec![(KeyId::new(0), Prop::Str("primary".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
         ],
     }];
@@ -2328,12 +2370,14 @@ fn merge_lines_joins_two_lines_sharing_an_end() {
                 geometry: Geometry::Lines(vec![LineString::from(vec![(0e+00, 0e+00), (1e+01, 0e+00)])]),
                 props: vec![(KeyId::new(0), Prop::Str("a".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(2),
                 geometry: Geometry::Lines(vec![LineString::from(vec![(1e+01, 0e+00), (2e+01, 0e+00)])]),
                 props: vec![(KeyId::new(0), Prop::Str("a".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
         ],
     }];
@@ -2396,18 +2440,21 @@ fn merge_lines_keeps_the_three_lines_of_a_junction() {
                 geometry: Geometry::Lines(vec![LineString::from(vec![(0e+00, 0e+00), (1e+01, 0e+00)])]),
                 props: vec![(KeyId::new(0), Prop::Str("a".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(2),
                 geometry: Geometry::Lines(vec![LineString::from(vec![(1e+01, 0e+00), (2e+01, 0e+00)])]),
                 props: vec![(KeyId::new(0), Prop::Str("a".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(3),
                 geometry: Geometry::Lines(vec![LineString::from(vec![(1e+01, 0e+00), (1e+01, 1e+01)])]),
                 props: vec![(KeyId::new(0), Prop::Str("a".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
         ],
     }];
@@ -2470,12 +2517,14 @@ fn merge_lines_joins_only_lines_whose_attributes_are_all_equal() {
                 geometry: Geometry::Lines(vec![LineString::from(vec![(0e+00, 0e+00), (1e+01, 0e+00)])]),
                 props: vec![(KeyId::new(0), Prop::Str("a".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(2),
                 geometry: Geometry::Lines(vec![LineString::from(vec![(1e+01, 0e+00), (2e+01, 0e+00)])]),
                 props: vec![(KeyId::new(0), Prop::Str("b".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
         ],
     }];
@@ -2539,36 +2588,42 @@ fn merge_lines_drops_short_merged_lines_but_keeps_a_long_line_of_short_pieces() 
                 geometry: Geometry::Lines(vec![LineString::from(vec![(0e+00, 2e+01), (1e+00, 2e+01)])]),
                 props: vec![(KeyId::new(0), Prop::Str("short".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(2),
                 geometry: Geometry::Lines(vec![LineString::from(vec![(0e+00, 0e+00), (1e+00, 0e+00)])]),
                 props: vec![(KeyId::new(0), Prop::Str("long".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(3),
                 geometry: Geometry::Lines(vec![LineString::from(vec![(1e+00, 0e+00), (2e+00, 0e+00)])]),
                 props: vec![(KeyId::new(0), Prop::Str("long".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(4),
                 geometry: Geometry::Lines(vec![LineString::from(vec![(2e+00, 0e+00), (3e+00, 0e+00)])]),
                 props: vec![(KeyId::new(0), Prop::Str("long".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(5),
                 geometry: Geometry::Lines(vec![LineString::from(vec![(3e+00, 0e+00), (4e+00, 0e+00)])]),
                 props: vec![(KeyId::new(0), Prop::Str("long".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(6),
                 geometry: Geometry::Lines(vec![LineString::from(vec![(4e+00, 0e+00), (5e+00, 0e+00)])]),
                 props: vec![(KeyId::new(0), Prop::Str("long".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
         ],
     }];
@@ -2635,12 +2690,14 @@ fn merge_lines_simplifies_merged_lines_by_its_tolerance() {
                 ])]),
                 props: vec![(KeyId::new(0), Prop::Str("a".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(2),
                 geometry: Geometry::Lines(vec![LineString::from(vec![(1e+01, 0e+00), (2e+01, 0e+00)])]),
                 props: vec![(KeyId::new(0), Prop::Str("a".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
         ],
     }];
@@ -2702,6 +2759,7 @@ fn merge_lines_clips_merged_lines_to_the_tile_and_its_buffer() {
             geometry: Geometry::Lines(vec![LineString::from(vec![(-1e+01, 1e+01), (3e+01, 1e+01)])]),
             props: vec![(KeyId::new(0), Prop::Str("a".into()))],
             relations: Vec::new(),
+            inside: Vec::new(),
         }],
     }];
     let plan = Plan::new(vec![TableDef {
@@ -2766,6 +2824,7 @@ fn merge_polygons_unions_two_touching_squares() {
                 )]),
                 props: vec![(KeyId::new(0), Prop::Str("park".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(2),
@@ -2775,6 +2834,7 @@ fn merge_polygons_unions_two_touching_squares() {
                 )]),
                 props: vec![(KeyId::new(0), Prop::Str("park".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
         ],
     }];
@@ -2831,6 +2891,10 @@ fn merge_polygons_unions_two_touching_squares() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "each feature literal also names its relations and inside members"
+)]
 fn merge_polygons_joins_squares_closer_than_its_distance_only() {
     let mut batches = vec![FeatureBatch {
         table: 0,
@@ -2846,6 +2910,7 @@ fn merge_polygons_joins_squares_closer_than_its_distance_only() {
                 )]),
                 props: vec![(KeyId::new(0), Prop::Str("park".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(2),
@@ -2855,6 +2920,7 @@ fn merge_polygons_joins_squares_closer_than_its_distance_only() {
                 )]),
                 props: vec![(KeyId::new(0), Prop::Str("park".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(3),
@@ -2864,6 +2930,7 @@ fn merge_polygons_joins_squares_closer_than_its_distance_only() {
                 )]),
                 props: vec![(KeyId::new(0), Prop::Str("park".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(4),
@@ -2879,6 +2946,7 @@ fn merge_polygons_joins_squares_closer_than_its_distance_only() {
                 )]),
                 props: vec![(KeyId::new(0), Prop::Str("park".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
         ],
     }];
@@ -2958,6 +3026,7 @@ fn merge_polygons_fills_holes_smaller_than_min_hole_area() {
             )]),
             props: vec![(KeyId::new(0), Prop::Str("park".into()))],
             relations: Vec::new(),
+            inside: Vec::new(),
         }],
     }];
     let plan = Plan::new(vec![TableDef {
@@ -3028,6 +3097,7 @@ fn merge_polygons_drops_polygons_smaller_than_min_area() {
                 )]),
                 props: vec![(KeyId::new(0), Prop::Str("park".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
             SourceFeature {
                 id: Some(2),
@@ -3043,6 +3113,7 @@ fn merge_polygons_drops_polygons_smaller_than_min_area() {
                 )]),
                 props: vec![(KeyId::new(0), Prop::Str("park".into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             },
         ],
     }];
@@ -3119,6 +3190,7 @@ fn merge_polygons_clips_to_the_tile_and_its_buffer_dropping_corners_outside() {
             )]),
             props: vec![(KeyId::new(0), Prop::Str("park".into()))],
             relations: Vec::new(),
+            inside: Vec::new(),
         }],
     }];
     let plan = Plan::new(vec![TableDef {
@@ -3183,6 +3255,7 @@ fn the_summary_counts_the_features_each_operation_of_a_layer_took_and_kept() {
             geometry: Geometry::Points(vec![Coord { x: lon, y: 10.0 }]),
             props: vec![],
             relations: Vec::new(),
+            inside: Vec::new(),
         })
         .collect();
     let mut batches = vec![FeatureBatch {
@@ -3268,6 +3341,7 @@ fn reused_tiles_count_in_the_summary_as_if_encoded_again() {
             )]),
             props: vec![],
             relations: Vec::new(),
+            inside: Vec::new(),
         }],
     }];
     let plan = Plan::new(vec![TableDef {
@@ -3327,6 +3401,7 @@ fn fill_only_tiles_still_dedup_and_count_after_merge_polygons() {
             )]),
             props: vec![],
             relations: Vec::new(),
+            inside: Vec::new(),
         }],
     }];
     let plan = Plan::new(vec![TableDef {
@@ -3386,6 +3461,7 @@ fn thinning_key_failures_count_once_per_tile_even_in_reused_tiles() {
             )]),
             props: vec![(KeyId::new(0), Prop::Str("sea".into()))],
             relations: Vec::new(),
+            inside: Vec::new(),
         }],
     }];
     let plan = Plan::new(vec![TableDef {

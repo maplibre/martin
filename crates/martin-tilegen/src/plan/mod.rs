@@ -16,7 +16,9 @@ use map_tile_toolkit::ClipMode;
 use mlt_core::encoder::{EncoderConfig, Network, Profile};
 use tilejson::Bounds;
 
-use crate::expr::{Attr, CompiledExpr, ExprError, ExprRef, Filter, Id, Role, SortBy, ThinningKey, Zoom};
+use crate::expr::{
+    Attr, CompiledExpr, ExprError, ExprRef, Filter, Id, InsideReads, Role, Sets, SortBy, ThinningKey, Zoom,
+};
 use crate::phase1::TILE_PIXELS;
 use crate::phase2::{LayerInfo, OpKind};
 pub use crate::plan::branch::{Branch, ColumnFacts, Shape, SizeBand};
@@ -72,6 +74,25 @@ pub enum PlanError {
     /// A relation set listing a tag under a name its members' maps already use.
     #[error("relation set `{set}`: tag `{tag}` clashes with the `id` and `role` every relation of the set has")]
     RelationSetTag { set: String, tag: String },
+
+    /// Two inside sets of one table with the same name.
+    #[error("inside set `{set}` is defined more than once")]
+    DuplicateInsideSet { set: String },
+
+    /// An inside set whose `where` does not compile.
+    #[error("inside set `{set}`: {error}")]
+    InsideSetExpr { set: String, error: ExprError },
+
+    /// An inside set listing a tag its members' maps already use, or one the table does not read.
+    #[error(
+        "inside set `{set}`: tag `{tag}` must be one of the source's `tags`, and not `id`, `osm_id` or `osm_type`, \
+         which every object has"
+    )]
+    InsideSetTag { set: String, tag: String },
+
+    /// An inside set whose `where` calls `area`, which the pass finding its objects does not measure.
+    #[error("inside set `{set}`: `{expr}` calls `area`, which an inside set's `where` cannot read")]
+    InsideSetArea { set: String, expr: String },
 
     #[error("layer `{layer}`: {error}")]
     InvalidLayer { layer: String, error: RenderLayerError },
@@ -129,6 +150,9 @@ pub enum ColumnDef {
     /// The relations of these sets that a feature is a member of, which expressions read as [`RELATIONS`]`.<set>`
     /// and the source puts in [`SourceFeature::relations`](crate::source::SourceFeature::relations).
     Relations(Vec<RelationSetDef>),
+    /// The objects of these sets inside a polygon feature, which expressions read as [`INSIDE`]`.<set>` and the
+    /// source puts in [`SourceFeature::inside`](crate::source::SourceFeature::inside).
+    Inside(Vec<InsideSetDef>),
 }
 
 impl ColumnDef {
@@ -137,6 +161,7 @@ impl ColumnDef {
         match self {
             Self::Value(name, _) | Self::Keys(name) | Self::Document(name) => name,
             Self::Relations(_) => RELATIONS,
+            Self::Inside(_) => INSIDE,
         }
     }
 
@@ -144,7 +169,7 @@ impl ColumnDef {
     fn value(&self) -> Option<&str> {
         match self {
             Self::Value(name, _) | Self::Document(name) => Some(name),
-            Self::Keys(_) | Self::Relations(_) => None,
+            Self::Keys(_) | Self::Relations(_) | Self::Inside(_) => None,
         }
     }
 }
@@ -165,6 +190,49 @@ pub struct RelationSetDef {
     pub filter: String,
     /// The tags of each relation that its members see, `null` when the relation does not have one.
     pub tags: Vec<String>,
+}
+
+/// The name expressions read the objects inside a polygon feature by, e.g. `inside.parts`.
+pub const INSIDE: &str = "inside";
+
+/// Whether the identifier `name` reads `inside`: `inside` itself, or `inside.<set>`, which the compiler makes of a
+/// select of one set so that evaluating it builds only that set's list.
+pub(crate) fn reads_inside(name: &str) -> bool {
+    name.strip_prefix(INSIDE)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+}
+
+/// The key of a member of an inside set that holds its OSM id.
+pub(crate) const MEMBER_ID: &str = "id";
+/// The key of a member of an inside set that holds what it is: `node`, `way` or `relation`.
+pub(crate) const MEMBER_TYPE: &str = "osm_type";
+/// The column of an OSM table that holds the object's id, which an inside set cannot list as a tag.
+pub(crate) const SOURCE_ID: &str = "osm_id";
+
+/// A named set of objects: a polygon feature sees those inside it as `inside.<name>`, a list of maps holding the
+/// set's `tags`, the object's `id` and its `osm_type`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InsideSetDef {
+    /// The name expressions read the set by.
+    pub name: String,
+    /// A CEL expression over an object's columns, `true` for the objects the set holds.
+    pub filter: String,
+    /// The columns of each object that the polygons it is inside see, `null` when the object has no value.
+    pub tags: Vec<String>,
+    /// Which ways and relations can be members, and as what; nodes can always be.
+    pub geometry: InsideGeometry,
+}
+
+/// What the ways and relations of an inside set are.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum InsideGeometry {
+    /// A closed way as a polygon unless `area=no`, any other way as a line; and `multipolygon` relations.
+    #[default]
+    Any,
+    /// Each way as a line, a closed one as a ring; no relations.
+    Line,
+    /// Only polygons: closed ways without `area=no`, and `multipolygon` relations.
+    Polygon,
 }
 
 /// The tile-local square a fill record stands for, including the buffer.
@@ -669,6 +737,8 @@ pub(crate) struct PlannedTable {
     /// The relation sets its features may be members of, in [`Membership::set`](crate::source::Membership::set)
     /// order.
     pub(crate) relation_sets: Vec<PlannedRelationSet>,
+    /// The inside sets of its polygon features, in [`InsideMember::set`](crate::source::InsideMember::set) order.
+    pub(crate) inside_sets: Vec<PlannedInsideSet>,
 }
 
 /// A relation set of a table, with its `where` compiled.
@@ -681,6 +751,26 @@ pub(crate) struct PlannedRelationSet {
         expect(dead_code, reason = "only the OSM reader reads relation sets")
     )]
     pub(crate) filter: CompiledExpr,
+}
+
+/// An inside set of a table, with its `where` compiled.
+#[derive(Debug)]
+pub(crate) struct PlannedInsideSet {
+    pub(crate) def: InsideSetDef,
+    /// The objects the set holds, by their columns.
+    #[cfg_attr(
+        not(feature = "osm"),
+        expect(dead_code, reason = "only the OSM reader reads inside sets")
+    )]
+    pub(crate) filter: CompiledExpr,
+    /// The columns `filter` reads: all the table's when it reads keys by computed names.
+    #[cfg_attr(
+        not(feature = "osm"),
+        expect(dead_code, reason = "only the OSM reader reads inside sets")
+    )]
+    pub(crate) columns: Vec<String>,
+    /// Whether some layer reads the set, so the source must find its members.
+    pub(crate) read: bool,
 }
 
 #[derive(Debug)]
@@ -713,6 +803,12 @@ pub(crate) struct PlannedLayer {
     pub(crate) fallback: Case,
     pub(crate) sort_by: Vec<ExprRef<SortBy>>,
     pub(crate) id_order: Option<IdOrder>,
+    /// Whether some expression of the layer reads `inside`.
+    #[cfg_attr(
+        not(feature = "osm"),
+        expect(dead_code, reason = "only the OSM reader finds the objects inside a polygon")
+    )]
+    pub(crate) reads_inside: bool,
 }
 
 impl PlannedLayer {
@@ -815,6 +911,10 @@ pub(crate) enum PlannedValue {
 }
 
 impl Plan {
+    #[expect(
+        clippy::too_many_lines,
+        reason = "each table's sets, layers, and columns, which share its state"
+    )]
     pub fn new(tables: Vec<TableDef>) -> Result<Self, PlanError> {
         let total = layer_count(&tables)?;
         let drafts = OutputDraft::all(&tables)?;
@@ -826,8 +926,11 @@ impl Plan {
             let start = layers.len();
             let first_expr = exprs.len();
             let mut reads = BTreeSet::new();
+            let mut inside_read = BTreeSet::new();
             let relation_sets = plan_relation_sets(&mut table.columns)?;
             let set_names: Vec<&str> = relation_sets.iter().map(|set| set.def.name.as_str()).collect();
+            let mut inside_sets = plan_inside_sets(&mut table.columns)?;
+            let inside_names: Vec<&str> = inside_sets.iter().map(|set| set.def.name.as_str()).collect();
             let values: Vec<&str> = table.columns.iter().filter_map(ColumnDef::value).collect();
             let mut rules = false;
             for def in table.layers {
@@ -851,7 +954,10 @@ impl Plan {
                     values: &values,
                     dynamic_props: values.len() < table.columns.len(),
                     relation_sets: &set_names,
+                    inside_names: &inside_names,
                     reads: &mut reads,
+                    inside_read: &mut inside_read,
+                    reads_inside: false,
                     layer: layers.len(),
                     name: def.name.clone(),
                 };
@@ -860,6 +966,7 @@ impl Plan {
                 layers.push(layer);
             }
             let table_layers = &mut layers[start..];
+            mark_inside_sets(&mut inside_sets, &inside_read);
             let all_keys = exprs[first_expr..].iter().any(|planned| planned.expr.needs_all_keys());
             let other_keys = all_keys
                 || reads.iter().any(|name| !values.contains(&name.as_str()))
@@ -889,7 +996,7 @@ impl Plan {
             let columns: Vec<String> = kept.iter().map(|c| c.name().to_owned()).collect();
             let rows = layers[start..]
                 .iter()
-                .map(|layer| layer_rows(&kept, &relation_sets, layer, &exprs))
+                .map(|layer| layer_rows(&kept, &relation_sets, !inside_sets.is_empty(), layer, &exprs))
                 .collect();
             planned_tables.push(PlannedTable {
                 rows,
@@ -900,6 +1007,7 @@ impl Plan {
                 layers: start..layers.len(),
                 evaluates: rules || exprs.len() > first_expr,
                 relation_sets,
+                inside_sets,
             });
         }
         let outputs = drafts
@@ -935,6 +1043,27 @@ impl Plan {
     #[cfg(feature = "osm")]
     pub(crate) fn relation_sets(&self, table: usize) -> &[PlannedRelationSet] {
         &self.tables[table].relation_sets
+    }
+
+    /// The inside sets of table `table`, in [`InsideMember::set`](crate::source::InsideMember::set) order.
+    ///
+    /// # Panics
+    ///
+    /// If the plan has no table `table`.
+    #[cfg(feature = "osm")]
+    pub(crate) fn inside_sets(&self, table: usize) -> &[PlannedInsideSet] {
+        &self.tables[table].inside_sets
+    }
+
+    /// The rows of table `table` that some layer reading `inside` takes, at any zoom: those whose polygons need the
+    /// members of the table's inside sets.
+    ///
+    /// # Panics
+    ///
+    /// If the plan has no table `table`.
+    #[cfg(feature = "osm")]
+    pub(crate) fn inside_row_filter(&self, table: usize) -> RowFilter {
+        self.layers_row_filter(table, 0..=MAX_ZOOM, |layer| layer.reads_inside)
     }
 
     /// The rows of table `table` that some layer takes at one of `zooms`, for its source to filter on.
@@ -1031,19 +1160,32 @@ struct Compiler<'a> {
     dynamic_props: bool,
     /// The names of the table's relation sets.
     relation_sets: &'a [&'a str],
+    /// The names of the table's inside sets.
+    inside_names: &'a [&'a str],
     reads: &'a mut BTreeSet<String>,
+    /// The inside sets the table's expressions read.
+    inside_read: &'a mut BTreeSet<String>,
+    /// Whether an expression of the layer compiled so far reads `inside`.
+    reads_inside: bool,
     layer: usize,
     name: String,
 }
 
 impl Compiler<'_> {
     fn compile(&mut self, source: &str) -> Result<CompiledExpr, PlanError> {
-        let expr = CompiledExpr::compile_with_relations(source, self.values, self.dynamic_props, self.relation_sets)
-            .map_err(|error| PlanError::LayerExpr {
+        let sets = Sets {
+            relations: self.relation_sets,
+            inside: self.inside_names,
+        };
+        let expr = CompiledExpr::compile_with_sets(source, self.values, self.dynamic_props, sets).map_err(|error| {
+            PlanError::LayerExpr {
                 layer: self.name.clone(),
                 error,
-            })?;
+            }
+        })?;
         self.reads.extend(expr.columns().map(str::to_owned));
+        self.inside_read.extend(expr.inside_sets().map(str::to_owned));
+        self.reads_inside |= expr.inside_sets().next().is_some();
         Ok(expr)
     }
 
@@ -1113,10 +1255,71 @@ fn plan_relation_sets(columns: &mut Vec<ColumnDef>) -> Result<Vec<PlannedRelatio
     Ok(sets)
 }
 
-/// The rows `layer` takes, by geometry type and `where`, over `columns` and the members of `relation_sets`.
+/// Marks which of `sets` the source must find: those named in `read`.
+fn mark_inside_sets(sets: &mut [PlannedInsideSet], read: &BTreeSet<String>) {
+    for set in sets {
+        set.read = read.contains(&set.def.name);
+    }
+}
+
+/// The inside sets among `columns`, taken out of them, each with its `where` compiled over the columns left.
+fn plan_inside_sets(columns: &mut Vec<ColumnDef>) -> Result<Vec<PlannedInsideSet>, PlanError> {
+    let mut defs = Vec::new();
+    for column in std::mem::take(columns) {
+        let ColumnDef::Inside(sets) = column else {
+            columns.push(column);
+            continue;
+        };
+        defs.extend(sets);
+    }
+    let values: Vec<&str> = columns.iter().filter_map(ColumnDef::value).collect();
+    let mut sets: Vec<PlannedInsideSet> = Vec::with_capacity(defs.len());
+    for def in defs {
+        if sets.iter().any(|set| set.def.name == def.name) {
+            return Err(PlanError::DuplicateInsideSet { set: def.name });
+        }
+        if let Some(tag) = def
+            .tags
+            .iter()
+            .find(|tag| matches!(tag.as_str(), MEMBER_ID | MEMBER_TYPE | SOURCE_ID) || !values.contains(&tag.as_str()))
+        {
+            return Err(PlanError::InsideSetTag {
+                tag: tag.clone(),
+                set: def.name,
+            });
+        }
+        let filter = CompiledExpr::compile(&def.filter, &values, false).map_err(|error| PlanError::InsideSetExpr {
+            set: def.name.clone(),
+            error,
+        })?;
+        if filter.measures_area() {
+            return Err(PlanError::InsideSetArea {
+                set: def.name,
+                expr: def.filter,
+            });
+        }
+        let columns = if filter.needs_all_keys() {
+            values.iter().map(|&name| name.to_owned()).collect()
+        } else {
+            filter.columns().map(str::to_owned).collect()
+        };
+        sets.push(PlannedInsideSet {
+            def,
+            filter,
+            columns,
+            read: false,
+        });
+    }
+    Ok(sets)
+}
+
+/// The rows `layer` takes, by geometry type and `where`, over `columns` and the members of `relation_sets`; with
+/// inside sets, a test reading `inside` takes every row, as the source cannot tell which objects are inside a polygon
+/// before it reads the polygon.
 fn layer_rows(
     columns: &[ColumnDef],
     relation_sets: &[PlannedRelationSet],
+    inside_sets: bool,
     layer: &PlannedLayer,
     exprs: &[PlannedExpr],
 ) -> Result<Condition, Untranslatable> {
@@ -1126,9 +1329,14 @@ fn layer_rows(
     };
     let planned = &exprs[filter.index];
     let keys = columns.iter().find(|column| matches!(column, ColumnDef::Keys(_)));
+    let inside = if inside_sets {
+        InsideReads::Any
+    } else {
+        InsideReads::Column
+    };
     let condition = match keys {
         Some(keys) => Err(TranslateError::KeysMayReplaceColumns(keys.name().to_owned())),
-        None => planned.expr.condition(columns, relation_sets),
+        None => planned.expr.condition(columns, relation_sets, inside),
     };
     let condition = condition.map_err(|reason| Untranslatable {
         layer: layer.name.clone(),
@@ -1413,6 +1621,7 @@ fn plan_layer(
         fallback,
         sort_by,
         id_order: draft.id_order.as_ref().map(|(order, _)| *order),
+        reads_inside: compiler.reads_inside,
     };
     Ok((layer, keys))
 }
@@ -1918,4 +2127,75 @@ fn plan_computed(
         }
     }
     Ok((computed, banded))
+}
+
+#[cfg(all(test, feature = "osm"))]
+mod tests {
+    use super::*;
+    use crate::LayerGrid;
+
+    /// A layer of polygons with the attribute `value` from `expr`.
+    fn layer(name: &str, expr: &str) -> LayerDef {
+        LayerDef {
+            geometry: vec![GeometryType::Polygon.into()],
+            attributes: AttributesDef::Computed {
+                attributes: vec![ComputedAttr {
+                    name: "value".to_owned(),
+                    value: ValueDef::Expr(expr.to_owned()),
+                    zooms: 0..=14,
+                }],
+                prefixes: vec![],
+            },
+            ..LayerDef::new(
+                name,
+                0..=14,
+                LayerGrid {
+                    extent: 4096,
+                    buffer: 64,
+                },
+            )
+        }
+    }
+
+    /// The names of the inside sets the source must find the members of.
+    fn found(layers: Vec<LayerDef>) -> Vec<String> {
+        let set = |name: &str| InsideSetDef {
+            name: name.to_owned(),
+            filter: "building != null".to_owned(),
+            tags: vec![],
+            geometry: InsideGeometry::Any,
+        };
+        let def = TableDef {
+            columns: vec![
+                ColumnDef::Value("building".to_owned(), None),
+                ColumnDef::Inside(vec![set("parts"), set("passages"), set("walls")]),
+            ],
+            layers,
+        };
+        let plan = Plan::new(vec![def]).expect("valid plan");
+        let sets = plan.inside_sets(0).iter().filter(|set| set.read);
+        sets.map(|set| set.def.name.clone()).collect()
+    }
+
+    #[test]
+    fn only_the_inside_sets_some_layer_reads_are_found() {
+        let read = found(vec![
+            layer("buildings", "size(inside.parts)"),
+            layer("roofs", "size(inside.passages) > 0 ? building : null"),
+        ]);
+        assert_eq!(read, ["parts", "passages"]);
+    }
+
+    #[test]
+    fn reading_inside_itself_finds_every_set() {
+        assert_eq!(
+            found(vec![layer("buildings", "size(inside)")]),
+            ["parts", "passages", "walls"]
+        );
+    }
+
+    #[test]
+    fn no_set_is_found_when_no_layer_reads_inside() {
+        assert_eq!(found(vec![layer("buildings", "building")]), [] as [String; 0]);
+    }
 }

@@ -31,6 +31,7 @@ fn definitions_of_one_output_layer_meet_in_one_tile_layer_by_definition_then_sou
             (KeyId::new(1), Prop::Str(name.into())),
         ],
         relations: Vec::new(),
+        inside: Vec::new(),
     };
     let mut batches = vec![FeatureBatch {
         table: 0,
@@ -124,6 +125,7 @@ fn an_output_layer_sorts_and_limits_the_features_of_all_its_definitions() {
         geometry: Geometry::Points(vec![Coord { x: lon, y: 10.0 }]),
         props: vec![(KeyId::new(0), Prop::I64(rank))],
         relations: Vec::new(),
+        inside: Vec::new(),
     };
     let mut batches = vec![FeatureBatch {
         table: 0,
@@ -209,6 +211,7 @@ fn a_fill_covers_the_buffer_of_the_definition_that_drew_it() {
         )]),
         props: Vec::new(),
         relations: Vec::new(),
+        inside: Vec::new(),
     };
     let mut batches = vec![FeatureBatch {
         table: 0,

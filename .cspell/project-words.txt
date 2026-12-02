@@ -101,6 +101,7 @@ maptiler
 maptilers
 maputnik
 mapzen
+maxheight
 maxzoom
 mbtiles
 minzoom

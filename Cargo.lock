@@ -6177,6 +6177,7 @@ dependencies = [
  "criterion",
  "flume",
  "geo",
+ "geo-index",
  "geo-traits",
  "geo-types",
  "hotpath 0.33.1",

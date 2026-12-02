@@ -57,6 +57,7 @@ fn source() -> MemorySource {
                             (KeyId::new(1), Prop::I64(i64::from(i))),
                         ],
                         relations: Vec::new(),
+                        inside: Vec::new(),
                     }
                 })
                 .collect();
@@ -87,6 +88,7 @@ fn source() -> MemorySource {
                 geometry: Geometry::Polygons(vec![polygon]),
                 props: vec![(KeyId::new(0), Prop::Str(format!("park {id}").into()))],
                 relations: Vec::new(),
+                inside: Vec::new(),
             })
             .collect(),
     });
@@ -364,6 +366,7 @@ fn one_table_feeds_layers_with_their_own_settings() {
                         (KeyId::new(2), Prop::I64(4)),
                     ],
                     relations: Vec::new(),
+                    inside: Vec::new(),
                 },
                 SourceFeature {
                     id: Some(11),
@@ -374,6 +377,7 @@ fn one_table_feeds_layers_with_their_own_settings() {
                         (KeyId::new(2), Prop::I64(1)),
                     ],
                     relations: Vec::new(),
+                    inside: Vec::new(),
                 },
             ],
         }],
@@ -471,6 +475,7 @@ fn two_layers_from_one_table_do_not_depend_on_the_thread_count() {
                             (keys[0].intern(&format!("tag{}", i % 3)), Prop::Bool(true)),
                         ],
                         relations: Vec::new(),
+                        inside: Vec::new(),
                     }
                 })
                 .collect();
@@ -529,6 +534,7 @@ fn sort_by_orders_each_layer_ascending_or_descending() {
         geometry: Geometry::Points(vec![Coord { x: 10.0, y: 10.0 }]),
         props: vec![(KeyId::new(0), Prop::I64(rank))],
         relations: Vec::new(),
+        inside: Vec::new(),
     };
     let source = MemorySource {
         batches: vec![FeatureBatch {
@@ -587,6 +593,7 @@ fn id_order_orders_each_layer_by_source_id_with_missing_ids_last() {
         geometry: Geometry::Points(vec![Coord { x: 10.0, y: 10.0 }]),
         props: vec![(KeyId::new(0), Prop::I64(0))],
         relations: Vec::new(),
+        inside: Vec::new(),
     };
     let source = MemorySource {
         batches: vec![FeatureBatch {
@@ -645,6 +652,7 @@ fn sort_by_compares_its_keys_in_order() {
             (KeyId::new(1), Prop::I64(rank)),
         ],
         relations: Vec::new(),
+        inside: Vec::new(),
     };
     let source = MemorySource {
         batches: vec![FeatureBatch {
@@ -698,6 +706,7 @@ fn null_and_failing_sort_keys_sort_first() {
         geometry: Geometry::Points(vec![Coord { x: 10.0, y: 10.0 }]),
         props,
         relations: Vec::new(),
+        inside: Vec::new(),
     };
     let source = MemorySource {
         batches: vec![FeatureBatch {
@@ -751,6 +760,7 @@ fn sorted_features_stay_whole_in_the_tiles_they_span() {
         geometry,
         props: vec![(KeyId::new(0), Prop::I64(rank))],
         relations: Vec::new(),
+        inside: Vec::new(),
     };
     let source = MemorySource {
         batches: vec![FeatureBatch {
@@ -831,6 +841,7 @@ fn sort_by_wins_over_the_encoders_own_sorts() {
         }]),
         props: vec![(KeyId::new(0), Prop::I64(rank))],
         relations: Vec::new(),
+        inside: Vec::new(),
     };
     let source = MemorySource {
         batches: vec![FeatureBatch {
@@ -879,6 +890,7 @@ fn a_key_has_one_column_kind_in_every_mlt_tile() {
         geometry: Geometry::Points(vec![Coord { x: lon, y: 10.0 }]),
         props: vec![(KeyId::new(0), rank)],
         relations: Vec::new(),
+        inside: Vec::new(),
     };
     let source = MemorySource {
         batches: vec![FeatureBatch {
@@ -930,6 +942,7 @@ fn integers_a_float_column_rounds_are_counted() {
         geometry: Geometry::Points(vec![Coord { x: lon, y: 10.0 }]),
         props: vec![(KeyId::new(0), big), (KeyId::new(1), size)],
         relations: Vec::new(),
+        inside: Vec::new(),
     };
     let source = MemorySource {
         batches: vec![FeatureBatch {
@@ -977,6 +990,7 @@ fn a_key_of_a_later_definition_has_one_column_kind_in_every_tile_of_its_output_l
         geometry: Geometry::Points(vec![Coord { x: lon, y: 10.0 }]),
         props: vec![(KeyId::new(0), rank)],
         relations: Vec::new(),
+        inside: Vec::new(),
     };
     let source = MemorySource {
         batches: vec![FeatureBatch {
@@ -1037,6 +1051,7 @@ fn integers_a_float_column_of_a_later_definition_rounds_are_counted_by_output_la
         geometry: Geometry::Points(vec![Coord { x: lon, y: 10.0 }]),
         props: vec![(KeyId::new(0), size)],
         relations: Vec::new(),
+        inside: Vec::new(),
     };
     let source = MemorySource {
         batches: vec![FeatureBatch {
