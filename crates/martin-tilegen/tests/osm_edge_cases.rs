@@ -9,15 +9,16 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::path::Path;
 
-use geo_types::MultiPolygon;
+use geo::{Area, MapCoordsInPlace as _, Validation as _};
+use geo_types::{Coord, LineString, MultiPolygon, Polygon, coord};
 use indoc::indoc;
-use martin_tilegen::LayerGrid;
 use martin_tilegen::osm::{NodeStore, Objects, OsmSource, OsmTable, columns};
 use martin_tilegen::plan::{
-    AttributesDef, ColumnDef, ComputedAttr, GeometryType, InsideGeometry, InsideSetDef, LayerDef, Plan, RelationSetDef,
-    TableDef, ValueDef,
+    AttributesDef, ColumnDef, ComputedAttr, CutDef, CutKeep, DerivedPoint, GeometryDef, GeometryType, InsideGeometry,
+    InsideSetDef, LayerDef, Plan, RelationSetDef, TableDef, ValueDef,
 };
 use martin_tilegen::source::{FeatureSource as _, Geometry};
+use martin_tilegen::{FeatureGeom, LayerGrid, project};
 use tilejson::Bounds;
 use wkt::ToWkt as _;
 
@@ -1756,6 +1757,429 @@ fn a_line_or_point_sees_no_members() {
     "#);
 }
 
+/// Each feature of `opl` as each layer of `def` draws it, projected as the renderer projects it: the layer, the id,
+/// how many polygons it has, their area as a share of the source polygon's, and whether they are invalid once snapped
+/// to the grid of a tile at zoom 15. Then the expressions that failed, and how often.
+fn cut_features(def: TableDef, opl: &str) -> String {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("test.osm.pbf");
+    write_pbf(&path, &[], opl);
+    let table = OsmTable {
+        path,
+        node_store: NodeStore::Memory,
+        bounds: None,
+        objects: Objects::Taken,
+    };
+    let source = OsmSource::new(vec![(def, table)], 1).unwrap();
+    let mut evaluator = source.plan().evaluator();
+    let mut out = String::new();
+    for partition in 0..source.partitions() {
+        source
+            .read(partition, source.plan().table_keys(), &mut |mut batch| {
+                for feature in &mut batch.features {
+                    let Geometry::Polygon(polygon) = &mut feature.geometry else {
+                        continue;
+                    };
+                    polygon.map_coords_in_place(project::from_lonlat);
+                    let area = polygon.unsigned_area();
+                    let geom = feature.geometry.feature_geom().unwrap();
+                    evaluator
+                        .evaluate(0, feature, geom, |evaluated| {
+                            let debug = format!("{evaluated:?}");
+                            let layer = debug.split('"').nth(1).unwrap();
+                            let FeatureGeom::Polygons(polygons) = evaluated.feature().geom else {
+                                panic!("{layer} draws no polygons");
+                            };
+                            let share = polygons.iter().map(Area::unsigned_area).sum::<f64>() / area;
+                            let id = feature.id.unwrap();
+                            let invalid = if valid_at_z15(polygons) { "" } else { ", invalid at z15" };
+                            writeln!(out, "{layer} {id}: {} polygons, {share:.4}{invalid}", polygons.len()).unwrap();
+                            Ok(())
+                        })
+                        .unwrap();
+                }
+                Ok(())
+            })
+            .unwrap();
+    }
+    for failed in source.plan().expr_errors(&evaluator.finish()) {
+        writeln!(out, "{} failed {} times: {}", failed.layer, failed.errors, failed.expr).unwrap();
+    }
+    out
+}
+
+/// Whether `polygons`, in Web Mercator unit coordinates, are valid once snapped to the grid of a tile at zoom 15, as
+/// the renderer snaps them, dropping repeated vertices and rings without area.
+fn valid_at_z15(polygons: &[Polygon<f64>]) -> bool {
+    let scale = f64::from(1u32 << 15) * 4096.0;
+    let ring = |ring: &LineString<f64>| {
+        let mut coords: Vec<Coord<f64>> = Vec::new();
+        for c in &ring.0 {
+            let c = coord! { x: (c.x * scale).round(), y: (c.y * scale).round() };
+            if coords.last() != Some(&c) {
+                coords.push(c);
+            }
+        }
+        let ring = LineString::new(coords);
+        (Polygon::new(ring.clone(), vec![]).unsigned_area() > 0.0).then_some(ring)
+    };
+    let snapped: MultiPolygon<f64> = polygons
+        .iter()
+        .filter_map(|polygon| {
+            Some(Polygon::new(
+                ring(polygon.exterior())?,
+                polygon.interiors().iter().filter_map(ring).collect(),
+            ))
+        })
+        .collect();
+    snapped.is_valid()
+}
+
+/// Buildings cut by the passages inside them, each as wide as `width`: the rest at `buildings`, and the part over the
+/// passages at `roofs`.
+fn passage_table(width: &str) -> TableDef {
+    passage_table_with(width, InsideGeometry::Any)
+}
+
+/// [`passage_table`] with passages of `geometry`.
+fn passage_table_with(width: &str, geometry: InsideGeometry) -> TableDef {
+    let layer = |name: &str, keep: CutKeep| LayerDef {
+        cut: Some(CutDef {
+            inside: "passages".to_owned(),
+            width: width.to_owned(),
+            keep,
+        }),
+        ..polygon_layer(name, "building != null", "null")
+    };
+    inside_table(
+        &["building", "tunnel", "width"],
+        vec![InsideSetDef {
+            geometry,
+            ..inside_set("passages", "tunnel == 'building_passage'", &["width"])
+        }],
+        vec![layer("buildings", CutKeep::Uncovered), layer("roofs", CutKeep::Covered)],
+    )
+}
+
+#[test]
+fn a_passage_through_a_building_splits_it_and_makes_a_roof() {
+    let opl = format!(
+        "{OUTLINE}{}",
+        indoc! {"
+            n20 x-0.0005 y0.0005
+            n21 x0.0015 y0.0005
+            ---
+            w10 Tbuilding=yes Nn1,n2,n3,n4,n1
+            w70 Ttunnel=building_passage Nn20,n21
+        "}
+    );
+    // 4 of the building's 111.3 meters: 0.0359 of it.
+    insta::assert_snapshot!(cut_features(passage_table("4"), &opl), @"
+    buildings 102: 2 polygons, 0.9641
+    roofs 102: 1 polygons, 0.0359
+    ");
+}
+
+#[test]
+fn a_passage_ending_inside_a_building_cuts_a_notch_with_a_round_end() {
+    let opl = format!(
+        "{OUTLINE}{}",
+        indoc! {"
+            n22 x0.0005 y-0.0005
+            n23 x0.0005 y0.0005
+            ---
+            w10 Tbuilding=yes Nn1,n2,n3,n4,n1
+            w72 Ttunnel=building_passage Nn22,n23
+        "}
+    );
+    // 4 by 55.7 meters and a half disc of 2 meters: 0.0185 of the building.
+    insta::assert_snapshot!(cut_features(passage_table("4"), &opl), @"
+    buildings 102: 1 polygons, 0.9815
+    roofs 102: 1 polygons, 0.0185
+    ");
+}
+
+#[test]
+fn a_passage_without_a_width_above_zero_cuts_nothing() {
+    let opl = format!(
+        "{OUTLINE}{}",
+        indoc! {"
+            n20 x-0.0005 y0.0005
+            n21 x0.0015 y0.0005
+            n22 x0.0005 y-0.0005
+            n23 x0.0005 y0.0015
+            ---
+            w10 Tbuilding=yes Nn1,n2,n3,n4,n1
+            w70 Ttunnel=building_passage,width=0 Nn20,n21
+            w71 Ttunnel=building_passage,width=wide Nn20,n21
+            w72 Ttunnel=building_passage Nn22,n23
+        "}
+    );
+    insta::assert_snapshot!(cut_features(passage_table("width == null ? null : double(width)"), &opl), @"
+    buildings 102: 1 polygons, 1.0000
+    buildings failed 1 times: width == null ? null : double(width)
+    roofs failed 1 times: width == null ? null : double(width)
+    ");
+}
+
+#[test]
+fn a_node_cuts_a_disc_and_a_polygon_itself_grown_by_half_the_width() {
+    let opl = format!(
+        "{OUTLINE}{}",
+        indoc! {"
+            n30 x0.0002 y0.0002 Ttunnel=building_passage
+            n31 x0.0005 y0.0005
+            n32 x0.0007 y0.0005
+            n33 x0.0007 y0.0007
+            n34 x0.0005 y0.0007
+            ---
+            w10 Tbuilding=yes Nn1,n2,n3,n4,n1
+            w80 Ttunnel=building_passage Nn31,n32,n33,n34,n31
+        "}
+    );
+    // A disc of 2 meters, 12.6 square meters, and a square of 22.3 meters grown by 2, 686 square meters, out of
+    // the building's 12,390: 0.0564 of it.
+    insta::assert_snapshot!(cut_features(passage_table("4"), &opl), @"
+    buildings 102: 1 polygons, 0.9436
+    roofs 102: 2 polygons, 0.0564
+    ");
+}
+
+#[test]
+fn a_polygon_of_width_zero_cuts_nothing() {
+    let opl = format!(
+        "{OUTLINE}{}",
+        indoc! {"
+            n31 x0.0005 y0.0005
+            n32 x0.0007 y0.0005
+            n33 x0.0007 y0.0007
+            n34 x0.0005 y0.0007
+            ---
+            w10 Tbuilding=yes Nn1,n2,n3,n4,n1
+            w80 Ttunnel=building_passage Nn31,n32,n33,n34,n31
+        "}
+    );
+    insta::assert_snapshot!(cut_features(passage_table("0"), &opl), @"buildings 102: 1 polygons, 1.0000");
+}
+
+#[test]
+fn a_passage_through_a_multipolygon_building_splits_it() {
+    let opl = format!(
+        "{OUTLINE}{}",
+        indoc! {"
+            n20 x-0.0005 y0.0005
+            n21 x0.0015 y0.0005
+            ---
+            w10 Nn1,n2,n3,n4,n1
+            w70 Ttunnel=building_passage Nn20,n21
+            ---
+            r50 Ttype=multipolygon,building=yes Mw10@outer
+        "}
+    );
+    insta::assert_snapshot!(cut_features(passage_table("4"), &opl), @"
+    buildings 503: 2 polygons, 0.9641
+    roofs 503: 1 polygons, 0.0359
+    ");
+}
+
+#[test]
+fn a_passage_wider_than_100_meters_or_not_finite_cuts_nothing_and_counts_as_failed() {
+    let opl = format!(
+        "{OUTLINE}{}",
+        indoc! {"
+            n20 x-0.0005 y0.0005
+            n21 x0.0015 y0.0005
+            ---
+            w10 Tbuilding=yes Nn1,n2,n3,n4,n1
+            w70 Ttunnel=building_passage,width=150 Nn20,n21
+            w71 Ttunnel=building_passage,width=1e999 Nn20,n21
+            w72 Ttunnel=building_passage,width=NaN Nn20,n21
+        "}
+    );
+    insta::assert_snapshot!(cut_features(passage_table("double(width)"), &opl), @"
+    buildings 102: 1 polygons, 1.0000
+    buildings failed 3 times: double(width)
+    roofs failed 3 times: double(width)
+    ");
+}
+
+/// Berlin, way 342996141: a service passage from one wall to the far corner cuts the building in two, and both parts
+/// stay valid on the grid of zoom 15.
+#[test]
+fn a_passage_to_a_corner_cuts_a_building_into_valid_parts() {
+    let opl = indoc! {"
+        n1 x13.4173688 y52.4952724
+        n2 x13.4174559 y52.4951156
+        n3 x13.4174854 y52.4950632
+        n4 x13.4175799 y52.495083
+        n5 x13.4175629 y52.4950895
+        n6 x13.4175084 y52.4951867
+        n7 x13.4176077 y52.4952246
+        n8 x13.4176271 y52.4952297
+        n9 x13.4176512 y52.495236
+        n10 x13.4176447 y52.4952482
+        n11 x13.4176124 y52.4953057
+        n12 x13.4175678 y52.4953494
+        n13 x13.4175404 y52.4953388
+        n14 x13.4175841 y52.4952978
+        ---
+        w10 Tbuilding=yes Nn1,n2,n3,n4,n5,n6,n7,n8,n9,n10,n11,n12,n13,n1
+        w70 Ttunnel=building_passage Nn8,n14,n13
+    "};
+    insta::assert_snapshot!(cut_features(passage_table("4"), opl), @"
+    buildings 102: 2 polygons, 0.8179
+    roofs 102: 1 polygons, 0.1821
+    ");
+}
+
+/// Berlin, way 16970136: a footway enters the building and loops around its courtyard, which stays an island of the
+/// building. The footway does not end where it starts, so the set reads it as a line and cuts a ring.
+#[test]
+fn a_passage_looping_around_a_courtyard_cuts_a_ring() {
+    let opl = indoc! {"
+        n1 x13.3369653 y52.5073128
+        n2 x13.3369225 y52.5073712
+        n3 x13.3369245 y52.5074247
+        n4 x13.3369416 y52.5074699
+        n5 x13.3369751 y52.5075017
+        n6 x13.3370403 y52.5075445
+        n7 x13.3370966 y52.5075642
+        n8 x13.3372029 y52.5075777
+        n9 x13.337286 y52.5075719
+        n10 x13.3373524 y52.5075496
+        n11 x13.3374036 y52.5075182
+        n12 x13.3374562 y52.5074904
+        n13 x13.3374757 y52.5074699
+        n14 x13.3375242 y52.5074834
+        n15 x13.3375691 y52.5074298
+        n16 x13.3376148 y52.5073754
+        n17 x13.3375656 y52.5073611
+        n18 x13.3375847 y52.5073353
+        n19 x13.3376052 y52.5072986
+        n20 x13.3376109 y52.5072487
+        n21 x13.337594 y52.5071917
+        n22 x13.3375402 y52.5071443
+        n23 x13.3374715 y52.507108
+        n24 x13.3374065 y52.5070955
+        n25 x13.3373765 y52.5070915
+        n26 x13.337346 y52.507091
+        n27 x13.3372342 y52.5070983
+        n28 x13.337131 y52.5071497
+        n29 x13.33706 y52.5071995
+        n30 x13.3369994 y52.5071832
+        n31 x13.3369133 y52.507293
+        n32 x13.3373948 y52.5073726
+        n33 x13.3373342 y52.5074382
+        n34 x13.3372815 y52.5074735
+        n35 x13.3372202 y52.5074819
+        n36 x13.337159 y52.5074799
+        n37 x13.3371094 y52.5074619
+        n38 x13.3370778 y52.5074253
+        n39 x13.3370852 y52.5073945
+        n40 x13.3372143 y52.5072221
+        n41 x13.3372224 y52.5072114
+        n42 x13.3372551 y52.5071864
+        n43 x13.33733 y52.5071748
+        n44 x13.3373902 y52.5071825
+        n45 x13.337425 y52.5071954
+        n46 x13.3374598 y52.5072243
+        n47 x13.3374672 y52.5072577
+        n48 x13.3374566 y52.5072949
+        n49 x13.3374097 y52.5073539
+        ---
+        w10 Tbuilding=yes Nn1,n2,n3,n4,n5,n6,n7,n8,n9,n10,n11,n12,n13,n14,n15,n16,n17,n18,n19,n20,n21,n22,n23,n24,n25,n26,n27,n28,n29,n30,n31,n1
+        w70 Ttunnel=building_passage Nn15,n32,n33,n34,n35,n36,n37,n38,n39,n40,n41,n42,n43,n44,n45,n46,n47,n48,n49,n32
+        w71 Ttunnel=building_passage Nn49,n40
+    "};
+    insta::assert_snapshot!(cut_features(passage_table("2.5"), opl), @"
+    buildings 102: 3 polygons, 0.8416
+    roofs 102: 1 polygons, 0.1584
+    ");
+}
+
+/// A closed passage around a courtyard: a ring when the set takes lines, the courtyard too when it takes polygons.
+#[test]
+fn a_closed_passage_is_a_ring_in_a_set_of_lines_and_an_area_in_a_set_of_polygons() {
+    let opl = format!(
+        "{OUTLINE}{}",
+        indoc! {"
+            n31 x0.0003 y0.0003
+            n32 x0.0007 y0.0003
+            n33 x0.0007 y0.0007
+            n34 x0.0003 y0.0007
+            ---
+            w10 Tbuilding=yes Nn1,n2,n3,n4,n1
+            w80 Ttunnel=building_passage Nn31,n32,n33,n34,n31
+        "}
+    );
+    let cut = |geometry| cut_features(passage_table_with("4", geometry), &opl);
+    insta::assert_snapshot!(cut(InsideGeometry::Line), @"
+    buildings 102: 2 polygons, 0.9428
+    roofs 102: 1 polygons, 0.0572
+    ");
+    insta::assert_snapshot!(cut(InsideGeometry::Polygon), @"
+    buildings 102: 1 polygons, 0.8102
+    roofs 102: 1 polygons, 0.1898
+    ");
+}
+
+#[test]
+fn an_open_passage_is_not_in_a_set_of_polygons() {
+    let opl = format!(
+        "{OUTLINE}{}",
+        indoc! {"
+            n20 x-0.0005 y0.0005
+            n21 x0.0015 y0.0005
+            ---
+            w10 Tbuilding=yes Nn1,n2,n3,n4,n1
+            w70 Ttunnel=building_passage Nn20,n21
+        "}
+    );
+    insta::assert_snapshot!(cut_features(passage_table_with("4", InsideGeometry::Polygon), &opl), @"buildings 102: 1 polygons, 1.0000");
+}
+
+/// A passage 222 kilometers long and a millimeter wide, of which only the part near the building cuts. The 1 mm gap
+/// closes on the z15 grid.
+#[test]
+fn a_long_thin_passage_cuts_only_near_the_building() {
+    let opl = format!(
+        "{OUTLINE}{}",
+        indoc! {"
+            n20 x-1 y0.0005
+            n21 x1 y0.0005
+            ---
+            w10 Tbuilding=yes Nn1,n2,n3,n4,n1
+            w70 Ttunnel=building_passage Nn20,n21
+        "}
+    );
+    insta::assert_snapshot!(cut_features(passage_table("0.001"), &opl), @"
+    buildings 102: 2 polygons, 1.0000, invalid at z15
+    roofs 102: 1 polygons, 0.0000
+    ");
+}
+
+/// A passage of width 0, which gives no area.
+#[test]
+fn a_building_whose_passages_give_no_area_is_kept_whole_and_has_no_roof() {
+    let opl = format!(
+        "{OUTLINE}{}",
+        indoc! {"
+            n20 x-0.0005 y0.0005
+            n21 x0.0015 y0.0005
+            ---
+            w10 Tbuilding=yes Nn1,n2,n3,n4,n1
+            w70 Ttunnel=building_passage Nn20,n21
+        "}
+    );
+    insta::assert_snapshot!(cut_features(passage_table("0"), &opl), @"buildings 102: 1 polygons, 1.0000");
+}
+
+#[test]
+fn a_building_without_passages_is_kept_whole_and_has_no_roof() {
+    let opl = format!("{OUTLINE}---\nw10 Tbuilding=yes Nn1,n2,n3,n4,n1\n");
+    insta::assert_snapshot!(cut_features(passage_table("4"), &opl), @"buildings 102: 1 polygons, 1.0000");
+}
+
 /// Why planning `def` fails.
 fn plan_error(def: TableDef) -> String {
     Plan::new(vec![def]).unwrap_err().to_string()
@@ -1808,6 +2232,54 @@ fn an_inside_set_tag_must_be_a_source_tag_and_not_a_member_key() {
     inside set `parts`: tag `osm_id` must be one of the source's `tags`, and not `id`, `osm_id` or `osm_type`, which every object has
     inside set `parts`: tag `osm_type` must be one of the source's `tags`, and not `id`, `osm_id` or `osm_type`, which every object has
     ");
+}
+
+#[test]
+fn a_cut_by_an_unknown_set_or_on_a_layer_without_polygons_is_refused() {
+    let cut = |inside: &str| {
+        Some(CutDef {
+            inside: inside.to_owned(),
+            width: "4".to_owned(),
+            keep: CutKeep::Uncovered,
+        })
+    };
+    let unknown = LayerDef {
+        cut: cut("walls"),
+        ..LayerDef::new("buildings", 0..=14, GRID)
+    };
+    let def = inside_table(&["building", "building:part"], parts(), vec![unknown]);
+    insta::assert_snapshot!(plan_error(def), @"layer `buildings`: `cut` reads inside set `walls`, which the source does not define; only `osm` sources have `inside` sets");
+    let lines = LayerDef {
+        geometry: vec![GeometryType::Line.into()],
+        cut: cut("parts"),
+        ..LayerDef::new("buildings", 0..=14, GRID)
+    };
+    let def = inside_table(&["building", "building:part"], parts(), vec![lines]);
+    insta::assert_snapshot!(plan_error(def), @"layer `buildings`: `cut` needs a `geometry` that draws polygons");
+    let centroids = LayerDef {
+        geometry: vec![GeometryDef {
+            takes: Some(GeometryType::Polygon),
+            point: Some(DerivedPoint::Centroid),
+        }],
+        cut: cut("parts"),
+        ..LayerDef::new("buildings", 0..=14, GRID)
+    };
+    let def = inside_table(&["building", "building:part"], parts(), vec![centroids]);
+    insta::assert_snapshot!(plan_error(def), @"layer `buildings`: `cut` needs a `geometry` that draws polygons");
+}
+
+#[test]
+fn a_cut_width_reads_only_the_tags_of_its_set() {
+    let layer = LayerDef {
+        cut: Some(CutDef {
+            inside: "parts".to_owned(),
+            width: "double(building)".to_owned(),
+            keep: CutKeep::Uncovered,
+        }),
+        ..LayerDef::new("buildings", 0..=14, GRID)
+    };
+    let def = inside_table(&["building", "building:part"], parts(), vec![layer]);
+    insta::assert_snapshot!(plan_error(def), @"layer `buildings`: `double(building)` references unknown property `building`");
 }
 
 #[test]

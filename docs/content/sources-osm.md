@@ -202,9 +202,13 @@ An object is inside a polygon when:
 - A set's `tags` must be keys of the source's `tags`, and cannot be `id`, `osm_id` or `osm_type`.
 - A set's `where` cannot call `area`.
 
+A closed footway around a courtyard is a polygon unless the set's `geometry` is `line`. As a polygon, a
+[`cut`](sources-pg-layers.md#cut) takes the courtyard with it.
+
 Martin finds the objects in up to three more passes over the whole file after it loads the node locations, and only
-for the sets some layer reads. Memory grows with the objects of the sets: about 100 bytes per object, plus its tags,
-plus 16 bytes per node of a line.
+for the sets some layer reads or cuts by. Memory grows with the objects of the sets: about 100 bytes per object, plus
+its tags, plus 16 bytes per node of a line. In a set a `cut` uses, each object also keeps its shape, with 16 more bytes
+per node of a way or relation.
 
 ## Reading only what the layers take
 

@@ -415,7 +415,7 @@ impl<'a> LayerPaths<'a, '_> {
             .filter_map(|c| c.when.map(|w| w.index))
             .collect();
         for (index, planned) in self.exprs.iter().enumerate() {
-            if planned.layer != self.layer_index || filter == Some(index) || whens.contains(&index) {
+            if !self.of_layer(planned) || filter == Some(index) || whens.contains(&index) {
                 continue;
             }
             let source = planned.source.as_str();
@@ -498,7 +498,7 @@ impl<'a> LayerPaths<'a, '_> {
         let read: Vec<String> = self
             .exprs
             .iter()
-            .filter(|planned| planned.layer == self.layer_index)
+            .filter(|planned| self.of_layer(planned))
             .flat_map(|planned| read_columns(planned.expr.ast()))
             .collect();
         for known in self.known.iter().filter(|k| read.contains(&k.column)) {
@@ -652,11 +652,16 @@ impl<'a> LayerPaths<'a, '_> {
         self.exprs[index].source.clone()
     }
 
+    /// Whether `planned` is an expression of the layer over its features, not over the members a `cut` reads.
+    fn of_layer(&self, planned: &PlannedExpr) -> bool {
+        planned.layer == self.layer_index && !planned.member
+    }
+
     /// Whether some column the layer reads has known values.
     fn has_values(&self) -> bool {
         self.exprs
             .iter()
-            .filter(|planned| planned.layer == self.layer_index)
+            .filter(|planned| self.of_layer(planned))
             .flat_map(|planned| read_columns(planned.expr.ast()))
             .any(|column| self.known.iter().any(|k| k.column == column))
     }

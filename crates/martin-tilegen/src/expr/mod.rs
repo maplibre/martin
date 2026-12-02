@@ -23,7 +23,7 @@ pub use crate::expr::compile::ExprError;
 pub(crate) use crate::expr::compile::{CompiledExpr, Sets, eval_part};
 pub(crate) use crate::expr::env::AREA;
 pub(crate) use crate::expr::pushdown::{InsideReads, condition_of};
-pub use crate::expr::role::{Attr, ExprRef, Filter, Id, Role, SortBy, ThinningKey, Zoom};
+pub use crate::expr::role::{Attr, ExprRef, Filter, Id, Role, SortBy, ThinningKey, Width, Zoom};
 pub(crate) use crate::expr::sort::SortValue;
 pub(crate) use crate::expr::unparse::Cel;
 pub(crate) use crate::expr::view::{ExprKeys, FeatureView, PropSlots};

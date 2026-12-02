@@ -53,6 +53,41 @@ pub(super) fn to_zoom(value: &Value) -> Result<Option<u8>, ExecutionError> {
     }
 }
 
+/// The widest `cut` width, in meters: a wider one is a mistake, such as a width in centimeters.
+pub(crate) const MAX_WIDTH: f64 = 100.0;
+
+/// A `cut` width in meters, above 0 and at most [`MAX_WIDTH`]; `null` and 0 are none.
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "a width of 2^53 meters is out of range anyway"
+)]
+pub(super) fn to_width(value: &Value) -> Result<Option<f64>, ExecutionError> {
+    let width = match *value {
+        Value::Null => return Ok(None),
+        Value::Int(v) => v as f64,
+        Value::UInt(v) => v as f64,
+        Value::Float(v) => v,
+        ref other @ (Value::List(_)
+        | Value::Map(_)
+        | Value::Function(..)
+        | Value::String(_)
+        | Value::Bytes(_)
+        | Value::Bool(_)
+        | Value::Opaque(_)
+        | Value::Struct(_)) => return Err(other.error_expected_type(ValueType::Float)),
+    };
+    if width == 0.0 {
+        Ok(None)
+    } else if width > 0.0 && width <= MAX_WIDTH {
+        Ok(Some(width))
+    } else {
+        Err(ExecutionError::function_error(
+            "cut",
+            format!("a width must be at least 0 and at most {MAX_WIDTH} meters, got {width}"),
+        ))
+    }
+}
+
 /// A property value; `null` leaves the property out.
 pub(super) fn to_prop(value: Value) -> Result<Option<Prop<Cow<'static, str>>>, ExecutionError> {
     Ok(Some(match value {

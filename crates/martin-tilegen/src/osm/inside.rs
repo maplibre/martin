@@ -6,20 +6,21 @@
 //! the polygon's interior, not only along its boundary. All of it is decided in WGS84 degrees, so no zoom changes it.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use cel::Value;
 use geo::coordinate_position::CoordPos;
 use geo::dimensions::Dimensions;
-use geo::{BoundingRect as _, Contains as _, InteriorPoint as _, Relate as _};
+use geo::{BoundingRect as _, Contains as _, InteriorPoint as _, MapCoords as _, Relate as _};
 use geo_index::rtree::sort::HilbertSort;
 use geo_index::rtree::{RTree, RTreeBuilder, RTreeIndex as _};
-use geo_types::{Coord, LineString, Polygon, Rect};
+use geo_types::{Coord, Geometry, LineString, Polygon, Rect};
 use osmflow::{Block, BlockStrings, GeometryError, Locator, MemberType, PbfError, PbfReader, Select, TagKey};
 
 use super::condition::may_be_in_block;
 use super::{Kind, OSM_ID, OSM_TYPE, Store, StoreReader, is_tag, member_ways};
 use crate::expr::{ExprKeys, InsideReads, PropSlots};
+use crate::phase1::project::from_lonlat;
 use crate::plan::{ColumnDef, Condition, GeometryType, InsideGeometry, PlannedInsideSet, ValueKind};
 use crate::props::{KeyId, Prop, SourceStr};
 use crate::source::InsideMember;
@@ -51,6 +52,8 @@ struct Member {
     tags: Tags,
     /// What must lie in a polygon's interior for the member to be inside it, in WGS84 degrees.
     test: Test,
+    /// Its point, line or polygon in Web Mercator unit coordinates, when some layer cuts by the set.
+    shape: Option<Arc<Geometry<f64>>>,
 }
 
 /// What must lie in a polygon's interior for a member to be inside it.
@@ -119,6 +122,7 @@ impl InsideIndex {
                     osm_type: member.kind.name(),
                     id: member.id,
                     tags: member.tags.iter().map(|tag| tag.as_deref().map(&mut *copy)).collect(),
+                    shape: member.shape.clone(),
                 });
             }
         }
@@ -126,7 +130,7 @@ impl InsideIndex {
     }
 }
 
-/// The passes over a whole file that find the objects of the inside sets some layer reads: nodes and ways,
+/// The passes over a whole file that find the objects of the inside sets some layer reads or cuts by: nodes and ways,
 /// `multipolygon` relations, then the ways of those relations.
 pub(super) struct InsidePass<'p> {
     /// How many inside sets the table has.
@@ -271,6 +275,10 @@ impl<'p> InsidePass<'p> {
                             id: node.id(),
                             tags: keys.tags(&tag),
                             test: Test::Point(coord),
+                            shape: test
+                                .set
+                                .cut
+                                .then(|| Arc::new(Geometry::Point(from_lonlat(coord).into()))),
                         },
                     ));
                 }
@@ -311,6 +319,8 @@ impl<'p> InsidePass<'p> {
             let can_be_polygon = closed && area_key.and_then(|key| way.tag(key)) != Some("no");
             let mut as_line = None;
             let mut as_polygon = None;
+            let mut line_shape = None;
+            let mut polygon_shape = None;
             for set in sets {
                 let test_set = &self.sets[set];
                 let polygon = match test_set.set.def.geometry {
@@ -327,6 +337,10 @@ impl<'p> InsidePass<'p> {
                 let Some(test) = test else {
                     continue;
                 };
+                let shape = test_set.set.cut.then(|| {
+                    let shape = if polygon { &mut polygon_shape } else { &mut line_shape };
+                    Arc::clone(shape.get_or_insert_with(|| way_shape(&line, polygon)))
+                });
                 found.push((
                     test_set.position,
                     Member {
@@ -334,6 +348,7 @@ impl<'p> InsidePass<'p> {
                         id: way.id(),
                         tags: keys[set].tags(&tag),
                         test: test.clone(),
+                        shape,
                     },
                 ));
             }
@@ -408,10 +423,12 @@ impl<'p> InsidePass<'p> {
                 .map(|id| ways.get(id).map(Vec::as_slice))
                 .collect::<Option<Vec<_>>>()
                 .and_then(|refs| lookup.multi_polygon(refs).ok());
-            let Some(point) = area.and_then(|area| area.interior_point()) else {
+            let Some((area, point)) = area.and_then(|area| area.interior_point().map(|point| (area, point))) else {
                 failed += 1;
                 continue;
             };
+            let cut = relation.sets.iter().any(|&(set, _)| self.sets[set].set.cut);
+            let shape = cut.then(|| Arc::new(Geometry::MultiPolygon(area.map_coords(from_lonlat))));
             for (set, tags) in relation.sets {
                 let test_set = &self.sets[set];
                 found.push((
@@ -421,6 +438,7 @@ impl<'p> InsidePass<'p> {
                         id: relation.id,
                         tags,
                         test: Test::Point(point.0),
+                        shape: shape.as_ref().filter(|_| test_set.set.cut).map(Arc::clone),
                     },
                 ));
             }
@@ -445,6 +463,16 @@ impl<'p> InsidePass<'p> {
 fn polygon_test(line: &LineString<f64>) -> Option<Test> {
     let point = Polygon::new(line.clone(), Vec::new()).interior_point()?;
     Some(Test::Point(point.0))
+}
+
+/// The way in Web Mercator unit coordinates, as a polygon or as a line, a closed one as a ring.
+fn way_shape(line: &LineString<f64>, polygon: bool) -> Arc<Geometry<f64>> {
+    let line = line.map_coords(from_lonlat);
+    Arc::new(if polygon {
+        Geometry::Polygon(Polygon::new(line, Vec::new()))
+    } else {
+        Geometry::LineString(line)
+    })
 }
 
 /// A `multipolygon` relation that some sets hold.
