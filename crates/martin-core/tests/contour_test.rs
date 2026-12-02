@@ -160,7 +160,7 @@ fn a_cone_traces_summit_rings_and_lines_that_leave_the_field() {
         ..IsolineOptions::default()
     };
 
-    let traced = generate_contours(&cone(9), 0, &opts).expect("a cone traces");
+    let traced = generate_contours(&cone(9), 0, &opts);
     insta::assert_debug_snapshot!(traced.iter().collect::<Vec<_>>());
 }
 

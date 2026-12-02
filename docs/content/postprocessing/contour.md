@@ -133,7 +133,7 @@ Martin smooths them in two stages, both on by default:
 - `smoothing_iterations` runs Chaikin corner cutting on each line after simplification.
   Every pass replaces each corner with two points a quarter of the way along its segments, so the line rounds off and its vertex count doubles.
 
-![the same contours at z14.5 on the Matterhorn, without smoothing on the left and with the defaults on the right](../images/postprocess/contour-smoothing.webp)
+![the same contours at z14.5 on the Matterhorn at a 50 m interval, without smoothing on the left and with the default smoothing on the right](../images/postprocess/contour-smoothing.webp)
 
 Martin cuts every line where it crosses the tile edge and keeps those points through simplification and smoothing, so a line leaves one tile exactly where it enters the next.
 

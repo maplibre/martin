@@ -13,10 +13,6 @@ pub enum ContourError {
     )]
     CorruptCentreTile,
 
-    /// Marching squares failed on the elevation grid.
-    #[error("Failed to trace isolines through the elevation grid: {0}")]
-    Isolines(String),
-
     /// The MVT encoder rejected a feature.
     #[error("Failed to encode the traced contours as MVT: {0}")]
     Encoding(String),

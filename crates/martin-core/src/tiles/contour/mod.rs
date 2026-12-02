@@ -11,6 +11,7 @@ mod elevation;
 mod error;
 mod features;
 mod isolines;
+mod marching_squares;
 mod mvt;
 
 use martin_tile_utils::TileData;
@@ -32,8 +33,8 @@ use crate::tiles::neighbourhood::{AncestorWindow, Neighbourhood};
 /// # Errors
 ///
 /// Returns [`ContourError::CorruptCentreTile`] when the centre tile arrived but
-/// could not be decoded, [`ContourError::Isolines`] when marching squares
-/// rejects the grid, and [`ContourError::Encoding`] when the MVT encoder does.
+/// could not be decoded, and [`ContourError::Encoding`] when the MVT encoder
+/// rejects a feature.
 pub fn trace_contours(
     tiles: &Neighbourhood,
     zoom: u8,
@@ -43,7 +44,7 @@ pub fn trace_contours(
     let field = tiles.assemble()?;
     let tile_size = field.tile_size();
     let grid = HeightGrid::from_field(&field, opts.fetch_margin, window);
-    let traced = generate_contours(&grid, zoom, &opts.isoline_for(window, tile_size))?;
+    let traced = generate_contours(&grid, zoom, &opts.isoline_for(window, tile_size));
     let tile_space = opts.geometry_transform(tile_size).apply(traced);
     encode_contours(&tile_space, &opts.mvt_encoding())
 }
@@ -78,8 +79,7 @@ mod tests {
         for meters in [1000.0, 0.0, -500.0] {
             let field = RgbaField::uniform(terrarium(meters), DEFAULT_TILE_SIZE);
             let grid = HeightGrid::from_field(&field, 32, AncestorWindow::NATIVE);
-            let traced =
-                generate_contours(&grid, 12, &ContourOptions::default().isoline()).expect("flat terrain traces");
+            let traced = generate_contours(&grid, 12, &ContourOptions::default().isoline());
             assert!(traced.is_empty(), "{meters} m");
         }
     }
@@ -104,11 +104,10 @@ mod tests {
                 filtered_threshold: None,
                 ..opts.clone()
             },
-        )
-        .expect("a ramp traces");
+        );
         assert!(unfiltered.iter().any(|f| f.elevation == 0));
 
-        let filtered = generate_contours(&grid, 12, &opts).expect("a ramp traces");
+        let filtered = generate_contours(&grid, 12, &opts);
         assert!(!filtered.iter().any(|f| f.elevation == 0));
     }
 
