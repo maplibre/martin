@@ -18,8 +18,8 @@ use mlt_core::encoder::{EncoderConfig, Network, Profile};
 use tilejson::Bounds;
 
 use crate::expr::{
-    Attr, CompiledExpr, ExprError, ExprKeys, ExprRef, Filter, Id, InsideReads, Role, Sets, SortBy, ThinningKey, Width,
-    Zoom,
+    Attr, CompiledExpr, ExprError, ExprKeys, ExprRef, Filter, Id, InsideReads, MAX_WIDTH, Role, Sets, SortBy,
+    ThinningKey, Width, Zoom,
 };
 use crate::phase1::TILE_PIXELS;
 use crate::phase2::{LayerInfo, OpKind};
@@ -102,6 +102,10 @@ pub enum PlanError {
          `inside` sets"
     )]
     UnknownCutSet { layer: String, set: String },
+
+    /// A `cut` whose `min_width` is out of range.
+    #[error("layer `{layer}`: `cut.min_width` must be at least 0 and at most {MAX_WIDTH} meters, got {min_width}")]
+    CutMinWidth { layer: String, min_width: f64 },
 
     /// A `cut` on a layer that draws no polygons.
     #[error("layer `{layer}`: `cut` needs a `geometry` that draws polygons")]
@@ -266,6 +270,9 @@ pub struct CutDef {
     /// A CEL expression over an object's tags, `id` and `osm_type`: the width of its area in meters on the ground.
     pub width: String,
     pub keep: CutKeep,
+    /// Meters: the uncovered parts narrower than this that touch the areas move to the covered part, as far as this
+    /// from the areas; 0 for none.
+    pub min_width: f64,
 }
 
 /// The tile-local square a fill record stands for, including the buffer.
@@ -862,6 +869,9 @@ pub(crate) struct PlannedCut {
     /// The set's tags, then `id` and `osm_type`, as the width reads them.
     pub(crate) keys: ExprKeys,
     pub(crate) keep: CutKeep,
+    /// Meters: the uncovered parts narrower than this that touch the areas move to the covered part, as far as this
+    /// from the areas; 0 for none.
+    pub(crate) min_width: f64,
     /// Whether a cut that failed was logged.
     pub(crate) warned: AtomicBool,
 }
@@ -1257,6 +1267,12 @@ impl Compiler<'_> {
                 layer: self.name.clone(),
                 set: cut.inside.clone(),
             })?;
+        if !(0.0..=MAX_WIDTH).contains(&cut.min_width) {
+            return Err(PlanError::CutMinWidth {
+                layer: self.name.clone(),
+                min_width: cut.min_width,
+            });
+        }
         let names = member_keys(&set.def);
         let width = CompiledExpr::compile(&cut.width, &names, false).map_err(|error| PlanError::LayerExpr {
             layer: self.name.clone(),
@@ -1273,6 +1289,7 @@ impl Compiler<'_> {
             width: ExprRef::new(self.exprs.len() - 1, Width),
             keys: ExprKeys::columns(&names),
             keep: cut.keep,
+            min_width: cut.min_width,
             warned: AtomicBool::new(false),
         })
     }
@@ -2263,6 +2280,7 @@ mod tests {
                 inside: set.to_owned(),
                 width: "4".to_owned(),
                 keep: CutKeep::Uncovered,
+                min_width: 0.0,
             }),
             ..LayerDef::new(
                 name,

@@ -157,6 +157,10 @@ pub struct Cut {
     /// What the polygon keeps.
     #[serde(default)]
     pub keep: CutKeep,
+    /// Meters, at most 100: uncovered parts narrower than this that touch the areas, such as the pillars of an arcade,
+    /// move to the covered part, up to this far from the areas. 0, the default, moves none.
+    #[serde(default)]
+    pub min_width: f64,
 }
 
 /// What a `cut` keeps of a polygon.
@@ -549,7 +553,7 @@ mod tests {
             buildings:
               cut: { inside: passages, width: "highway == 'service' ? 4.0 : 2.5" }
             roofs:
-              cut: { inside: passages, width: "4", keep: covered }
+              cut: { inside: passages, width: "4", keep: covered, min_width: 3 }
         "#});
         let cut = |name: &str| layers.get(name).expect("layer exists").cut.clone().expect("has a cut");
         assert_eq!(
@@ -558,9 +562,10 @@ mod tests {
                 inside: "passages".to_owned(),
                 width: Expr::new("highway == 'service' ? 4.0 : 2.5").expect("valid CEL"),
                 keep: CutKeep::Uncovered,
+                min_width: 0.0,
             }
         );
-        assert_eq!(cut("roofs").keep, CutKeep::Covered);
+        assert_eq!((cut("roofs").keep, cut("roofs").min_width), (CutKeep::Covered, 3.0));
     }
 
     #[test]
@@ -575,7 +580,7 @@ mod tests {
         );
         insta::assert_snapshot!(
             rejection("buildings: { cut: { inside: passages, width: '4', with: 2 } }"),
-            @"error: line 1 column 51: unknown field `with`, expected one of inside, width, keep"
+            @"error: line 1 column 51: unknown field `with`, expected one of inside, width, keep, min_width"
         );
     }
 

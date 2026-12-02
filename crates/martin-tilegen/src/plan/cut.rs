@@ -7,17 +7,21 @@
 //!
 //! The part of the feature the areas leave uncovered and the part they cover come from one difference and one
 //! intersection of the same shapes, so a layer keeping the uncovered part and one keeping the covered part split the
-//! feature between them. Then a piece of the covered part below [`SLIVER_AREA`] next to the uncovered part moves to
-//! it, then such a piece of the uncovered part moves to the covered part. Last, pieces below [`DUST`] are dropped.
+//! feature between them. With a `min_width`, the uncovered parts narrower than it that touch the areas then move to
+//! the covered part, as far as `min_width` from the areas. Then a piece of the covered part below [`SLIVER_AREA`] next
+//! to the uncovered part moves to it, then such a piece of the uncovered part moves to the covered part. Last, pieces
+//! below [`DUST`] are dropped.
 //!
 //! The boolean operations of `geo` panic on some invalid polygons, such as a building whose outline crosses itself. A
-//! panic leaves the feature uncut, so that the two parts still split it. Each such feature counts once as a failed
-//! evaluation of the `width`.
+//! cut with a `min_width` that panics is made again without it. A panic while growing the areas, or in a cut without
+//! `min_width`, leaves the feature uncut, so that the two parts still split it. Each such feature counts once as a
+//! failed evaluation of the `width`.
 
 use std::f64::consts::PI;
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::atomic::Ordering;
 
+use geo::algorithm::buffer::{BufferStyle, LineJoin};
 use geo::{Area as _, BooleanOps as _, BoundingRect as _, Buffer as _, Intersects as _, MapCoords as _, unary_union};
 use geo_types::{Coord, Geometry, LineString, MultiLineString, MultiPolygon, Polygon, Rect};
 use martin_tile_utils::EARTH_CIRCUMFERENCE;
@@ -84,23 +88,29 @@ impl Plan {
         if widths.is_empty() {
             return without_areas;
         }
-        // The cut reads the areas no farther than `NEXT_TO` from the feature.
+        // The cut reads the areas no farther than `min_width + NEXT_TO` from the feature.
         let areas = unless_panic(|| {
             widths
                 .iter()
-                .flat_map(|&(shape, width)| frame.area(shape, width / 2.0, NEXT_TO))
+                .flat_map(|&(shape, width)| frame.area(shape, width / 2.0, cut.min_width + NEXT_TO))
                 .collect::<Vec<_>>()
         });
         if areas.as_ref().is_some_and(Vec::is_empty) {
             return without_areas;
         }
         let feature = MultiPolygon::new(polygons.iter().map(|polygon| frame.to_meters(polygon)).collect());
-        let Some((uncovered, covered)) = areas.and_then(|areas| unless_panic(|| split(&feature, &areas))) else {
+        let (parts, failed) = match areas {
+            Some(areas) => split_unless_panic(|min_width| split(&feature, &areas, min_width), cut.min_width),
+            None => (None, true),
+        };
+        if failed {
             errors[cut.width.index] += 1;
             if !cut.warned.swap(true, Ordering::Relaxed) {
                 let layer = &self.layers[self.exprs[cut.width.index].layer].name;
-                warn!("layer `{layer}`: `cut` failed on a polygon, so it was not cut");
+                warn!("layer `{layer}`: `cut` failed on a polygon, so it was cut without `min_width`, or not at all");
             }
+        }
+        let Some((uncovered, covered)) = parts else {
             return without_areas;
         };
         let kept = match cut.keep {
@@ -114,19 +124,36 @@ impl Plan {
     }
 }
 
-/// `run`'s result, or `None` if it panics. The panic still reaches the panic hook.
+/// `run`'s result, or `None` if it panics.
 fn unless_panic<T>(run: impl FnOnce() -> T) -> Option<T> {
     panic::catch_unwind(AssertUnwindSafe(run)).ok()
+}
+
+/// The parts `split` gives with `min_width`, or without it if that panics, or `None` if that panics too; and whether a
+/// split panicked. Each panic still reaches the panic hook.
+fn split_unless_panic(split: impl Fn(f64) -> Parts, min_width: f64) -> (Option<Parts>, bool) {
+    let attempt = |min_width| unless_panic(|| split(min_width));
+    match attempt(min_width) {
+        Some(parts) => (Some(parts), false),
+        None if min_width > 0.0 => (attempt(0.0), true),
+        None => (None, true),
+    }
 }
 
 /// The part of a feature that the areas leave uncovered, and the part they cover.
 type Parts = (MultiPolygon<f64>, MultiPolygon<f64>);
 
 /// The parts of `feature` that `areas` leave uncovered and that they cover, in meters, which split it between them.
-fn split(feature: &MultiPolygon<f64>, areas: &[Polygon<f64>]) -> Parts {
+fn split(feature: &MultiPolygon<f64>, areas: &[Polygon<f64>], min_width: f64) -> Parts {
     let areas = unary_union(areas);
     let uncovered = feature.difference(&areas);
     let covered = feature.intersection(&areas);
+    let (uncovered, covered) = if min_width > 0.0 {
+        let (uncovered, narrow) = narrow_parts(uncovered, &areas, min_width);
+        (uncovered, join(covered, &narrow))
+    } else {
+        (uncovered, covered)
+    };
     let (covered, to_uncover) = slivers(covered, &uncovered);
     let uncovered = join(uncovered, &to_uncover);
     let (uncovered, to_cover) = slivers(uncovered, &covered);
@@ -149,6 +176,30 @@ fn join(shape: MultiPolygon<f64>, pieces: &MultiPolygon<f64>) -> MultiPolygon<f6
     shape.union(pieces)
 }
 
+/// `uncovered` without its parts narrower than `min_width` that touch `areas`, as far as `min_width` from them, and
+/// those parts.
+fn narrow_parts(
+    uncovered: MultiPolygon<f64>,
+    areas: &MultiPolygon<f64>,
+    min_width: f64,
+) -> (MultiPolygon<f64>, MultiPolygon<f64>) {
+    // The opening grows a little past the uncovered part's edges, so that the narrow parts are whole pieces, not
+    // hairlines along every edge. Neither it nor the reach shares edges with the uncovered part: in i_overlay 4.5,
+    // the difference of a shape and a part of it with the same edges can exhaust the memory.
+    let wide = opening(&uncovered, min_width).buffer(NEXT_TO);
+    let reach = areas.buffer(min_width).difference(&wide);
+    let near = areas.buffer(NEXT_TO);
+    let (narrow, apart): (Vec<_>, Vec<_>) = uncovered
+        .intersection(&reach)
+        .into_iter()
+        .partition(|piece| overlaps(piece, &near));
+    if narrow.is_empty() {
+        return (uncovered, MultiPolygon::new(narrow));
+    }
+    let rest = join(uncovered.difference(&reach), &MultiPolygon::new(apart));
+    (rest, MultiPolygon::new(narrow))
+}
+
 /// The pieces of `shape` other than its slivers next to `other`, and those slivers: pieces below [`SLIVER_AREA`].
 fn slivers(shape: MultiPolygon<f64>, other: &MultiPolygon<f64>) -> (MultiPolygon<f64>, MultiPolygon<f64>) {
     if shape.iter().all(|piece| piece.unsigned_area() >= SLIVER_AREA) {
@@ -166,6 +217,16 @@ fn overlaps(piece: &Polygon<f64>, near: &MultiPolygon<f64>) -> bool {
     // Not `Intersects`: one more caller of its test of two `Line`s makes the compiler stop inlining that test into the
     // validation of polygons, which costs a basemap without any cut 0.3 % more instructions.
     !piece.intersection(near).0.is_empty()
+}
+
+/// `shape` without its parts narrower than `width`: shrunk by half of it, then grown back, with mitered corners so
+/// that the corners of the parts that stay keep their shape.
+fn opening(shape: &MultiPolygon<f64>, width: f64) -> MultiPolygon<f64> {
+    // A corner sharper than 10 degrees is beveled, so a spike grows back no farther than about 6 widths.
+    let style = |distance: f64| BufferStyle::new(distance).line_join(LineJoin::Miter(PI / 18.0));
+    shape
+        .buffer_with_style(style(-width / 2.0))
+        .buffer_with_style(style(width / 2.0))
 }
 
 /// A member's tags, then its id and type, by the keys [`member_keys`](super::member_keys) gives them.
@@ -446,11 +507,13 @@ mod tests {
     #[test]
     fn the_uncovered_and_the_covered_part_split_the_feature() {
         let mut rng = Rng(0x5eed);
-        for _ in 0..450 {
-            let building = building(&mut rng);
-            let areas = passages(&mut rng, &building);
-            let feature = MultiPolygon::new(vec![building]);
-            assert_split(&feature, &split(&feature, &areas));
+        for min_width in [0.0, 1.0, 3.0] {
+            for _ in 0..150 {
+                let building = building(&mut rng);
+                let areas = passages(&mut rng, &building);
+                let feature = MultiPolygon::new(vec![building]);
+                assert_split(&feature, &split(&feature, &areas, min_width));
+            }
         }
     }
 
@@ -473,7 +536,65 @@ mod tests {
     #[test]
     fn two_buildings_between_passages_split_without_overlap() {
         let (feature, areas) = read(include_str!("../../tests/data/cut/overlap.wkt"));
-        assert_split(&feature, &split(&feature, &areas));
+        for min_width in [0.0, 0.3, 3.0, 10.0, 100.0] {
+            assert_split(&feature, &split(&feature, &areas, min_width));
+        }
+    }
+
+    /// Buildings whose outlines cross themselves, on which the boolean operations once panicked with a `min_width`,
+    /// split with it, and the parts cover what the areas leave uncovered and what they cover.
+    #[test]
+    fn buildings_whose_outlines_cross_themselves_split_with_min_width() {
+        for (data, min_width) in [
+            (include_str!("../../tests/data/cut/bow_tie.wkt"), 3.0),
+            (include_str!("../../tests/data/cut/bow_ties.wkt"), 0.3),
+        ] {
+            let (feature, areas) = read(data);
+            let (uncovered, covered) = split(&feature, &areas, min_width);
+            let areas = unary_union(&areas);
+            let area = feature.difference(&areas).unsigned_area() + feature.intersection(&areas).unsigned_area();
+            let total = uncovered.unsigned_area() + covered.unsigned_area();
+            assert!((total - area).abs() < 1e-6 * area, "{total} m² != {area} m²");
+        }
+    }
+
+    #[test]
+    fn a_split_that_panics_is_made_again_without_min_width_and_then_not_at_all() {
+        let parts = || (MultiPolygon::new(vec![]), MultiPolygon::new(vec![]));
+        let (cut, failed) = split_unless_panic(
+            |min_width| {
+                assert!(min_width <= 0.0, "a split that panics");
+                parts()
+            },
+            3.0,
+        );
+        assert_eq!((cut, failed), (Some(parts()), true));
+        let (cut, failed) = split_unless_panic(
+            |_| -> Parts { panic::resume_unwind(Box::new("a split that always panics")) },
+            3.0,
+        );
+        assert_eq!((cut, failed), (None, true));
+        let (cut, failed) = split_unless_panic(|_| parts(), 3.0);
+        assert_eq!((cut, failed), (Some(parts()), false));
+    }
+
+    /// A 2 by 50 meter wing, which a passage crosses 1 meter from the main building.
+    #[test]
+    fn a_narrow_part_moves_only_as_far_as_min_width_from_the_areas() {
+        let feature = unary_union(&[
+            Rect::new(coord! { x: 0.0, y: 0.0 }, coord! { x: 20.0, y: 20.0 }).to_polygon(),
+            Rect::new(coord! { x: 20.0, y: 9.0 }, coord! { x: 70.0, y: 11.0 }).to_polygon(),
+        ]);
+        let areas = [Rect::new(coord! { x: 21.0, y: -5.0 }, coord! { x: 25.0, y: 30.0 }).to_polygon()];
+        let parts = split(&feature, &areas, 3.0);
+        assert_split(&feature, &parts);
+        // The passage, 4 by 2, the 1 meter of wing before it but the centimeter next to the building, and the 3 meters
+        // after it.
+        assert!(
+            (parts.1.unsigned_area() - 15.98).abs() < 1e-6,
+            "{}",
+            parts.1.unsigned_area()
+        );
     }
 
     #[test]
