@@ -427,3 +427,30 @@ async fn bin_diff_reports_how_many_workers_it_used() {
         .await;
     insta::assert_snapshot!("applying_a_bin_diff", redact(&dir, &applying));
 }
+
+#[tokio::test]
+async fn diff_warns_once_on_a_source_without_a_unique_index() {
+    let dir = temp_dir();
+    let source = mbtiles_fixture(dir.path(), "world_cities").await;
+    let modified = mbtiles_fixture(dir.path(), "world_cities_modified").await;
+    let mut conn = open_read_write(&source).await;
+    sqlx::query("DROP INDEX tile_index; CREATE INDEX tile_index ON tiles (zoom_level, tile_column, tile_row)")
+        .execute(&mut conn)
+        .await
+        .expect("failed to replace the tile index");
+    conn.close().await.expect("failed to close the source");
+
+    let output = MbtilesCli::new("diff")
+        .arg(&source)
+        .arg(&modified)
+        .arg(dir.path().join("patch.mbtiles"))
+        .run()
+        .await;
+
+    let warnings: Vec<_> = redact(&dir, &output)
+        .lines()
+        .filter(|line| line.contains("uniqueness constraint"))
+        .map(str::to_owned)
+        .collect();
+    insta::assert_snapshot!(warnings.join("\n"), @" WARN diff: The file [TMP]/world_cities.mbtiles does not have the required uniqueness constraint mbtiles.file=[TMP]/world_cities.mbtiles");
+}

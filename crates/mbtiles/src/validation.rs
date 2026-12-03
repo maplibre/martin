@@ -906,7 +906,11 @@ LIMIT 1;"
         // Note that hex() always returns upper-case HEX values
         let algorithm = self.get_hash_algorithm(&mut *conn).await?;
         let computed = algorithm.sql_hash("tile_data");
-        let sql = match self.detect_type(&mut *conn).await?.0 {
+        let (mbt_type, warnings) = self.detect_type(&mut *conn).await?;
+        for warning in warnings {
+            warn!(mbtiles.file = %self, "{warning}");
+        }
+        let sql = match mbt_type {
             MbtType::Flat => {
                 info!(
                     mbtiles.file = %self,
@@ -1003,8 +1007,12 @@ LIMIT 1;"
     }
 
     pub async fn examine_diff(&self, conn: &mut SqliteConnection) -> MbtResult<PatchFileInfo> {
+        let (mbt_type, warnings) = self.detect_type(&mut *conn).await?;
+        for warning in warnings {
+            warn!(mbtiles.file = %self, "{warning}");
+        }
         let info = PatchFileInfo {
-            mbt_type: self.detect_type(&mut *conn).await?.0,
+            mbt_type,
             agg_tiles_hash: self.get_agg_tiles_hash(&mut *conn).await?,
             agg_tiles_hash_before_apply: self.get_metadata_value(&mut *conn, AGG_TILES_HASH_BEFORE_APPLY).await?,
             agg_tiles_hash_after_apply: self.get_metadata_value(&mut *conn, AGG_TILES_HASH_AFTER_APPLY).await?,

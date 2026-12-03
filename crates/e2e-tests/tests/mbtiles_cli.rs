@@ -443,8 +443,12 @@ async fn copy_reads_a_source_without_a_unique_index() {
     let source = mbtiles_fixture(dir.path(), "webp-no-primary").await;
     let copied = dir.path().join("copied.mbtiles");
 
-    MbtilesCli::new("copy").arg(&source).arg(&copied).run().await;
+    let output = MbtilesCli::new("copy").arg(&source).arg(&copied).run().await;
 
+    assert!(
+        output.contains("does not have the required uniqueness constraint"),
+        "the copy warns about the source's index; output:\n{output}"
+    );
     assert_eq!(tiles(&source).await, tiles(&copied).await);
     insta::assert_snapshot!(tile_listing(&copied).await, @"0/0/0 23 bytes");
 }
