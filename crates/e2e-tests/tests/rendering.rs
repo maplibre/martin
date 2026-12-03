@@ -147,7 +147,7 @@ async fn mesa_caches_shaders_in_a_private_directory_when_its_default_is_read_onl
 }
 
 #[tokio::test]
-async fn maplibre_logs_under_its_own_target() {
+async fn maplibre_warnings_show_without_rust_log() {
     let styles = tempfile::tempdir().expect("failed to create a temp dir");
     let version_7 = styles.path().join("version_7.json");
     std::fs::write(
@@ -165,7 +165,6 @@ async fn maplibre_logs_under_its_own_target() {
               sources:
                 version_7: {version_7}
         "})
-        .env("RUST_LOG", "martin=info,mln=warn")
         .start()
         .await
         .expect("failed to start martin");
@@ -267,6 +266,8 @@ async fn a_renderer_whose_still_image_fails_is_replaced() {
 
     martin.stop().await;
     martin.assert_log_contains("Failed to render style");
+    martin.assert_log_contains("Failed to load a glyph range");
+    martin.assert_log_contains("The resource wasn't found");
 }
 
 #[rstest]
