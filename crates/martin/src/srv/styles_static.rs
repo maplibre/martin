@@ -10,14 +10,16 @@ use actix_web::http::header::{ContentType, LOCATION};
 use actix_web::web::{Bytes, Data, Path};
 use actix_web::{FromRequest, HttpRequest, HttpResponse, route};
 use martin_core::overlay::OverlaySpec;
-use martin_core::styles::{PixelRatios, RenderParams, StyleSources};
+use martin_core::styles::{PixelRatios, RenderParams, RenderStyle, StyleSources};
 use martin_tile_utils::{EARTH_CIRCUMFERENCE, wgs84_to_webmercator};
 use serde::Deserialize;
 use tracing::{debug, error, warn};
 
+use crate::config::file::srv::SrvConfig;
 #[cfg(feature = "unstable-schemas")]
 use crate::srv::overlay_body::StaticStyleOverlay;
 use crate::srv::overlay_body::parse_overlay;
+use crate::srv::render_style::render_style;
 use crate::srv::server::DebouncedWarning;
 use crate::srv::styles_rendering::{ImageFormatRequest, encode_image_response};
 
@@ -223,8 +225,20 @@ impl<'de> Deserialize<'de> for SizeRequest {
 )]
 #[route("/style/{style_id}/static/{camera}/{size}.{format}", method = "GET")]
 #[hotpath::measure]
-pub async fn get_rendered_static_style(path: Path<StaticImagePath>, styles: Data<StyleSources>) -> HttpResponse {
-    handle_static_request(&path, &styles, empty_overlay()).await
+pub async fn get_rendered_static_style(
+    req: HttpRequest,
+    path: Path<StaticImagePath>,
+    styles: Data<StyleSources>,
+    srv_config: Data<SrvConfig>,
+    #[cfg(feature = "_tiles")] tiles: Data<crate::tile_source_manager::TileSourceManager>,
+) -> HttpResponse {
+    let own = OwnServer {
+        req: &req,
+        srv_config: &srv_config,
+        #[cfg(feature = "_tiles")]
+        tiles: &tiles,
+    };
+    handle_static_request(&path, &styles, own, empty_overlay()).await
 }
 
 #[derive(Deserialize, Debug)]
@@ -294,9 +308,18 @@ pub async fn redirect_static_jpeg(path: Path<StaticJpgRedirectPath>) -> HttpResp
 pub async fn post_rendered_static_style(
     path: Path<StaticImagePath>,
     OverlayBody(overlays): OverlayBody,
+    req: HttpRequest,
     styles: Data<StyleSources>,
+    srv_config: Data<SrvConfig>,
+    #[cfg(feature = "_tiles")] tiles: Data<crate::tile_source_manager::TileSourceManager>,
 ) -> HttpResponse {
-    handle_static_request(&path, &styles, overlays).await
+    let own = OwnServer {
+        req: &req,
+        srv_config: &srv_config,
+        #[cfg(feature = "_tiles")]
+        tiles: &tiles,
+    };
+    handle_static_request(&path, &styles, own, overlays).await
 }
 
 /// The canonical "no overlay" spec: zero features, so `render_one`'s `is_empty`
@@ -338,10 +361,19 @@ struct Camera {
     pitch: f64,
 }
 
+/// What a static image needs to reach this Martin's own tiles, see [`render_style`].
+struct OwnServer<'a> {
+    req: &'a HttpRequest,
+    srv_config: &'a SrvConfig,
+    #[cfg(feature = "_tiles")]
+    tiles: &'a crate::tile_source_manager::TileSourceManager,
+}
+
 /// Shared static-image pipeline; `overlays` is the empty spec for GET.
 async fn handle_static_request(
     path: &StaticImagePath,
     styles: &StyleSources,
+    own: OwnServer<'_>,
     overlays: Arc<OverlaySpec>,
 ) -> HttpResponse {
     let style_id = &path.style_id;
@@ -373,7 +405,15 @@ async fn handle_static_request(
         "Rendering static image"
     );
 
-    match render_with_overlays(styles, style_path, &camera, size, overlays).await {
+    let style = render_style(
+        style_path,
+        own.req,
+        own.srv_config,
+        #[cfg(feature = "_tiles")]
+        own.tiles,
+    )
+    .await;
+    match render_with_overlays(styles, style, &camera, size, overlays).await {
         Ok(image) => encode_image_response(image, path.format, styles.png_max_colors(), styles.image_quality()).await,
         Err(resp) => *resp,
     }
@@ -458,7 +498,7 @@ fn bbox_to_center_zoom(
 
 async fn render_with_overlays(
     styles: &StyleSources,
-    style_path: std::path::PathBuf,
+    style: RenderStyle,
     camera: &Camera,
     size: SizeRequest,
     overlays: Arc<OverlaySpec>,
@@ -467,7 +507,7 @@ async fn render_with_overlays(
 
     // The renderer multiplies (width, height) by pixel_ratio internally, so
     // pass the *logical* size - not size × scale - to avoid double-scaling.
-    let params = RenderParams::new(style_path, camera.center_lat, camera.center_lon, camera.zoom)
+    let params = RenderParams::new(style, camera.center_lat, camera.center_lon, camera.zoom)
         .with_size(size.width, size.height, size.scale)
         .with_orientation(camera.bearing, camera.pitch)
         .with_overlays(overlays);
@@ -522,6 +562,11 @@ mod tests {
             let app = init_service(
                 App::new()
                     .app_data(web::Data::new($styles))
+                    .app_data(web::Data::new(SrvConfig::default()))
+                    .app_data(web::Data::new(crate::tile_source_manager::TileSourceManager::new(
+                        None,
+                        crate::config::file::OnInvalid::Abort,
+                    )))
                     .service(get_rendered_static_style)
                     .service(post_rendered_static_style),
             )

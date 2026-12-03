@@ -17,6 +17,7 @@ use super::link::{Link, path_segment};
 use crate::config::file::srv::SrvConfig;
 use crate::source::{MAX_SOURCE_IDS_PER_REQUEST, SourceEntry};
 use crate::srv::error::TileError;
+use crate::srv::render_style::{own_tiles_url, render_style};
 use crate::srv::server::map_error;
 use crate::srv::styles_rendering::{ImageFormatRequest, encode_image_response, encode_response};
 use crate::tile_source_manager::TileSourceManager;
@@ -87,16 +88,6 @@ pub(super) fn map_links(href: &str, title: &'static str) -> [Link; 2] {
 /// Whether a generated style can draw the tiles of `entry` as a map.
 pub(super) fn can_draw(SourceEntry { source, process, .. }: &SourceEntry) -> bool {
     source.tile_grid().is_web_mercator() && drawable(process.advertised_tile_info(source.get_tile_info()).format)
-}
-
-/// The URL Martin serves tiles under, over the connection `req` came in on, for the renderer to fetch them from.
-pub(super) fn own_tiles_url(req: &HttpRequest, srv_config: &SrvConfig) -> String {
-    let prefix = srv_config
-        .route_prefix
-        .as_deref()
-        .unwrap_or_default()
-        .trim_end_matches('/');
-    format!("http://{}{prefix}", req.app_config().local_addr())
 }
 
 /// The query of a map request.
@@ -541,12 +532,15 @@ pub async fn get_style_map(
     path: Path<String>,
     query: Query<MapQuery>,
     styles: Data<StyleSources>,
+    srv_config: Data<SrvConfig>,
+    manager: Data<TileSourceManager>,
 ) -> actix_web::Result<HttpResponse> {
     let style_id = path.into_inner();
     let Some(style_path) = styles.style_json_path(&style_id) else {
         return Err(map_error(&OgcApiError::UnknownStyle { style: style_id }));
     };
-    render_map(&req, &styles, style_path.into(), &query, WORLD).await
+    let style = render_style(style_path, &req, &srv_config, &manager).await;
+    render_map(&req, &styles, style, &query, WORLD).await
 }
 
 /// A raster collection rendered as a map.

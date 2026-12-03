@@ -15,10 +15,11 @@ use super::data_type::DataType;
 use super::error::OgcApiError;
 use super::generated_style::{Drawn, generated_style};
 use super::link::path_segment;
-use super::map::{MapFormat, Viewport, WEB_MERCATOR, dataset_collections, own_tiles_url, render_failure, renders_maps};
+use super::map::{MapFormat, Viewport, WEB_MERCATOR, dataset_collections, render_failure, renders_maps};
 use super::tilesets::{Tiled, tile_matrix_set_limits};
 use crate::config::file::srv::SrvConfig;
 use crate::source::SourceEntry;
+use crate::srv::render_style::{own_tiles_url, render_style};
 use crate::srv::server::map_error;
 use crate::tile_source_manager::TileSourceManager;
 
@@ -319,6 +320,8 @@ pub async fn get_style_map_tile(
     req: HttpRequest,
     path: Path<StyleMapTilePath>,
     styles: Data<StyleSources>,
+    srv_config: Data<SrvConfig>,
+    manager: Data<TileSourceManager>,
 ) -> ActixResult<HttpResponse> {
     web_mercator_only(&path.tile_matrix_set_id)?;
     let Some(style_path) = styles.style_json_path(&path.style_id) else {
@@ -329,7 +332,7 @@ pub async fn get_style_map_tile(
     render_map_tile(
         &req,
         &styles,
-        style_path.into(),
+        render_style(style_path, &req, &srv_config, &manager).await,
         path.tile_matrix,
         path.tile_row,
         path.tile_col,
