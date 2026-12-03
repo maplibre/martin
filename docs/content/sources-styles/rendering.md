@@ -64,14 +64,34 @@ styles:
             jpeg: 80
 ```
 
-## Martin's own tiles
+## Styles that use Martin's own sources
 
-Relative URLs like `"url": "/my_source"` reach Martin, for browsers and the renderer alike.
-The renderer draws MVT and MLT, so it gets Martin's stored MVT tiles instead of MLT conversions.
+The renderer fetches tiles, glyphs and sprites over HTTP, including the ones this Martin serves.
+
+### Relative URLs
+
+Write URLs to Martin's own resources as paths, for example `"url": "/my_source"`.
+Before rendering, Martin prefixes each path with the address the render request arrived on and the `route_prefix`, for example `http://127.0.0.1:3000/my_source`.
+`/style/<style_id>` expands the same paths for browsers, so one style file works for both.
+
+### MLT encoding
+
+A source can declare `"encoding": "mlt"` so that browsers request MLT tiles.
+If that source points at this Martin and Martin stores its tiles as MVT, the renderer requests MVT instead.
+Martin then serves the stored tiles and skips converting each tile to MLT.
 
 --8<-- "images/styles/render-own-tiles.svg"
 
-A public hostname in front of Martin is not recognized as Martin.
+Martin treats a source URL as its own in these cases:
+
+- The URL is a path, such as `/my_source`.
+- The URL uses `http://`, Martin's port, and the IP address the render request arrived on.
+- The URL uses `http://`, Martin's port, and `localhost`, `127.0.0.1` or `[::1]`, and Martin listens on all interfaces or on loopback. The default `listen_addresses` is `0.0.0.0:3000`, which listens on all interfaces.
+
+Martin does not treat a public hostname, such as `https://tiles.example.com/my_source`, as its own, even when it points at this Martin.
+The renderer requests MLT from that URL, and Martin converts every tile to MLT.
+With `convert_to_mlt: disabled`, Martin sends the MVT tiles unchanged and the renderer draws nothing from them.
+Use a path instead to get the stored MVT tiles.
 
 ## Indexed (palette) PNG
 
