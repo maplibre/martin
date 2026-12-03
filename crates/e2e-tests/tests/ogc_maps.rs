@@ -3,6 +3,7 @@
 
 use indoc::formatdoc;
 use martin_e2e_tests::{Cassette, Martin, TestResponse, assert_image_matches, fixture, mbtiles_fixture, temp_dir};
+use rstest::rstest;
 
 /// The image format and size of a map, and the type, CRS and area its headers state, `-` for a missing header.
 fn map_description(response: &TestResponse) -> String {
@@ -1257,5 +1258,72 @@ async fn the_style_map_tilesets_are_forbidden_without_rendering() {
     let tileset = martin.get("/ogc/styles/maplibre_demo/map/tiles/WebMercatorQuad").await;
     assert_eq!(tileset.status(), 403);
     insta::assert_snapshot!(tileset.text(), @"Rendering is disabled");
+    martin.stop().await;
+}
+
+/// A style that asks Martin for its own MVT tiles as MLT is drawn from the stored MVT tiles.
+///
+/// Without MLT conversion, an MLT request is answered with the MVT bytes, which the renderer
+/// would decode as MLT and draw nothing from. The style also reaches Martin by a relative URL,
+/// which the renderer resolves against the address the render request came in on.
+#[rstest]
+#[tokio::test]
+async fn a_style_asking_martin_for_mlt_is_drawn_from_its_mvt_tiles(
+    #[values("disabled", "auto")] convert_to_mlt: &str,
+    #[values(
+        "/style/cities/0/0/0.png",
+        "/style/cities/static/0,0,0/256x256.png",
+        "/ogc/styles/cities/map/tiles/WebMercatorQuad/0/0/0",
+        "/ogc/styles/cities/map?width=512&height=512"
+    )]
+    path: &str,
+) {
+    let dir = temp_dir();
+    let cities = mbtiles_fixture(dir.path(), "world_cities").await;
+    let cities = cities.display();
+    let style = dir.path().join("cities.json");
+    let red_cities = serde_json::json!({
+        "version": 8,
+        "sources": {"cities": {"type": "vector", "url": "/cities", "encoding": "mlt"}},
+        "layers": [
+            {"id": "background", "type": "background", "paint": {"background-color": "#ffffff"}},
+            {
+                "id": "cities",
+                "type": "circle",
+                "source": "cities",
+                "source-layer": "cities",
+                "paint": {"circle-color": "#ff0000", "circle-radius": 6}
+            }
+        ]
+    });
+    std::fs::write(&style, red_cities.to_string()).expect("failed to write the style");
+    let style = style.display();
+    let mut martin = Martin::builder()
+        .config(&formatdoc! {"
+            convert_to_mlt: {convert_to_mlt}
+            mbtiles:
+              sources:
+                cities: {cities}
+            styles:
+              rendering:
+                enabled: true
+              sources:
+                cities: {style}
+        "})
+        .start()
+        .await
+        .expect("failed to start martin");
+
+    let map = martin.get(path).await;
+    assert_eq!(map.status(), 200, "{}", map.text());
+    let map = image::load_from_memory(map.body())
+        .expect("the map is an image")
+        .to_rgba8();
+    let red = map
+        .pixels()
+        .filter(|pixel| pixel[0] > 200 && pixel[1] < 80 && pixel[2] < 80)
+        .count();
+    assert!(red > 0, "no city was drawn");
+
     martin.stop().await;
 }
