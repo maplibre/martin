@@ -266,6 +266,8 @@ async fn a_renderer_whose_still_image_fails_is_replaced() {
 
     martin.stop().await;
     martin.assert_log_contains("Failed to render style");
+    martin.assert_log_contains("Failed to load a glyph range");
+    martin.assert_log_contains("The resource wasn't found");
 }
 
 #[rstest]
