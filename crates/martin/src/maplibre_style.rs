@@ -70,56 +70,81 @@ impl Style {
     /// Fields rewritten: top-level `glyphs`, `sprite` (both string and
     /// `[{id, url}]` forms), and per-source `url`, `tiles[]`, and `data`
     /// (only when `data` is a string).
-    pub fn expand_relative_urls(&mut self, base_url: &str) {
+    ///
+    /// Returns whether any URL was rewritten.
+    pub fn expand_relative_urls(&mut self, base_url: &str) -> bool {
+        let mut expanded = false;
         if let Some(glyphs) = &mut self.glyphs {
-            expand_if_relative_url(glyphs, base_url);
+            expanded |= expand_if_relative_url(glyphs, base_url);
         }
         if let Some(sprite) = &mut self.sprite {
-            sprite.expand_relative_urls(base_url);
+            expanded |= sprite.expand_relative_urls(base_url);
         }
         for source in self.sources.values_mut() {
-            source.expand_relative_urls(base_url);
+            expanded |= source.expand_relative_urls(base_url);
         }
+        expanded
+    }
+
+    /// Makes each source that declares an `encoding` other than `mvt`, and whose
+    /// URLs all satisfy `serves_mvt`, declare `"encoding": "mvt"` instead.
+    ///
+    /// Returns whether any source changed.
+    pub fn declare_mvt(&mut self, serves_mvt: impl Fn(&str) -> bool) -> bool {
+        let mut changed = false;
+        for source in self.sources.values_mut() {
+            if source.other.get("encoding").is_none_or(|encoding| encoding == "mvt") {
+                continue;
+            }
+            let mut urls = source.url.iter().chain(source.tiles.iter().flatten()).peekable();
+            if urls.peek().is_none() || !urls.all(|url| serves_mvt(url)) {
+                continue;
+            }
+            source.other.insert("encoding".to_owned(), Value::from("mvt"));
+            changed = true;
+        }
+        changed
     }
 }
 
 impl Sprite {
-    fn expand_relative_urls(&mut self, base_url: &str) {
+    fn expand_relative_urls(&mut self, base_url: &str) -> bool {
         match self {
             Self::Single(url) => expand_if_relative_url(url, base_url),
-            Self::Multi(entries) => {
-                for entry in entries {
-                    expand_if_relative_url(&mut entry.url, base_url);
-                }
-            }
+            Self::Multi(entries) => entries.iter_mut().fold(false, |expanded, entry| {
+                expand_if_relative_url(&mut entry.url, base_url) | expanded
+            }),
         }
     }
 }
 
 impl Source {
-    fn expand_relative_urls(&mut self, base_url: &str) {
+    fn expand_relative_urls(&mut self, base_url: &str) -> bool {
+        let mut expanded = false;
         if let Some(url) = &mut self.url {
-            expand_if_relative_url(url, base_url);
+            expanded |= expand_if_relative_url(url, base_url);
         }
         if let Some(tiles) = &mut self.tiles {
             for t in tiles {
-                expand_if_relative_url(t, base_url);
+                expanded |= expand_if_relative_url(t, base_url);
             }
         }
         if let Some(Value::String(url)) = &mut self.data {
-            expand_if_relative_url(url, base_url);
+            expanded |= expand_if_relative_url(url, base_url);
         }
+        expanded
     }
 }
 
-fn expand_if_relative_url(url: &mut String, base_url: &str) {
+/// Prepends `base_url` to `url` unless it is already absolute; returns whether it did.
+fn expand_if_relative_url(url: &mut String, base_url: &str) -> bool {
     // Protocol-relative URL like `//cdn.example/x` -> leave alone.
     if url.starts_with("//") {
-        return;
+        return false;
     }
     // Already a valid absolute URL -> leave alone.
     if Url::parse(url).is_ok() {
-        return;
+        return false;
     }
     // Ensure exactly one '/' between the base and the path, so a relative path
     // without a leading slash (e.g. `fonts/{fontstack}`) doesn't get glued onto
@@ -128,6 +153,7 @@ fn expand_if_relative_url(url: &mut String, base_url: &str) {
         url.insert(0, '/');
     }
     url.insert_str(0, base_url);
+    true
 }
 
 #[cfg(test)]
@@ -362,5 +388,49 @@ mod tests {
         });
         let style = parse(original.clone());
         assert_eq!(dump(&style), original);
+    }
+
+    #[test]
+    fn expand_reports_whether_it_rewrote_a_url() {
+        let mut absolute = parse(json!({"version": 8, "glyphs": "https://example.com/font/{fontstack}/{range}"}));
+        assert!(!absolute.expand_relative_urls("http://127.0.0.1:3000"));
+
+        let mut relative = parse(json!({"version": 8, "sources": {"v": {"type": "vector", "url": "/points"}}}));
+        assert!(relative.expand_relative_urls("http://127.0.0.1:3000"));
+    }
+
+    #[test]
+    fn declare_mvt_rewrites_only_sources_whose_urls_all_serve_mvt() {
+        let mut style = parse(json!({
+            "version": 8,
+            "sources": {
+                "own": {"type": "vector", "url": "http://own/a", "encoding": "mlt"},
+                "own_tiles": {"type": "vector", "tiles": ["http://own/a/{z}/{x}/{y}"], "encoding": "mlt"},
+                "mixed": {"type": "vector", "tiles": ["http://own/a/{z}/{x}/{y}", "http://other/a/{z}/{x}/{y}"], "encoding": "mlt"},
+                "other": {"type": "vector", "url": "http://other/a", "encoding": "mlt"},
+                "undeclared": {"type": "vector", "url": "http://own/a"},
+                "already_mvt": {"type": "vector", "url": "http://own/a", "encoding": "mvt"},
+                "inline": {"type": "geojson", "data": {"type": "FeatureCollection", "features": []}, "encoding": "mlt"}
+            }
+        }));
+        assert!(style.declare_mvt(|url| url.starts_with("http://own/")));
+        let encodings: BTreeMap<_, _> = style
+            .sources
+            .iter()
+            .map(|(id, source)| (id.as_str(), source.other.get("encoding").cloned()))
+            .collect();
+        insta::assert_json_snapshot!(encodings, @r#"
+        {
+          "already_mvt": "mvt",
+          "inline": "mlt",
+          "mixed": "mlt",
+          "other": "mlt",
+          "own": "mvt",
+          "own_tiles": "mvt",
+          "undeclared": null
+        }
+        "#);
+
+        assert!(!style.declare_mvt(|url| url.starts_with("http://own/")));
     }
 }

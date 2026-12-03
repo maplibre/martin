@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 
 use actix_web::http::header::{ContentType, LOCATION};
 use actix_web::web::{Data, Path};
-use actix_web::{HttpResponse, routes};
+use actix_web::{HttpRequest, HttpResponse, routes};
 use image::codecs::jpeg::JpegEncoder;
 use image::{ImageFormat, RgbaImage};
 use martin_core::styles::{ImageQualities, ImageQuality, StyleSources};
@@ -15,6 +15,8 @@ use serde::Deserialize;
 use tokio::sync::Semaphore;
 use tracing::{error, trace, warn};
 
+use crate::config::file::srv::SrvConfig;
+use crate::srv::render_style::render_style;
 use crate::srv::server::DebouncedWarning;
 
 /// Image format requested in the URL.
@@ -203,7 +205,13 @@ struct StyleRenderRequest {
 #[get("/style/{style_id}/{z}/{x}/{y:[0-9]+}@{pixel_ratio:[1-9][0-9]*}x.{format}")]
 #[get("/style/{style_id}/{z}/{x}/{y:[0-9]+}.{format}")]
 #[hotpath::measure]
-pub async fn get_rendered_tile_style(path: Path<StyleRenderRequest>, styles: Data<StyleSources>) -> HttpResponse {
+pub async fn get_rendered_tile_style(
+    req: HttpRequest,
+    path: Path<StyleRenderRequest>,
+    styles: Data<StyleSources>,
+    srv_config: Data<SrvConfig>,
+    #[cfg(feature = "_tiles")] tiles: Data<crate::tile_source_manager::TileSourceManager>,
+) -> HttpResponse {
     let style_id = &path.style_id;
     let Some(style_path) = styles.style_json_path(style_id) else {
         return HttpResponse::NotFound()
@@ -228,12 +236,20 @@ pub async fn get_rendered_tile_style(path: Path<StyleRenderRequest>, styles: Dat
         style.pixel_ratio = %pixel_ratio,
         "Rendering style"
     );
+    let style = render_style(
+        style_path,
+        &req,
+        &srv_config,
+        #[cfg(feature = "_tiles")]
+        &tiles,
+    )
+    .await;
 
     {
         use martin_core::styles::StyleError;
 
         match styles
-            .render_with_pixel_ratio(style_path, zxy.z(), zxy.x(), zxy.y(), pixel_ratio)
+            .render_with_pixel_ratio(style, zxy.z(), zxy.x(), zxy.y(), pixel_ratio)
             .await
         {
             Ok(image) => {

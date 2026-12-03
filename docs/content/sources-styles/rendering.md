@@ -64,6 +64,15 @@ styles:
             jpeg: 80
 ```
 
+## Martin's own tiles
+
+Relative URLs like `"url": "/my_source"` reach Martin, for browsers and the renderer alike.
+The renderer draws MVT and MLT, so it gets Martin's stored MVT tiles instead of MLT conversions.
+
+--8<-- "images/styles/render-own-tiles.svg"
+
+A public hostname in front of Martin is not recognized as Martin.
+
 ## Indexed (palette) PNG
 
 Rendered PNG tiles and static images are indexed (palette) PNGs.
