@@ -291,10 +291,13 @@ pub fn init_tracing(filter: &str, log_format: LogFormat, use_progress: bool) {
 const MIRRORED_CRATES: [&str; 2] = ["martin_core", "cog_tiles"];
 
 /// Ensures that the log levels of [`MIRRORED_CRATES`] match the level `RUST_LOG` gives `directive_prefix`, e.g. `martin=`.
+///
+/// Without `RUST_LOG`, `martin` and [`MIRRORED_CRATES`] log at `info` and every other crate at `warn`,
+/// so that a dependency's warnings, such as `MapLibre` failing to decode a tile, are not lost.
 #[must_use]
 pub fn ensure_library_log_levels_match(env_filter: Option<String>, directive_prefix: &'static str) -> String {
     let Some(rust_log) = env_filter else {
-        let mut filter = format!("{directive_prefix}info");
+        let mut filter = format!("warn,{directive_prefix}info");
         filter.extend(MIRRORED_CRATES.map(|krate| format!(",{krate}=info")));
         return filter;
     };
@@ -389,9 +392,9 @@ mod tests {
     }
 
     #[test]
-    fn unset_rust_log_logs_every_crate_at_info() {
+    fn unset_rust_log_logs_martin_at_info_and_other_crates_at_warn() {
         let actual = ensure_library_log_levels_match(None, "martin=");
-        assert_eq!(actual, "martin=info,martin_core=info,cog_tiles=info");
+        assert_eq!(actual, "warn,martin=info,martin_core=info,cog_tiles=info");
     }
 
     #[test]

@@ -568,7 +568,7 @@ impl Mbtiles {
     /// See [`MbtType`] for more information.
     ///
     /// Problems that do not stop the file from being read, like a missing unique tile index,
-    /// are logged and returned as warnings. Callers that write into the file should treat
+    /// are returned as warnings for the caller to report. Callers that write into the file should treat
     /// [`MbtWarning::NoUniquenessConstraint`] as an error, since conflict handling needs it.
     #[hotpath::measure]
     pub async fn detect_type<T>(&self, conn: &mut T) -> MbtResult<(MbtType, Vec<MbtWarning>)>
@@ -583,9 +583,6 @@ impl Mbtiles {
             .await?
             .into_iter()
             .collect();
-        for warning in &warnings {
-            warn!(mbtiles.file = %self, "{warning}");
-        }
 
         Ok((typ, warnings))
     }
