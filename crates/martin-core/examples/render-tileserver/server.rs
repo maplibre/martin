@@ -54,7 +54,6 @@ pub async fn run() -> anyhow::Result<()> {
         TileSize::Px512,
         DEFAULT_RENDERERS_PER_WORKER,
         DEFAULT_STATIC_RENDERERS_PER_WORKER,
-        None,
     )
     .context("starting the render pools")?;
     let state = web::Data::new(AppState {

@@ -856,15 +856,17 @@ async fn one_renderer_per_worker_still_renders_each_style() {
 
 /// With one renderer per worker, rendering another style in between drops the renderer of the
 /// first, so rendering the first again loads it into a new renderer that asks for its tile again.
-/// `MapLibre` Native's ambient cache outlives renderers, and answers that ask while the tile is
-/// fresh, unless it is disabled.
+/// Renderers share no cache, so that ask reaches the server even while the tile is fresh.
+/// A config that still sets the removed `ambient_cache_size_mb` starts, warns about the key and
+/// behaves the same.
 #[rstest]
-#[case::by_default("", 1)]
-#[case::disabled("ambient_cache_size_mb: 0", 2)]
+#[case::by_default("", None)]
+#[case::removed_ambient_cache_option(
+    "ambient_cache_size_mb: 50",
+    Some("config.key=styles.rendering.ambient_cache_size_mb")
+)]
 #[tokio::test]
-async fn the_ambient_cache_answers_a_reloaded_renderer(#[case] ambient_cache: &str, #[case] fetches: usize) {
-    // Without a freshness header, MapLibre Native asks the server again even for what it has
-    // cached.
+async fn a_reloaded_renderer_fetches_its_tile_again(#[case] ambient_cache: &str, #[case] warning: Option<&str>) {
     let cassette = Cassette::serving_fresh_for(UPSTREAMS, 3600).await;
     let maplibre_demo = cassette.style(fixture("styles/maplibre_demo.json"));
     let maptiler_basic = cassette.style(fixture("styles/src2/maptiler_basic.json"));
@@ -895,11 +897,14 @@ async fn the_ambient_cache_answers_a_reloaded_renderer(#[case] ambient_cache: &s
     let tile = "GET /demotiles.maplibre.org/tiles/0/0/0.pbf";
     assert_eq!(
         log.lines().filter(|line| *line == tile).count(),
-        fetches,
+        2,
         "times maplibre_demo's tile was fetched; requests:\n{log}"
     );
 
     martin.stop().await;
+    if let Some(warning) = warning {
+        martin.assert_log_contains(warning);
+    }
     cassette.assert_no_misses();
 }
 

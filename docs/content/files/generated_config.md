@@ -669,9 +669,6 @@ styles:
   paths: []
   # Allows static, server side, style rendering
   rendering:
-    # Size in MB of `MapLibre`'s cache of the tiles, glyphs and sprites renderers fetch over the network (0 to disable).
-    # Disable it when every source of the styles is served by Martin itself.
-    ambient_cache_size_mb: 50
     enabled: false
     # Whole-number `@{n}x` pixel ratios served, each 1 to 4. Others are answered with `400 Bad Request`.
     # [default: [1, 2]]

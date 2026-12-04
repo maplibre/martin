@@ -2290,13 +2290,6 @@
     },
     "RendererConfig": {
       "properties": {
-        "ambient_cache_size_mb": {
-          "description": "Size in MB of `MapLibre`'s cache of the tiles, glyphs and sprites renderers fetch over the network (0 to disable).\nDisable it when every source of the styles is served by Martin itself.",
-          "examples": [50],
-          "format": "uint64",
-          "minimum": 0,
-          "type": ["integer", "null"]
-        },
         "enabled": {
           "type": "boolean"
         },
