@@ -156,9 +156,6 @@ impl RenderPools {
     /// and tile geometry, and each static worker up to `static_renderers_per_worker`, one per
     /// style and pixel ratio.
     ///
-    /// `ambient_cache_bytes` caps `MapLibre`'s cache of the resources renderers fetch
-    /// over the network, shared by both pools; `Some(0)` disables it and `None` keeps `MapLibre`'s default.
-    ///
     /// # Errors
     ///
     /// Returns [`StyleError::GraphicsUnavailable`] if no graphics device can be created,
@@ -169,9 +166,8 @@ impl RenderPools {
         tile_size: TileSize,
         renderers_per_worker: NonZeroUsize,
         static_renderers_per_worker: NonZeroUsize,
-        ambient_cache_bytes: Option<u64>,
     ) -> Result<Self, StyleError> {
-        let runtime = Arc::new(Runtime::new(ambient_cache_bytes)?);
+        let runtime = Arc::new(Runtime::new()?);
         let tile_runtime = Arc::clone(&runtime);
         Ok(Self {
             tile: RenderPool::new(workers, move || {
@@ -971,7 +967,7 @@ mod tests {
     #[tokio::test]
     async fn concurrent_tile_renders_all_succeed() {
         let style_file = write_style();
-        let runtime = Arc::new(Runtime::new(None).expect("start runtime"));
+        let runtime = Arc::new(Runtime::new().expect("start runtime"));
         let pool = Arc::new(
             RenderPool::new(NonZeroUsize::new(4), move || {
                 TileWorker::new(Arc::clone(&runtime), DEFAULT_RENDERERS_PER_WORKER)
@@ -1011,7 +1007,7 @@ mod tests {
     #[tokio::test]
     async fn one_worker_renders_each_pixel_ratio_at_its_own_size() {
         let style_file = write_style();
-        let runtime = Arc::new(Runtime::new(None).expect("start runtime"));
+        let runtime = Arc::new(Runtime::new().expect("start runtime"));
         let pool = RenderPool::new(NonZeroUsize::new(1), move || {
             TileWorker::new(Arc::clone(&runtime), DEFAULT_RENDERERS_PER_WORKER)
         })
@@ -1038,7 +1034,7 @@ mod tests {
     #[tokio::test]
     async fn static_worker_renders_each_pixel_ratio_at_its_own_size() {
         let style_file = write_style();
-        let runtime = Arc::new(Runtime::new(None).expect("start runtime"));
+        let runtime = Arc::new(Runtime::new().expect("start runtime"));
         let pool = RenderPool::new(NonZeroUsize::new(1), move || {
             StaticWorker::new(Arc::clone(&runtime), DEFAULT_STATIC_RENDERERS_PER_WORKER)
         })
@@ -1057,7 +1053,7 @@ mod tests {
     #[test]
     fn renderers_taking_turns_render_as_they_do_alone() {
         let style_file = write_style();
-        let runtime = Arc::new(Runtime::new(None).expect("start runtime"));
+        let runtime = Arc::new(Runtime::new().expect("start runtime"));
         let request = |pixel_ratio, z| TileRequest {
             style: style_file.path().to_path_buf().into(),
             z,
@@ -1096,7 +1092,7 @@ mod tests {
     #[case::one_renderer(1)]
     #[case::two_renderers(2)]
     fn static_renderers_taking_turns_render_as_they_do_alone(#[case] capacity: usize) {
-        let runtime = Arc::new(Runtime::new(None).expect("start runtime"));
+        let runtime = Arc::new(Runtime::new().expect("start runtime"));
         let capacity = NonZeroUsize::new(capacity).expect("non-zero");
         let red = RenderStyle::Json(POLY_STYLE.into());
         let blue = RenderStyle::Json(POLY_STYLE.replace("#ff0000", "#0000ff").into());
@@ -1147,7 +1143,7 @@ mod tests {
         #[case] px: u32,
     ) {
         let style_file = write_style();
-        let runtime = Arc::new(Runtime::new(None).expect("start runtime"));
+        let runtime = Arc::new(Runtime::new().expect("start runtime"));
         let pool = RenderPool::new(NonZeroUsize::new(1), move || {
             TileWorker::new(Arc::clone(&runtime), DEFAULT_RENDERERS_PER_WORKER)
         })
@@ -1178,7 +1174,7 @@ mod tests {
     #[case::a_hit_outlives_an_older_style(&[0, 1, 0, 2], &[2, 0])]
     fn a_full_worker_keeps_the_most_recently_used_styles(#[case] requested: &[usize], #[case] kept: &[usize]) {
         let styles: [_; 3] = std::array::from_fn(|_| write_style());
-        let runtime = Arc::new(Runtime::new(None).expect("start runtime"));
+        let runtime = Arc::new(Runtime::new().expect("start runtime"));
         let mut worker = TileWorker::new(runtime, NonZeroUsize::new(2).expect("2 != 0")).expect("start worker");
 
         for &i in requested {
@@ -1195,7 +1191,7 @@ mod tests {
     #[test]
     fn each_geometry_of_a_style_has_its_own_renderer() {
         let style = write_style();
-        let runtime = Arc::new(Runtime::new(None).expect("start runtime"));
+        let runtime = Arc::new(Runtime::new().expect("start runtime"));
         let mut worker = TileWorker::new(runtime, DEFAULT_RENDERERS_PER_WORKER).expect("start worker");
         let two_x = Geometry::Tile(TileSize::Px512, NonZeroU8::new(2).expect("2 != 0"));
 
@@ -1209,7 +1205,7 @@ mod tests {
 
     #[test]
     fn a_style_that_fails_to_load_takes_no_slot() {
-        let runtime = Arc::new(Runtime::new(None).expect("start runtime"));
+        let runtime = Arc::new(Runtime::new().expect("start runtime"));
         let mut worker = TileWorker::new(runtime, DEFAULT_RENDERERS_PER_WORKER).expect("start worker");
 
         let result = worker.slot(&PathBuf::from("/nonexistent/style.json").into(), PX512);
@@ -1225,7 +1221,7 @@ mod tests {
             .tempfile()
             .expect("create style tempfile");
         std::fs::write(style.path(), "{ not a style").expect("write style");
-        let runtime = Arc::new(Runtime::new(None).expect("start runtime"));
+        let runtime = Arc::new(Runtime::new().expect("start runtime"));
         let mut worker = TileWorker::new(runtime, DEFAULT_RENDERERS_PER_WORKER).expect("start worker");
 
         let err = worker.slot(&style.path().to_path_buf().into(), PX512).err();
@@ -1237,7 +1233,7 @@ mod tests {
     #[tokio::test]
     async fn static_worker_renders_each_size_at_its_own_size() {
         let style_file = write_style();
-        let runtime = Arc::new(Runtime::new(None).expect("start runtime"));
+        let runtime = Arc::new(Runtime::new().expect("start runtime"));
         let pool = RenderPool::new(NonZeroUsize::new(1), move || {
             StaticWorker::new(Arc::clone(&runtime), DEFAULT_STATIC_RENDERERS_PER_WORKER)
         })
@@ -1259,7 +1255,7 @@ mod tests {
     #[tokio::test]
     async fn a_static_render_below_zoom_0_renders_as_zoom_0() {
         let style_file = write_style();
-        let runtime = Arc::new(Runtime::new(None).expect("start runtime"));
+        let runtime = Arc::new(Runtime::new().expect("start runtime"));
         let pool = RenderPool::new(NonZeroUsize::new(1), move || {
             StaticWorker::new(Arc::clone(&runtime), DEFAULT_STATIC_RENDERERS_PER_WORKER)
         })
@@ -1595,7 +1591,7 @@ mod tests {
     #[tokio::test]
     async fn static_render_honours_custom_size() {
         let style_file = write_style();
-        let runtime = Arc::new(Runtime::new(None).expect("start runtime"));
+        let runtime = Arc::new(Runtime::new().expect("start runtime"));
         let pool = RenderPool::new(NonZeroUsize::new(1), move || {
             StaticWorker::new(Arc::clone(&runtime), DEFAULT_STATIC_RENDERERS_PER_WORKER)
         })
@@ -1614,7 +1610,7 @@ mod tests {
     #[tokio::test]
     async fn a_style_in_memory_renders_as_its_file_does() {
         let style_file = write_style();
-        let runtime = Arc::new(Runtime::new(None).expect("start runtime"));
+        let runtime = Arc::new(Runtime::new().expect("start runtime"));
         let pool = RenderPool::new(NonZeroUsize::new(1), move || {
             StaticWorker::new(Arc::clone(&runtime), DEFAULT_STATIC_RENDERERS_PER_WORKER)
         })
@@ -1634,7 +1630,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_forced_mercator_render_draws_a_globe_style_flat() {
-        let runtime = Arc::new(Runtime::new(None).expect("start runtime"));
+        let runtime = Arc::new(Runtime::new().expect("start runtime"));
         let pool = RenderPool::new(NonZeroUsize::new(1), move || {
             StaticWorker::new(Arc::clone(&runtime), DEFAULT_STATIC_RENDERERS_PER_WORKER)
         })
@@ -1701,7 +1697,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_globe_style_keeps_its_globe_after_a_forced_mercator_render() {
-        let runtime = Arc::new(Runtime::new(None).expect("start runtime"));
+        let runtime = Arc::new(Runtime::new().expect("start runtime"));
         let pool = RenderPool::new(NonZeroUsize::new(1), move || {
             StaticWorker::new(Arc::clone(&runtime), DEFAULT_STATIC_RENDERERS_PER_WORKER)
         })

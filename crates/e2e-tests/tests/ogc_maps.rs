@@ -1,8 +1,15 @@
 //! OGC API - Maps rendered from `MapLibre` styles, off a [`Cassette`] of what the styles point at.
 #![cfg(feature = "test-ogc-maps")]
 
+use std::fmt::Write as _;
+
 use indoc::formatdoc;
-use martin_e2e_tests::{Cassette, Martin, TestResponse, assert_image_matches, fixture, mbtiles_fixture, temp_dir};
+use martin_e2e_tests::{
+    Cassette, Martin, TestResponse, assert_image_matches, fixture, mbtiles_fixture, mbtiles_from_sql, temp_dir,
+};
+use mlt_core::encoder::{EncoderConfig, Network, Profile};
+use mlt_core::geo_types::{Geometry, Point};
+use mlt_core::{PropKind, PropValue, TileLayer};
 
 /// The image format and size of a map, and the type, CRS and area its headers state, `-` for a missing header.
 fn map_description(response: &TestResponse) -> String {
@@ -829,6 +836,113 @@ async fn a_dataset_map_draws_every_raster_collection() {
     Content-Bbox: -20037508.34278925,-19959236.82582523,20037508.34278925,19959236.82582523
     ");
     assert_image_matches(fixture("ogc_maps/toner.png"), response.body());
+    martin.stop().await;
+}
+
+/// A zoom 0 MLT tile of 4000 points with a random `u32` each, its integers `FastPFOR`-compressed
+/// if `fastpfor`.
+fn random_points_tile(fastpfor: bool) -> Vec<u8> {
+    let mut layer = TileLayer::builder("points", 4096).expect("valid layer");
+    let n = layer.add_property("n", PropKind::U32).expect("valid property");
+    // A fixed linear congruential generator, so the tile is the same on every run.
+    let mut state: u32 = 1;
+    let mut next = move || {
+        state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        state
+    };
+    for _ in 0..4000 {
+        let x = i32::try_from(next() % 4096).expect("below 4096");
+        let y = i32::try_from(next() % 4096).expect("below 4096");
+        let mut feature = layer.feature(Geometry::Point(Point::new(x, y)));
+        feature
+            .property(n, PropValue::U32(Some(next() >> 12)))
+            .expect("a u32 value");
+        feature.finish().expect("valid feature");
+    }
+    let config = EncoderConfig::from_profile(Profile::Native(Network::default())).with_fastpfor(fastpfor);
+    layer.finish().encode(config).expect("the layer encodes")
+}
+
+/// Stored MLT tiles whose integers are `FastPFOR`-compressed are drawn (#4175).
+#[tokio::test]
+async fn mlt_tiles_compressed_with_fastpfor_are_drawn() {
+    let tile = random_points_tile(true);
+    assert_ne!(
+        tile.len(),
+        random_points_tile(false).len(),
+        "the encoder must pick FastPFOR for this tile, or the test checks nothing"
+    );
+    let dir = temp_dir();
+    let hex = tile.iter().fold(String::new(), |mut hex, byte| {
+        write!(hex, "{byte:02X}").expect("writing to a String cannot fail");
+        hex
+    });
+    let sql = dir.path().join("points.sql");
+    std::fs::write(
+        &sql,
+        formatdoc! {"
+            CREATE TABLE metadata (name text, value text);
+            INSERT INTO metadata VALUES('format', 'application/vnd.maplibre-vector-tile');
+            INSERT INTO metadata VALUES('minzoom', '0');
+            INSERT INTO metadata VALUES('maxzoom', '0');
+            INSERT INTO metadata VALUES('json', '{{\"vector_layers\":[{{\"id\":\"points\",\"fields\":{{\"n\":\"Number\"}}}}]}}');
+            CREATE TABLE tiles (zoom_level integer, tile_column integer, tile_row integer, tile_data blob);
+            CREATE UNIQUE INDEX tile_index ON tiles (zoom_level, tile_column, tile_row);
+            INSERT INTO tiles VALUES(0, 0, 0, x'{hex}');
+        "},
+    )
+    .expect("failed to write the tiles");
+    let points = dir.path().join("points.mbtiles");
+    mbtiles_from_sql(&sql, &points).await;
+
+    // The renderer resolves no relative URL, and Martin's port is known once it runs, so the
+    // style is written after Martin starts. A render reads the style file when it loads it.
+    let style = dir.path().join("points.json");
+    std::fs::write(&style, r#"{"version": 8, "sources": {}, "layers": []}"#).expect("failed to write the style");
+    let mut martin = Martin::builder()
+        .config(&formatdoc! {"
+            mbtiles:
+              sources:
+                points: {points}
+            styles:
+              rendering:
+                enabled: true
+                workers: 1
+              sources:
+                points: {style}
+        ", points = points.display(), style = style.display()})
+        .start()
+        .await
+        .expect("failed to start martin");
+    let red_points = serde_json::json!({
+        "version": 8,
+        "sources": {
+            "points": {"type": "vector", "url": format!("http://{}/points", martin.addr()), "encoding": "mlt"}
+        },
+        "layers": [
+            {"id": "background", "type": "background", "paint": {"background-color": "#ffffff"}},
+            {
+                "id": "points",
+                "type": "circle",
+                "source": "points",
+                "source-layer": "points",
+                "paint": {"circle-color": "#ff0000", "circle-radius": 3}
+            }
+        ]
+    });
+    std::fs::write(&style, red_points.to_string()).expect("failed to write the style");
+
+    let map = martin.get("/ogc/styles/points/map?width=512&height=512").await;
+    assert_eq!(map.status(), 200, "{}", map.text());
+    let map = image::load_from_memory(map.body())
+        .expect("the map is an image")
+        .to_rgba8();
+    let red = map
+        .pixels()
+        .filter(|pixel| pixel[0] > 200 && pixel[1] < 80 && pixel[2] < 80)
+        .count();
+    assert!(red > 0, "no point was drawn");
+
     martin.stop().await;
 }
 

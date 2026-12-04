@@ -38,7 +38,7 @@ styles:
 
 Renders run on a dedicated thread pool.
 `rendering: true` sizes it from the logical CPU count, clamped to `2..=8`.
-The long form sets the number of render threads explicitly, how many [renderers](#renderers-per-worker) each keeps, the [tile size](#tile-size), the [pixel ratios](#pixel-ratio) tiles and static images are served at, and the size of the [ambient cache](#ambient-cache):
+The long form sets the number of render threads explicitly, how many [renderers](#renderers-per-worker) each keeps, the [tile size](#tile-size), and the [pixel ratios](#pixel-ratio) tiles and static images are served at:
 
 ```yaml
 styles:
@@ -53,8 +53,6 @@ styles:
         tile_size: 512
         # Whole-number @{n}x pixel ratios served, each 1 to 4 [default: [1, 2]]
         pixel_ratios: [1, 2]
-        # MB of MapLibre Native's cache of fetched tiles, glyphs and sprites, 0 to disable [default: 50 MiB]
-        ambient_cache_size_mb: 0
         # Indexed PNG palette; `false` keeps full-color RGBA [default: max_colors 128]
         png_palette:
             max_colors: 128
@@ -177,13 +175,12 @@ If all requests use the same style and pixel ratio, workers take them oldest fir
 
 --8<-- "images/styles/render-scheduling.svg"
 
-### Ambient cache
+### Fetched resources
 
-MapLibre Native keeps the tiles, glyphs and sprites its renderers fetch over the network in a cache of its own, in memory and shared by all of them, up to `ambient_cache_size_mb` MB (MapLibre Native's default of 50 MiB unless configured).
-Every fetched resource is compressed and stored there, and every fetch looks it up first.
-A cached resource spares a request only while its `Cache-Control` says it is fresh, and Martin sends none unless `cache_control` is set in the [configuration file](../config-file/index.md).
-When the style's sources are Martin's own, the tiles are already a local read away, so `ambient_cache_size_mb: 0` saves that work.
-Keep it for styles that fetch from other servers.
+Renderers share no cache of the tiles, glyphs and sprites they fetch over HTTP.
+A renderer that has not loaded a resource fetches it, even if another renderer already did.
+
+Martin no longer reads `ambient_cache_size_mb`, and warns about it as an unrecognized key.
 
 ### Graphics backend
 

@@ -55,7 +55,7 @@ pub fn remove_source(map: &MapHandle, id: &str) {
     drop(map.remove_style_source(id));
 }
 
-/// A `MapLibre` runtime shared by every renderer of a pool, with one ambient cache.
+/// A `MapLibre` runtime shared by every renderer of a pool.
 pub struct Runtime {
     /// The runtime.
     handle: mln_rs::Runtime,
@@ -83,9 +83,9 @@ impl Drop for Runtime {
 }
 
 impl Runtime {
-    /// Creates a runtime whose ambient cache holds up to `ambient_cache_bytes`
-    /// (`None` keeps `MapLibre`'s default, `Some(0)` disables it).
-    pub fn new(ambient_cache_bytes: Option<u64>) -> Result<Self, StyleError> {
+    /// Creates a runtime. mln-rs is built without its cache database, so the
+    /// runtime keeps none of the resources its renderers fetch.
+    pub fn new() -> Result<Self, StyleError> {
         let handle = mln_rs::Runtime::new(&RuntimeOptions::default())?;
         let listeners: Arc<Mutex<HashMap<MapId, Arc<StyleListener>>>> = Arc::default();
         let routes = Arc::downgrade(&listeners);
@@ -102,13 +102,6 @@ impl Runtime {
             }
         };
         block_on(&signal, handle.set_event_handler(handler)?, "event handler setup")?;
-        if let Some(bytes) = ambient_cache_bytes {
-            block_on(
-                &signal,
-                handle.set_maximum_ambient_cache_size(bytes)?,
-                "ambient cache setup",
-            )?;
-        }
         Ok(Self { handle, listeners })
     }
 }

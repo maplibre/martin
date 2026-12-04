@@ -285,14 +285,12 @@ impl StyleSources {
         tile_size: TileSize,
         renderers_per_worker: NonZeroUsize,
         static_renderers_per_worker: NonZeroUsize,
-        ambient_cache_bytes: Option<u64>,
     ) -> Result<(), StyleError> {
         self.pools = Some(RenderPools::new(
             workers,
             tile_size,
             renderers_per_worker,
             static_renderers_per_worker,
-            ambient_cache_bytes,
         )?);
         Ok(())
     }
