@@ -2,41 +2,28 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Martin: the open-source tile server for PostGIS, PMTiles and MBTiles</title>
+    <meta name="description" content="Martin serves vector and raster tiles from PostGIS, PMTiles, MBTiles, COG and GeoJSON, with styles, fonts and sprites for MapLibre. Try the live NYC taxi demo.">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
-    <meta property="og:url" content="https://maplibre.org" />
-    <meta property="og:title" content="Martin - vector tiles server" />
-    <meta property="og:description" content="Vector Tiles from Large Databases on the Fly" />
-    <meta property="og:image" content="%PUBLIC_URL%/logo.png" />
-    <meta name="msapplication-TileColor" content="#ffffff">
-    <meta name="msapplication-TileImage" content="%PUBLIC_URL%/favicons/ms-icon-144x144.png">
-    <meta name="theme-color" content="#ffffff">
-    <!--
-      Notice the use of %PUBLIC_URL% in the tags above.
-      It will be replaced with the URL of the `public` folder during the build.
-      Only files inside the `public` folder can be referenced from the HTML.
-
-      Unlike "/favicon.ico" or "favicon.ico", "%PUBLIC_URL%/favicon.ico" will
-      work correctly both with client-side routing and a non-root public URL.
-      Learn how to configure a non-root public URL by running `yarn run build`.
-    -->
-    <title>Martin - vector tiles server</title>
+    <meta property="og:url" content="https://martin.maplibre.org">
+    <meta property="og:title" content="Martin: the open-source tile server">
+    <meta property="og:description" content="Vector and raster tiles from PostGIS, PMTiles, MBTiles, COG and GeoJSON, served in milliseconds.">
+    <meta property="og:image" content="https://martin.maplibre.org/logo.png">
+    <meta name="theme-color" content="#f6f5fb" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0f0d1c" media="(prefers-color-scheme: dark)">
+    <script>
+      // Set the theme before the first paint, so a dark-mode visitor never sees a light flash.
+      try {
+        var t = localStorage.getItem('martin-demo-theme');
+        document.documentElement.dataset.theme =
+          t === 'light' || t === 'dark' ? t : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      } catch (e) {}
+    </script>
   </head>
   <body>
-    <noscript>
-      You need to enable JavaScript to run this app.
-    </noscript>
+    <noscript>The live map needs JavaScript. Martin's documentation is at https://maplibre.org/martin/.</noscript>
     <div id="root"></div>
-    <script type="module" src="src/index.tsx"></script>
-    <!--
-      This HTML file is a template.
-      If you open it directly in the browser, you will see an empty page.
-
-      You can add webfonts, meta tags, or analytics to this file.
-      The build step will place the bundled scripts into the <body> tag.
-
-      To begin the development, run `yarn start` or `yarn start`.
-      To create a production bundle, use `yarn run build` or `yarn build`.
-    -->
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
