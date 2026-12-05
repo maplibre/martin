@@ -17,8 +17,13 @@ services:
     restart: unless-stopped
     ports:
       - "3000:3000"
+    # Styles and sprites come from ./tiles; the basemap and fonts from ./tiles/data (`just demo::basemap`).
     command:
-      - postgres://postgres@db/db
+      - --config
+      - /config/config.yaml
+    volumes:
+      - ./tiles:/config:ro
+      - ./tiles/data:/data:ro
     depends_on:
       db:
         condition: service_healthy
