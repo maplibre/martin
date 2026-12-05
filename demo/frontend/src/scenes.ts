@@ -78,7 +78,8 @@ const HILLSHADE_OPACITY = { dark: 0.55, light: 0.85 } as const;
 function terrainSources(tiles: (path: string) => string): Record<string, SourceSpecification> {
   return {
     [CONTOUR_SOURCE]: {
-      attribution: 'Elevation: Mapzen Terrain Tiles',
+      attribution:
+        '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Elevation: Mapzen, USGS</a>',
       maxzoom: 14,
       minzoom: 9,
       tiles: [tiles('/contours/{z}/{x}/{y}')],
