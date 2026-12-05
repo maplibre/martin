@@ -184,7 +184,7 @@ const SOURCES = [
   'MBTiles',
   'COG',
   'GeoJSON',
-  'DuckDB',
+  'Other tile servers',
 ];
 
 const NEXT: { href: string; label: string; text: string }[] = [
@@ -271,7 +271,8 @@ export function Footer() {
         <p>
           Martin is part of <a href="https://maplibre.org">MapLibre</a>, open source under the MIT
           and Apache 2.0 licenses. Taxi data: NYC Taxi &amp; Limousine Commission. Elevation: Mapzen
-          Terrain Tiles. Map data © OpenStreetMap contributors.
+          Terrain Tiles, with 3DEP, GMTED2010 and SRTM data courtesy of the U.S. Geological Survey.
+          Map data © OpenStreetMap contributors.
         </p>
         <nav aria-label="Footer" className="footer-links">
           <a href={DOCS}>Docs</a>
