@@ -2,8 +2,8 @@ import { setWorkerUrl } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import DemoMap from './components/DemoMap';
 import { Footer, Header, HowItWorks, Install, Intro, IntroActions } from './components/Sections';
-import TaxiMap from './components/TaxiMap';
 import { useTheme } from './lib';
 import './styles.css';
 
@@ -18,7 +18,7 @@ export function App() {
         <section aria-label="Martin and its live demo" className="hero">
           <div className="hero-grid container">
             <Intro />
-            <TaxiMap theme={theme} />
+            <DemoMap theme={theme} />
             <IntroActions />
           </div>
         </section>

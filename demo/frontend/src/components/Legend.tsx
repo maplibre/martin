@@ -1,4 +1,6 @@
 import type { Metric } from '../data';
+import type { Theme } from '../lib';
+import { CONTOUR_INK } from '../scenes';
 
 interface Props {
   metric: Metric;
@@ -35,6 +37,40 @@ export default function Legend({ metric, breaks, ramp, empty, compact = false }:
         </div>
       </div>
       {!compact && <p className="legend-note">Each colour holds a sixth of the zones in view.</p>}
+    </figure>
+  );
+}
+
+/** What the terrain scene's lines and shading mean. */
+export function TerrainLegend({ theme }: { theme: Theme }) {
+  const ink = CONTOUR_INK[theme].line;
+  return (
+    <figure className="legend">
+      <figcaption className="field-label">Terrain</figcaption>
+      <ul className="terrain-key">
+        <li>
+          <svg aria-hidden="true" height="10" viewBox="0 0 28 10" width="28">
+            <path
+              d="M1 7 C 8 2, 18 9, 27 3"
+              fill="none"
+              opacity="0.6"
+              stroke={ink}
+              strokeWidth="1"
+            />
+          </svg>
+          Contour line
+        </li>
+        <li>
+          <svg aria-hidden="true" height="10" viewBox="0 0 28 10" width="28">
+            <path d="M1 7 C 8 2, 18 9, 27 3" fill="none" stroke={ink} strokeWidth="2" />
+          </svg>
+          Every fifth line, labelled in metres
+        </li>
+        <li>
+          <span aria-hidden="true" className="hillshade-swatch" />
+          Hillshade, lit from the north-west
+        </li>
+      </ul>
     </figure>
   );
 }

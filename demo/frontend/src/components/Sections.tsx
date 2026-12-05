@@ -84,26 +84,50 @@ export function IntroActions() {
   );
 }
 
-const SERVED: { icon: IconName; title: string; text: string; endpoint: string }[] = [
+const SERVED: { icon: IconName; title: string; text: string; endpoints: string[] }[] = [
   {
-    endpoint: '/get_trips/{z}/{x}/{y}?date_from=2017-01-01&date_to=2017-01-31&hour=18',
+    endpoints: ['/get_trips/{z}/{x}/{y}?date_from=2017-01-01&date_to=2017-01-31&hour=18'],
     icon: 'database',
     text: 'A PostGIS function aggregates 9.7 million trips for every tile request, with the filters as URL parameters.',
     title: 'Taxi zones, live from PostGIS',
   },
   {
-    endpoint: 'martin cp --mode bulk -> /basemap',
+    endpoints: ['/hillshade/{z}/{x}/{y}', '/contours/{z}/{x}/{y}'],
+    icon: 'mountain',
+    text: 'Martin fetches open elevation tiles and turns each one into shaded relief or contour lines as it is requested.',
+    title: 'Terrain, processed per tile',
+  },
+  {
+    endpoints: ['martin cp --mode bulk', '/basemap/{z}/{x}/{y}'],
     icon: 'layers',
-    text: 'Built from OpenStreetMap by Martin itself: New York at zooms 0-14 in 56 seconds, served from one MBTiles file.',
+    text: 'Built from OpenStreetMap by Martin itself: New York City and the Catskills in about 90 seconds, served from one MBTiles file.',
     title: 'Basemap, made by martin cp',
   },
   {
-    endpoint: '/style/light · /font/Noto Sans Bold/0-255 · /sprite/basemap',
+    endpoints: ['/style/light', '/font/Noto Sans Bold/0-255', '/sprite/basemap'],
     icon: 'palette',
     text: 'The light and dark styles, the label fonts and the icons all come from the same server.',
     title: 'Styles, fonts and sprites',
   },
 ];
+
+const URL_BREAK = /(?=[?&])/;
+
+/** An endpoint that may wrap only before its query parameters, never inside one. */
+function Endpoint({ path }: { path: string }) {
+  const parts = path.split(URL_BREAK);
+  return (
+    <span>
+      {parts.map((part, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the parts never reorder
+        <span key={i}>
+          {i > 0 ? <wbr /> : null}
+          {part}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 export function HowItWorks() {
   const titleId = useId();
@@ -114,7 +138,7 @@ export function HowItWorks() {
           One server behind the whole map
         </h2>
         <p className="section-lead">
-          Everything on the map above comes from a single Martin instance.
+          Every tile, style and font on the map above goes through a single Martin instance.
         </p>
         <div className="cards">
           {SERVED.map((s) => (
@@ -124,7 +148,11 @@ export function HowItWorks() {
               </span>
               <h3>{s.title}</h3>
               <p>{s.text}</p>
-              <code className="endpoint">{s.endpoint}</code>
+              <code className="endpoint">
+                {s.endpoints.map((e) => (
+                  <Endpoint key={e} path={e} />
+                ))}
+              </code>
             </article>
           ))}
         </div>
@@ -242,8 +270,8 @@ export function Footer() {
         </a>
         <p>
           Martin is part of <a href="https://maplibre.org">MapLibre</a>, open source under the MIT
-          and Apache 2.0 licenses. Taxi data: NYC Taxi &amp; Limousine Commission. Map data ©
-          OpenStreetMap contributors.
+          and Apache 2.0 licenses. Taxi data: NYC Taxi &amp; Limousine Commission. Elevation: Mapzen
+          Terrain Tiles. Map data © OpenStreetMap contributors.
         </p>
         <nav aria-label="Footer" className="footer-links">
           <a href={DOCS}>Docs</a>
