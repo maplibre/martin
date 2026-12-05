@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import maplibreLogo from '../assets/maplibre-logo.svg';
 import maplibrePin from '../assets/maplibre-pin.svg';
-import type { Theme } from '../lib';
+import { type Theme, WEB_UI } from '../lib';
 import CopyButton from './CopyButton';
 import Icon, { type IconName } from './Icon';
 
@@ -18,6 +18,7 @@ export function Header({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: 
         </a>
         <nav aria-label="Main" className="nav">
           <a href={DOCS}>Docs</a>
+          <a href={WEB_UI}>Web UI</a>
           <a href="#install">Install</a>
           <a className="nav-icon-link" href={GITHUB}>
             <Icon name="github" size={17} />
@@ -138,7 +139,8 @@ export function HowItWorks() {
           One server behind the whole map
         </h2>
         <p className="section-lead">
-          Every tile, style and font on the map above goes through a single Martin instance.
+          Every tile, style and font on the map above goes through a single Martin instance.{' '}
+          <a href={WEB_UI}>Browse them in its web UI</a>.
         </p>
         <div className="cards">
           {SERVED.map((s) => (

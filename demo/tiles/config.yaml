@@ -2,6 +2,8 @@
 # `just demo::basemap` builds data/nyc.mbtiles and downloads data/fonts first.
 listen_addresses: "0.0.0.0:3000"
 base_path: /tiles
+# Martin's web UI (catalog, tile and style previews) is part of the demo, so it is served to everyone.
+web_ui: enableforall
 
 postgres:
   connection_string: postgres://postgres@db/db
