@@ -57,6 +57,8 @@ def rewrite(style: dict, name: str) -> dict:
         if "name:nonlatin" in json.dumps(layout.get("text-field", "")):
             layout["text-field"] = ["coalesce", ["get", "name:latin"], ["get", "name"]]
         paint = layer.get("paint", {})
+        # The demo's sprite has no wood pattern; a plain fill shows the woods without it.
+        paint.pop("fill-pattern", None)
         if "text-halo-width" in paint:
             # A crisp halo keeps labels legible over the coloured taxi zones.
             paint["text-halo-blur"] = 0

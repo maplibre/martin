@@ -298,15 +298,10 @@ pre {
   color: inherit;
   display: inline-flex;
   gap: 6px;
-  margin-left: 10px;
+  margin-left: 18px;
   text-decoration: none;
 }
 
-.eyebrow-maplibre::before {
-  color: var(--faint);
-  content: '·';
-  margin-right: 4px;
-}
 
 .eyebrow {
   color: var(--brand-text);
@@ -363,6 +358,98 @@ pre {
 }
 
 /* Map card */
+
+/* Scene tabs: one per kind of source, above the map. */
+.scene-tabs {
+  display: grid;
+  gap: 4px;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: 6px;
+}
+
+.scene-tab {
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  display: grid;
+  gap: 1px;
+  justify-items: start;
+  padding: 8px 14px;
+  text-align: left;
+}
+
+.scene-tab strong {
+  color: var(--text);
+  font-family: var(--font-head);
+  font-size: 15px;
+}
+
+.scene-tab span {
+  font-size: 12.5px;
+}
+
+@media (hover: hover) {
+  .scene-tab:hover {
+    background: var(--surface-2);
+  }
+}
+
+.scene-tab[aria-pressed='true'] {
+  background: var(--brand-soft);
+}
+
+.scene-tab[aria-pressed='true'] strong,
+.scene-tab[aria-pressed='true'] span {
+  color: var(--brand-text);
+}
+
+.panel .chips {
+  flex-wrap: nowrap;
+}
+
+.panel .chip {
+  flex: 1 1 auto;
+  font-size: 12.5px;
+  justify-content: center;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.panel-note {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.terrain-key {
+  display: grid;
+  font-size: 13px;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.terrain-key li {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+}
+
+.terrain-key svg,
+.hillshade-swatch {
+  flex: none;
+  width: 28px;
+}
+
+.hillshade-swatch {
+  background: linear-gradient(135deg, #f4f4f2, #b9b9b4 55%, #6d6d69);
+  border-radius: 4px;
+  height: 12px;
+}
 
 .map-card {
   background: var(--surface);
@@ -484,23 +571,27 @@ pre {
   column-gap: 8px;
   display: grid;
   font-size: 12.5px;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto auto 1fr auto;
 }
 
-.source-row code {
-  display: none;
-}
-
-.source-kind {
+.source-name {
   color: var(--text);
   font-weight: 500;
   white-space: nowrap;
 }
 
+.source-kind {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
 .source-nums {
   color: var(--muted);
+  display: flex;
   font-family: var(--font-mono);
   font-size: 12px;
+  gap: 12px;
+  justify-content: end;
   white-space: nowrap;
 }
 
@@ -924,7 +1015,7 @@ fieldset {
 .cards {
   display: grid;
   gap: 20px;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .card {
@@ -961,8 +1052,9 @@ fieldset {
   background: var(--surface-2);
   border-radius: 8px;
   color: var(--text);
+  display: grid;
   font-size: 12.5px;
-  overflow-wrap: anywhere;
+  gap: 2px;
   padding: 8px 10px;
 }
 
@@ -1201,15 +1293,6 @@ fieldset {
     display: block;
   }
 
-  .tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .tab {
-    flex: none;
-  }
 
   /* Two short lines read better than one cut-off line. */
   .quick-cmd code {
@@ -1253,6 +1336,18 @@ fieldset {
   .map-stage {
     flex: none;
     height: 500px;
+  }
+
+  .scene-tab {
+    padding: 7px 12px;
+  }
+
+  .scene-tab span {
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    width: 100%;
   }
 
   .map-foot {

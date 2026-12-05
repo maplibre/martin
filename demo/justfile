@@ -8,7 +8,7 @@ set shell := ['bash', '-c']
 # Martin release that serves the demo and builds its basemap
 martin_image := 'ghcr.io/maplibre/martin:2.0.0'
 
-# Download New York OSM data and fonts, then build the basemap with `martin cp` (tiles/data/nyc.mbtiles)
+# Download New York OSM data and fonts, then build the basemap for New York City and the Catskills with `martin cp` (tiles/data/nyc.mbtiles)
 basemap:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -26,7 +26,7 @@ basemap:
     rm -f nyc.mbtiles
     docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/data" {{ martin_image }} \
         cp --mode bulk --config /data/basemap.yaml --output-file /data/nyc.mbtiles \
-        --format mvt --max-zoom 14 --bbox=-74.35,40.45,-73.65,40.95
+        --format mvt --max-zoom 14 --bbox=-74.65,40.45,-73.65,42.3
 
 build:
     docker compose build

@@ -1,11 +1,13 @@
 import {
   addProtocol,
   type ExpressionSpecification,
+  type LayerSpecification,
   type MapGeoJSONFeature,
   Map as MapLibreMap,
   type MapMouseEvent,
   NavigationControl,
   type StyleSpecification,
+  type VectorSourceSpecification,
   type VectorTileSource,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -19,9 +21,10 @@ import {
   useMedia,
   useTileStats,
 } from '../lib';
+import { composeStyle, type Overlays, SCENES, type SceneId } from '../scenes';
 import HourChart from './HourChart';
 import Icon from './Icon';
-import Legend from './Legend';
+import Legend, { TerrainLegend } from './Legend';
 
 const SOURCE = 'taxi';
 const SOURCE_LAYER = 'trips';
@@ -35,9 +38,14 @@ const MARTIN_SCHEME = /^martin:/;
 const HTTP_SCHEME = /^https?:/;
 /** Room the tooltip needs to the right of the pointer. */
 const TOOLTIP_WIDTH = 230;
+/** New York City and the Catskills: what the basemap covers. */
+const MAX_BOUNDS: [[number, number], [number, number]] = [
+  [-75, 40.2],
+  [-73.3, 42.55],
+];
 
 // Fetch tiles on the main thread rather than in MapLibre's worker, so that Resource Timing,
-// and with it the panel's live counters, sees every request the map makes to Martin.
+// and with it the live counters under the map, sees every request the map makes to Martin.
 addProtocol('martin', async (params, abort) => {
   const res = await fetch(params.url.replace(MARTIN_SCHEME, window.location.protocol), {
     signal: abort.signal,
@@ -47,25 +55,24 @@ addProtocol('martin', async (params, abort) => {
   return { data: await res.arrayBuffer() };
 });
 
-const viaProtocol = (url: string) => url.replace(HTTP_SCHEME, 'martin:');
+/** A Martin path as a tile URL that goes through the counting protocol. */
+const martinTiles = (path: string) => `${TILES_URL}${path}`.replace(HTTP_SCHEME, 'martin:');
 
 function taxiTiles(periodId: string, hour: Hour): string {
   const p = PERIODS.find((x) => x.id === periodId) ?? PERIODS[0];
-  return viaProtocol(
-    `${TILES_URL}/get_trips/{z}/{x}/{y}?date_from=${p.from}&date_to=${p.to}&hour=${hour}`,
-  );
+  return martinTiles(`/get_trips/{z}/{x}/{y}?date_from=${p.from}&date_to=${p.to}&hour=${hour}`);
 }
 
 /** Martin's style for the theme, with the basemap tiles routed through the counting protocol. */
-async function loadStyle(theme: Theme): Promise<StyleSpecification> {
+async function loadBasemap(theme: Theme): Promise<StyleSpecification> {
   const res = await fetch(`${TILES_URL}/style/${theme}`);
   if (!res.ok) throw new Error(`Style request failed: ${res.status}`);
   const style = (await res.json()) as StyleSpecification;
-  const base = style.sources.openmaptiles as VectorTileSource & { attribution?: string };
+  const base = style.sources.openmaptiles as VectorSourceSpecification;
   style.sources.openmaptiles = {
     attribution: base.attribution,
     maxzoom: 14,
-    tiles: [viaProtocol(`${TILES_URL}/basemap/{z}/{x}/{y}`)],
+    tiles: [martinTiles('/basemap/{z}/{x}/{y}')],
     type: 'vector',
   };
   return style;
@@ -112,141 +119,180 @@ function zoneValues(map: MapLibreMap, metric: MetricId): number[] {
   return [...byZone.values()];
 }
 
+interface Choices {
+  breaks: number[];
+  contours: boolean;
+  hillshade: boolean;
+  hour: Hour;
+  metricId: MetricId;
+  periodId: string;
+  scene: SceneId;
+  theme: Theme;
+  threeD: boolean;
+}
+
+/** What the scenes add to the basemap, for the current choices. */
+function overlays(c: Choices): Overlays {
+  return {
+    contours: c.contours,
+    hillshade: c.hillshade,
+    scene: c.scene,
+    taxiLayer: {
+      id: LAYER,
+      paint: {
+        'fill-extrusion-color': colorExpr(c.metricId, c.breaks, c.theme),
+        'fill-extrusion-height': heightExpr(c.metricId, c.breaks, c.threeD),
+        'fill-extrusion-opacity': 0.86,
+      },
+      source: SOURCE,
+      'source-layer': SOURCE_LAYER,
+      type: 'fill-extrusion',
+    } as LayerSpecification,
+    taxiSource: {
+      attribution: 'Taxi data: NYC TLC',
+      bounds: NYC_BOUNDS,
+      maxzoom: 14,
+      minzoom: 8,
+      promoteId: 'locationid',
+      tiles: [taxiTiles(c.periodId, c.hour)],
+      type: 'vector',
+    },
+    theme: c.theme,
+    threeD: c.threeD,
+  };
+}
+
+/** Apply the basemap with every overlay for the choices; MapLibre diffs it against what is shown. */
+function restyle(map: MapLibreMap | null, base: StyleSpecification | null, c: Choices) {
+  if (map && base) map.setStyle(composeStyle(base, overlays(c), martinTiles));
+}
+
 interface Hovered {
   x: number;
   y: number;
   props: Record<string, string | number>;
 }
 
-/** Zones go above the roads and under the labels: before the first symbol layer after the last line layer. */
-function zoneSlot(layers: readonly { type: string }[]): number {
-  let lastLine = -1;
-  for (const [i, l] of layers.entries()) if (l.type === 'line') lastLine = i;
-  const slot = layers.findIndex((l, i) => i > lastLine && l.type === 'symbol');
-  return slot < 0 ? layers.length : slot;
-}
-
-function SourceRow({ kind, name, stats }: { kind: string; name: string; stats: TileStats }) {
+function SourceRow({ name, kind, stats }: { name: string; kind: string; stats: TileStats }) {
   return (
     <div className="source-row">
       <span aria-hidden="true" className="live-dot" />
+      <span className="source-name">{name}</span>
       <span className="source-kind">{kind}</span>
-      <code>{name}</code>
-      <span className="source-nums">
-        {stats.count > 0 ? (
-          <>
-            <strong>{stats.count}</strong> tiles · <strong>{Math.round(stats.median ?? 0)}</strong>{' '}
-            ms
-          </>
-        ) : (
-          'loading…'
-        )}
-      </span>
+      {stats.count > 0 ? (
+        <span className="source-nums">
+          <span>
+            <strong>{stats.count}</strong> tiles
+          </span>
+          <span>
+            <strong>{Math.round(stats.median ?? 0)}</strong> ms
+          </span>
+        </span>
+      ) : (
+        <span className="source-nums">waiting</span>
+      )}
     </div>
   );
 }
 
-export default function TaxiMap({ theme }: { theme: Theme }) {
+export default function DemoMap({ theme }: { theme: Theme }) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
+  const basemap = useRef<StyleSpecification | null>(null);
   const isPhone = useMedia(PHONE);
   const reducedMotion = useMedia('(prefers-reduced-motion: reduce)');
 
+  const [scene, setScene] = useState<SceneId>('taxi');
   const [metricId, setMetricId] = useState<MetricId>('trips');
   const [periodId, setPeriodId] = useState('january');
   const [hour, setHour] = useState<Hour>(-1);
   const [playing, setPlaying] = useState(false);
   const [threeD, setThreeD] = useState(true);
+  const [hillshade, setHillshade] = useState(true);
+  const [contours, setContours] = useState(true);
   const [breaks, setBreaks] = useState<number[]>([]);
   const [hovered, setHovered] = useState<Hovered | null>(null);
   const periodLabelId = useId();
+  const layersLabelId = useId();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const taxiStats = useTileStats('/get_trips/');
   const baseStats = useTileStats('/basemap/');
+  const hillshadeStats = useTileStats('/hillshade/');
+  const contourStats = useTileStats('/contours/');
+  const elevationStats = useTileStats('/elevation/');
 
   const metric = METRICS.find((m) => m.id === metricId) ?? METRICS[0];
   const period = PERIODS.find((p) => p.id === periodId) ?? PERIODS[0];
 
   // The latest choices, for map callbacks that outlive a render.
-  const state = useRef({ breaks, hour, metricId, periodId, theme, threeD });
+  const state = useRef<Choices>({
+    breaks,
+    contours,
+    hillshade,
+    hour,
+    metricId,
+    periodId,
+    scene,
+    theme,
+    threeD,
+  });
   useEffect(() => {
-    state.current = { breaks, hour, metricId, periodId, theme, threeD };
+    state.current = {
+      breaks,
+      contours,
+      hillshade,
+      hour,
+      metricId,
+      periodId,
+      scene,
+      theme,
+      threeD,
+    };
   });
 
   // Create the map once.
   useEffect(() => {
     if (!container.current) return;
-    const s = state.current;
     const phone = window.matchMedia(PHONE).matches;
+    const camera = SCENES[0].camera[phone ? 'phone' : 'desktop'];
     const map = new MapLibreMap({
       attributionControl: { compact: true },
-      // On a phone, turn the map so Manhattan runs up the screen.
-      bearing: phone ? 29 : -20,
-      center: phone ? [-73.965, 40.745] : [-73.94, 40.74],
+      ...camera,
       container: container.current,
       cooperativeGestures: true,
-      maxBounds: [
-        [NYC_BOUNDS[0] - 0.4, NYC_BOUNDS[1] - 0.3],
-        [NYC_BOUNDS[2] + 0.4, NYC_BOUNDS[3] + 0.3],
-      ],
+      maxBounds: MAX_BOUNDS,
+      maxPitch: 70,
       maxZoom: 16,
-      minZoom: 9,
-      pitch: s.threeD ? 50 : 0,
+      minZoom: 8,
       style: { layers: [], sources: {}, version: 8 },
-      zoom: phone ? 10.75 : 10.9,
     });
     mapRef.current = map;
     if (!phone) {
       // Keep the data clear of the control panel.
       map.setPadding({ bottom: 0, left: PANEL_WIDTH + 28, right: 0, top: 0 });
-      map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
+      map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
     }
-    loadStyle(s.theme)
-      .then((style) => map.setStyle(style))
+    loadBasemap(state.current.theme)
+      .then((style) => {
+        basemap.current = style;
+        restyle(map, style, state.current);
+      })
       .catch(() => setFailed(true));
 
-    map.on('style.load', () => {
-      const cur = state.current;
-      if (map.getSource(SOURCE)) return;
-      const layers = map.getStyle().layers;
-      const firstLabel = layers[zoneSlot(layers)]?.id;
-      map.addSource(SOURCE, {
-        attribution: 'Taxi data: NYC TLC',
-        bounds: NYC_BOUNDS,
-        maxzoom: 14,
-        minzoom: 8,
-        promoteId: 'locationid',
-        tiles: [taxiTiles(cur.periodId, cur.hour)],
-        type: 'vector',
-      });
-      map.addLayer(
-        {
-          id: LAYER,
-          paint: {
-            'fill-extrusion-color': colorExpr(cur.metricId, cur.breaks, cur.theme),
-            'fill-extrusion-height': heightExpr(cur.metricId, cur.breaks, cur.threeD),
-            'fill-extrusion-opacity': 0.86,
-          },
-          source: SOURCE,
-          'source-layer': SOURCE_LAYER,
-          type: 'fill-extrusion',
-        },
-        firstLabel,
-      );
-    });
-    map.once('load', () => {
-      // A phone has no room for the attribution text; it stays behind the (i) button.
-      if (phone)
+    // A phone has no room for the attribution text; it stays behind the (i) button.
+    // MapLibre opens it again whenever a style change adds attribution, so close it after each one.
+    if (phone)
+      map.on('styledata', () => {
         container.current
           ?.querySelector('.maplibregl-compact-show')
           ?.classList.remove('maplibregl-compact-show');
-    });
+      });
     map.on('error', (e) => console.warn(e.error?.message));
 
     let hoveredId: string | number | undefined;
     const clearHover = () => {
-      if (hoveredId !== undefined) {
+      if (hoveredId !== undefined && map.getSource(SOURCE)) {
         map.setFeatureState(
           { id: hoveredId, source: SOURCE, sourceLayer: SOURCE_LAYER },
           { hover: false },
@@ -283,7 +329,7 @@ export default function TaxiMap({ theme }: { theme: Theme }) {
     const reclass = () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
-        if (!map.getSource(SOURCE)) return;
+        if (state.current.scene !== 'taxi' || !map.getSource(SOURCE)) return;
         const next = quantileBreaks(zoneValues(map, state.current.metricId), CLASSES);
         setBreaks((prev) => (prev.join() === next.join() ? prev : next));
       }, 120);
@@ -300,30 +346,37 @@ export default function TaxiMap({ theme }: { theme: Theme }) {
     };
   }, []);
 
-  // Theme: swap the basemap style, keeping the taxi source and layer.
+  // Theme: load the other basemap style and put the overlays back on it.
   const shownTheme = useRef(theme);
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map || shownTheme.current === theme) return;
+    if (shownTheme.current === theme) return;
     shownTheme.current = theme;
-    loadStyle(theme)
-      .then((style) =>
-        map.setStyle(style, {
-          transformStyle: (prev, next) => {
-            if (!prev?.sources[SOURCE]) return next;
-            const layer = prev.layers.find((l) => l.id === LAYER);
-            const layers = [...next.layers];
-            if (layer) layers.splice(zoneSlot(layers), 0, layer);
-            return {
-              ...next,
-              layers,
-              sources: { ...next.sources, [SOURCE]: prev.sources[SOURCE] },
-            };
-          },
-        }),
-      )
+    loadBasemap(theme)
+      .then((style) => {
+        basemap.current = style;
+        restyle(mapRef.current, style, state.current);
+      })
       .catch(() => setFailed(true));
   }, [theme]);
+
+  // Scene, layer switches and 2D/3D change which overlays show and whether the ground is raised.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: these choices reach restyle through state.current.
+  useEffect(() => {
+    restyle(mapRef.current, basemap.current, state.current);
+  }, [scene, hillshade, contours, threeD]);
+
+  // A new scene flies the camera to it.
+  const shownScene = useRef(scene);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || shownScene.current === scene) return;
+    shownScene.current = scene;
+    setHovered(null);
+    const s = SCENES.find((x) => x.id === scene) ?? SCENES[0];
+    const camera = { ...s.camera[isPhone ? 'phone' : 'desktop'], pitch: threeD ? s.pitch3d : 0 };
+    if (reducedMotion) map.jumpTo(camera);
+    else map.flyTo({ ...camera, duration: 2400 });
+  }, [scene, isPhone, threeD, reducedMotion]);
 
   // New period or hour: point the source at new tile URLs, which Martin answers from PostGIS.
   useEffect(() => {
@@ -345,15 +398,15 @@ export default function TaxiMap({ theme }: { theme: Theme }) {
     map.setPaintProperty(LAYER, 'fill-extrusion-height', heightExpr(metricId, breaks, threeD));
   }, [metricId, breaks, theme, threeD]);
 
-  const firstPitch = useRef(true);
+  // The 2D/3D switch tilts the camera. Only the switch does: a new scene brings its own pitch,
+  // and easing here would cut that flight short.
+  const shownThreeD = useRef(threeD);
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
-    if (firstPitch.current) {
-      firstPitch.current = false;
-      return;
-    }
-    const pitch = threeD ? 50 : 0;
+    if (!map || shownThreeD.current === threeD) return;
+    shownThreeD.current = threeD;
+    const s = SCENES.find((x) => x.id === state.current.scene) ?? SCENES[0];
+    const pitch = threeD ? s.pitch3d : 0;
     if (reducedMotion) map.jumpTo({ pitch });
     else map.easeTo({ duration: 600, pitch });
   }, [threeD, reducedMotion]);
@@ -373,6 +426,27 @@ export default function TaxiMap({ theme }: { theme: Theme }) {
     if (!playing && hour === -1) setHour(0);
     setPlaying(!playing);
   };
+  const chooseScene = (id: SceneId) => {
+    setPlaying(false);
+    setScene(id);
+  };
+
+  const sceneTabs = (
+    <fieldset aria-label="Demo" className="scene-tabs">
+      {SCENES.map((s) => (
+        <button
+          aria-pressed={s.id === scene}
+          className="scene-tab"
+          key={s.id}
+          onClick={() => chooseScene(s.id)}
+          type="button"
+        >
+          <strong>{s.label}</strong>
+          <span>{s.kind}</span>
+        </button>
+      ))}
+    </fieldset>
+  );
 
   const metricControl = (
     <fieldset aria-label="What to show" className="segmented">
@@ -423,6 +497,32 @@ export default function TaxiMap({ theme }: { theme: Theme }) {
     />
   );
 
+  const layersControl = (
+    <div>
+      <span className="field-label" id={layersLabelId}>
+        Layers
+      </span>
+      <fieldset aria-labelledby={layersLabelId} className="chips">
+        <button
+          aria-pressed={hillshade}
+          className="chip"
+          onClick={() => setHillshade(!hillshade)}
+          type="button"
+        >
+          Hillshade
+        </button>
+        <button
+          aria-pressed={contours}
+          className="chip"
+          onClick={() => setContours(!contours)}
+          type="button"
+        >
+          Contours
+        </button>
+      </fieldset>
+    </div>
+  );
+
   const threeDToggle = (
     <fieldset aria-label="Map view" className="segmented segmented-small">
       <button aria-pressed={!threeD} onClick={() => setThreeD(false)} type="button">
@@ -434,16 +534,42 @@ export default function TaxiMap({ theme }: { theme: Theme }) {
     </fieldset>
   );
 
+  const taxi = scene === 'taxi';
+  const controls = taxi ? (
+    <>
+      {metricControl}
+      {periodControl}
+      {hourControl}
+    </>
+  ) : (
+    <>
+      {layersControl}
+      <p className="panel-note">
+        Martin fetches open elevation tiles, then shades the relief and traces the contour lines for
+        each tile it serves.
+      </p>
+    </>
+  );
+
   const sources = (
     <div className="sources">
       <span className="field-label">Served live by Martin</span>
-      <SourceRow kind="Zones · PostGIS" name="get_trips" stats={taxiStats} />
-      <SourceRow kind="Basemap · MBTiles" name="basemap" stats={baseStats} />
+      {taxi ? (
+        <SourceRow kind="PostGIS" name="Zones" stats={taxiStats} />
+      ) : (
+        <>
+          <SourceRow kind="baked" name="Hillshade" stats={hillshadeStats} />
+          <SourceRow kind="traced" name="Contours" stats={contourStats} />
+          {threeD ? <SourceRow kind="proxied" name="Elevation" stats={elevationStats} /> : null}
+        </>
+      )}
+      <SourceRow kind="MBTiles" name="Basemap" stats={baseStats} />
     </div>
   );
 
   return (
     <div className="map-card">
+      {sceneTabs}
       <div className="map-stage">
         <div className="map" ref={container} />
 
@@ -457,14 +583,12 @@ export default function TaxiMap({ theme }: { theme: Theme }) {
           <aside aria-label="Map controls" className="panel" style={{ width: PANEL_WIDTH }}>
             <header className="panel-head">
               <div>
-                <h2>NYC taxi pickups</h2>
-                <p>9.7M trips · Jan 2017</p>
+                <h2>{taxi ? 'NYC taxi pickups' : 'Catskill Mountains'}</h2>
+                <p>{taxi ? '9.7M trips in January 2017' : 'Relief made per tile'}</p>
               </div>
               {threeDToggle}
             </header>
-            {metricControl}
-            {periodControl}
-            {hourControl}
+            {controls}
           </aside>
         )}
 
@@ -472,9 +596,13 @@ export default function TaxiMap({ theme }: { theme: Theme }) {
           <>
             <div className="phone-bar">
               <div>
-                <strong>NYC taxi {metric.label.toLowerCase()}</strong>
+                <strong>
+                  {taxi ? `NYC taxi ${metric.label.toLowerCase()}` : 'Catskill Mountains'}
+                </strong>
                 <span>
-                  {period.label} · {hourLabel(hour)}
+                  {taxi
+                    ? `${period.label}, ${hourLabel(hour).toLowerCase()}`
+                    : 'Relief made per tile'}
                 </span>
               </div>
               <button
@@ -498,15 +626,14 @@ export default function TaxiMap({ theme }: { theme: Theme }) {
             </div>
             {sheetOpen ? (
               <section aria-label="Map controls" className="sheet">
-                {metricControl}
-                {periodControl}
-                {hourControl}
+                {controls}
+                {threeDToggle}
               </section>
             ) : null}
           </>
         ) : null}
 
-        {hovered ? (
+        {hovered && taxi ? (
           <div
             className="tooltip"
             role="status"
@@ -529,13 +656,17 @@ export default function TaxiMap({ theme }: { theme: Theme }) {
         ) : null}
       </div>
       <div className="map-foot">
-        <Legend
-          breaks={breaks}
-          compact={isPhone}
-          empty={EMPTY[theme]}
-          metric={metric}
-          ramp={RAMPS[theme]}
-        />
+        {taxi ? (
+          <Legend
+            breaks={breaks}
+            compact={isPhone}
+            empty={EMPTY[theme]}
+            metric={metric}
+            ramp={RAMPS[theme]}
+          />
+        ) : (
+          <TerrainLegend theme={theme} />
+        )}
         {sources}
       </div>
     </div>
