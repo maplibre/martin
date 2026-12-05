@@ -13,6 +13,7 @@ Every tile, style and font on it goes through a single Martin instance (`tiles/c
 | both      | Light and dark style | styles `light`, `dark` (`tiles/styles`)           | `tiles/prepare_styles.py`          |
 | both      | Label fonts          | Noto Sans                                         | `just demo::basemap`               |
 | both      | Map icons            | sprite `basemap` (`tiles/sprites/basemap`)        | in this repo                       |
+| -         | Web UI at `/tiles/`  | `web_ui: enableforall`                            | built into Martin                  |
 
 The terrain sources fetch their input from `elevation-tiles-prod.s3.amazonaws.com` on demand,
 so that scene needs Martin to reach the internet. nginx caches what Martin returns.
