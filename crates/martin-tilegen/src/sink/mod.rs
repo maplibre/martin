@@ -11,7 +11,7 @@ use tilejson::TileJSON;
 #[cfg(feature = "mbtiles")]
 pub use crate::sink::mbtiles::{MbtilesOptions, MbtilesSink};
 #[cfg(feature = "pmtiles")]
-pub use crate::sink::pmtiles::PmtilesSink;
+pub use crate::sink::pmtiles::{MetadataEditError, PmtilesMetadataEdits, PmtilesSink};
 use crate::{TileGenResult, TileOrder};
 
 /// One finished tile: encoded, compressed, and tagged for deduplication.

@@ -105,6 +105,10 @@ pub enum TileGenError {
 
     #[error(transparent)]
     Pmtiles(#[from] pmtiles::PmtError),
+
+    #[cfg(feature = "pmtiles")]
+    #[error(transparent)]
+    MetadataEdit(#[from] crate::MetadataEditError),
 }
 
 impl From<SourceError> for TileGenError {

@@ -23,8 +23,8 @@ use martin_tile_utils::{Encoding, WEB_MERCATOR_QUAD};
 use martin_tilegen::plan::{TableDef, Untranslatable};
 use martin_tilegen::source::{FeatureSource, SourceChain, WkbError};
 use martin_tilegen::{
-    GenerateConfig, MbtilesOptions, MbtilesSink, PmtilesSink, Progress, SortConfig, Summary, TileFormat, TileGenError,
-    TileGenResult, generate,
+    GenerateConfig, MbtilesOptions, MbtilesSink, PmtilesMetadataEdits, PmtilesSink, Progress, SortConfig, Summary,
+    TileFormat, TileGenError, TileGenResult, generate,
 };
 use mbtiles::{HASH_ALGORITHM, HashAlgorithm, MbtType, MbtTypeCli, check_metadata_edit};
 use mlt_core::encoder::{EncoderConfig, Network};
@@ -78,6 +78,7 @@ struct GenerateOptions {
     mvt_preserve_ring_start: bool,
     mvt_keep_unused_keys: bool,
     mbtiles: MbtilesOptions,
+    pmtiles: PmtilesMetadataEdits,
 }
 
 impl GenerateOptions {
@@ -98,8 +99,6 @@ impl GenerateOptions {
         let mbtiles_only: Vec<&str> = [
             ("--mbtiles-type", args.mbt_type.is_some()),
             ("--skip-agg-tiles-hash", args.skip_agg_tiles_hash),
-            ("--set-meta", !args.set_meta.is_empty()),
-            ("--delete-meta", !args.delete_meta.is_empty()),
         ]
         .into_iter()
         .filter_map(|(option, used)| used.then_some(option))
@@ -110,6 +109,11 @@ impl GenerateOptions {
             });
         }
         check_metadata_edit(&args.set_meta, &args.delete_meta).map_err(TileGenError::from)?;
+        let pmtiles = if is_pmtiles(&args.output_file) {
+            PmtilesMetadataEdits::new(args.set_meta.clone(), args.delete_meta.clone()).map_err(TileGenError::from)?
+        } else {
+            PmtilesMetadataEdits::default()
+        };
         if let Some((_, algorithm)) = args.set_meta.iter().find(|(key, _)| key == HASH_ALGORITHM)
             && HashAlgorithm::parse(algorithm).is_none()
         {
@@ -173,6 +177,7 @@ impl GenerateOptions {
                 set_meta: args.set_meta,
                 delete_meta: args.delete_meta,
             },
+            pmtiles,
         })
     }
 }
@@ -556,8 +561,9 @@ async fn run(
     let output = options.output_file;
     let mut interrupt = Interrupt::register()?;
     let sink = {
-        let (output, format, mbtiles) = (output.clone(), generate_config.format, options.mbtiles);
-        tokio::task::spawn_blocking(move || Output::create(&output, format, encoding, mbtiles)).await??
+        let (output, format, mbtiles, pmtiles) =
+            (output.clone(), generate_config.format, options.mbtiles, options.pmtiles);
+        tokio::task::spawn_blocking(move || Output::create(&output, format, encoding, mbtiles, pmtiles)).await??
     };
 
     let task = tokio::task::spawn_blocking({
@@ -687,9 +693,15 @@ enum Output {
 }
 
 impl Output {
-    fn create(path: &Path, format: TileFormat, encoding: Encoding, mbtiles: MbtilesOptions) -> TileGenResult<Self> {
+    fn create(
+        path: &Path,
+        format: TileFormat,
+        encoding: Encoding,
+        mbtiles: MbtilesOptions,
+        pmtiles: PmtilesMetadataEdits,
+    ) -> TileGenResult<Self> {
         if is_pmtiles(path) {
-            PmtilesSink::create(path, format, encoding).map(Self::Pmtiles)
+            PmtilesSink::create_with(path, format, encoding, pmtiles).map(Self::Pmtiles)
         } else {
             MbtilesSink::create_with(path, mbtiles).map(Self::Mbtiles)
         }
