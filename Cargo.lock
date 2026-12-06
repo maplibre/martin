@@ -284,7 +284,6 @@ checksum = "3019c0b8d883a8a17df3129e417ef463c087807d245e8881a31d583dee1c0519"
 dependencies = [
  "cfg-if",
  "const-random",
- "getrandom 0.3.4",
  "getrandom 0.4.3",
  "once_cell",
  "serde",
@@ -3573,6 +3572,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "geo"
+version = "0.34.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "43cad1d88f3185936357649ac8f332585d859b2cda6725ba362afb1ccfc25452"
+dependencies = [
+ "float_next_after 2.0.0",
+ "geo-types",
+ "geographiclib-rs",
+ "i_overlay 9.2.1",
+ "log",
+ "num-traits",
+ "rand 0.10.4",
+ "rand_pcg",
+ "robust",
+ "rstar 0.14.0",
+ "sif-itree",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "geo-index"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4402,15 +4421,15 @@ name = "i_key_sort"
 version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d73d122b937fca067feb0ad74f62388920272b27c356d4df2d0cfdd59e044cf0"
-dependencies = [
- "rayon",
-]
 
 [[package]]
 name = "i_key_sort"
 version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "14269ee362009550495e20650ff3c2bca14a8147fe251e216760381ffed90b6f"
+dependencies = [
+ "rayon",
+]
 
 [[package]]
 name = "i_overlay"
@@ -4422,7 +4441,6 @@ dependencies = [
  "i_key_sort 0.10.3",
  "i_shape 1.18.0",
  "i_tree 0.18.0",
- "rayon",
 ]
 
 [[package]]
@@ -4435,6 +4453,7 @@ dependencies = [
  "i_key_sort 0.12.0",
  "i_shape 5.0.0",
  "i_tree 0.20.0",
+ "rayon",
 ]
 
 [[package]]
@@ -5903,7 +5922,7 @@ dependencies = [
 name = "map-tile-toolkit"
 version = "0.4.3"
 dependencies = [
- "geo",
+ "geo 0.34.0",
  "geo-types",
  "geojson 1.0.0",
  "hotpath 0.33.1",
@@ -6048,7 +6067,7 @@ dependencies = [
  "duckdb",
  "env_logger",
  "futures",
- "geo",
+ "geo 0.34.0",
  "geo-index",
  "geo-traits",
  "geo-types",
@@ -6114,7 +6133,7 @@ dependencies = [
  "blazediff",
  "brotli 9.1.3",
  "flate2",
- "geo",
+ "geo 0.34.0",
  "geojson 1.0.0",
  "image",
  "image-webp",
@@ -6176,7 +6195,7 @@ dependencies = [
  "cel",
  "criterion",
  "flume",
- "geo",
+ "geo 0.34.0",
  "geo-index",
  "geo-traits",
  "geo-types",
@@ -6224,7 +6243,7 @@ dependencies = [
 name = "martin-vendored-cql2"
 version = "0.6.2"
 dependencies = [
- "geo",
+ "geo 0.34.0",
  "geo-types",
  "geojson 1.0.0",
  "geozero",
@@ -6780,7 +6799,7 @@ dependencies = [
  "fast-mvt 0.8.1",
  "fastpfor",
  "fsst-rs",
- "geo",
+ "geo 0.33.1",
  "geo-types",
  "hex",
  "hilbert_2d",
@@ -6815,7 +6834,7 @@ dependencies = [
  "fast-mvt 0.8.1",
  "fastpfor",
  "fsst-rs",
- "geo",
+ "geo 0.33.1",
  "geo-types",
  "hex",
  "hilbert_2d",
@@ -10594,7 +10613,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",

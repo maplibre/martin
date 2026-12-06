@@ -2093,8 +2093,8 @@ fn a_passage_looping_around_a_courtyard_cuts_a_ring() {
         w71 Ttunnel=building_passage Nn49,n40
     "};
     insta::assert_snapshot!(cut_features(passage_table("2.5"), opl), @"
-    buildings 102: 3 polygons, 0.8416
-    roofs 102: 1 polygons, 0.1584
+    buildings 102: 3 polygons, 0.8415
+    roofs 102: 1 polygons, 0.1585
     ");
 }
 
