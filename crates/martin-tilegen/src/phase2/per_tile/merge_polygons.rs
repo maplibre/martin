@@ -132,7 +132,8 @@ fn snap(shapes: &MultiPolygon<f64>) -> MultiPolygon<f64> {
     let ring = |ring: &LineString<f64>| -> Option<LineString<f64>> {
         let mut coords: Vec<Coord<f64>> = Vec::with_capacity(ring.0.len());
         for c in &ring.0 {
-            // `+ 0.0` turns -0.0 into 0.0: geo 0.34's sweep line asserts on a -0.0 beside a 0.0 (georust/geo#1601).
+            // `+ 0.0` turns -0.0 into 0.0: geo 0.34's `is_valid` treats them as different points,
+            // so it panics on or rejects valid polygons that meet there (one case is georust/geo#1601).
             let c = Coord::from((c.x.round() + 0.0, c.y.round() + 0.0));
             if coords.last() != Some(&c) {
                 coords.push(c);
@@ -182,11 +183,7 @@ mod tests {
 
     use super::*;
 
-    #[test]
-    fn a_union_with_a_vertex_snapped_to_negative_zero_is_kept() {
-        let shape = MultiPolygon::new(vec![
-            polygon![(x: -5.0, y: 0.0), (x: -0.3, y: 5.0), (x: 0.0, y: 10.0), (x: 5.0, y: 0.0)],
-        ]);
+    fn merged_vertices(shapes: &[MultiPolygon<f64>]) -> Vec<Vertex> {
         let window = Rect::new((-100.0, -100.0), (100.0, 100.0)).to_polygon();
         let op = MergePolygons {
             min_area: 0.0,
@@ -196,9 +193,30 @@ mod tests {
             group_by: None,
             warned: Arc::default(),
         };
-        let geom = union(&[shape], &window, &op).expect("the union is valid");
-        let mut vertices = geom.vertices;
+        let mut vertices = union(shapes, &window, &op).expect("the union is valid").vertices;
         vertices.sort_unstable();
-        assert_eq!(vertices, [[-5, 0], [0, 5], [0, 10], [5, 0]]);
+        vertices
+    }
+
+    #[test]
+    fn a_union_with_a_vertex_snapped_to_negative_zero_is_kept() {
+        let shape = MultiPolygon::new(vec![
+            polygon![(x: -5.0, y: 0.0), (x: -0.3, y: 5.0), (x: 0.0, y: 10.0), (x: 5.0, y: 0.0)],
+        ]);
+        assert_eq!(merged_vertices(&[shape]), [[-5, 0], [0, 5], [0, 10], [5, 0]]);
+    }
+
+    #[test]
+    fn snapping_never_writes_negative_zero() {
+        let shape = MultiPolygon::new(vec![
+            polygon![(x: -0.3, y: -0.2), (x: 10.0, y: -0.4), (x: 5.0, y: 10.0)],
+        ]);
+        let snapped = snap(&shape);
+        let coords: Vec<Coord<f64>> = snapped.iter().flat_map(|p| p.exterior().0.clone()).collect();
+        assert_eq!(coords.len(), 4);
+        for c in coords {
+            assert!(c.x.is_sign_positive() || c.x < 0.0, "{c:?}");
+            assert!(c.y.is_sign_positive() || c.y < 0.0, "{c:?}");
+        }
     }
 }
