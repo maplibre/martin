@@ -290,11 +290,21 @@ pub fn init_tracing(filter: &str, log_format: LogFormat, use_progress: bool) {
 /// The library crates that log at the level of `martin`, unless `RUST_LOG` sets their own.
 const MIRRORED_CRATES: [&str; 2] = ["martin_core", "cog_tiles"];
 
+/// Directives for crates whose warnings are noise, which a default filter adds after `warn`.
+///
+/// `actix_web_prom` warns on every request to a route whose pattern has a regex segment,
+/// such as `{y:[0-9]+}`, and then labels the request's metrics with the pattern as it is.
+const QUIET_CRATES: [&str; 1] = ["actix_web_prom=error"];
+
 /// Ensures that the log levels of [`MIRRORED_CRATES`] match the level `RUST_LOG` gives `directive_prefix`, e.g. `martin=`.
+///
+/// Without `RUST_LOG`, `martin` and [`MIRRORED_CRATES`] log at `info` and every other crate at `warn`,
+/// except [`QUIET_CRATES`], so that a dependency's warnings, such as `MapLibre` failing to decode a tile,
+/// are not lost.
 #[must_use]
 pub fn ensure_library_log_levels_match(env_filter: Option<String>, directive_prefix: &'static str) -> String {
     let Some(rust_log) = env_filter else {
-        let mut filter = format!("{directive_prefix}info");
+        let mut filter = format!("warn,{},{directive_prefix}info", QUIET_CRATES.join(","));
         filter.extend(MIRRORED_CRATES.map(|krate| format!(",{krate}=info")));
         return filter;
     };
@@ -389,9 +399,12 @@ mod tests {
     }
 
     #[test]
-    fn unset_rust_log_logs_every_crate_at_info() {
+    fn unset_rust_log_logs_martin_at_info_and_other_crates_at_warn() {
         let actual = ensure_library_log_levels_match(None, "martin=");
-        assert_eq!(actual, "martin=info,martin_core=info,cog_tiles=info");
+        assert_eq!(
+            actual,
+            "warn,actix_web_prom=error,martin=info,martin_core=info,cog_tiles=info"
+        );
     }
 
     #[test]

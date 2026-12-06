@@ -153,7 +153,10 @@ impl MbtileCopierInt {
     #[hotpath::measure]
     async fn run_simple(self) -> MbtResult<SqliteConnection> {
         let mut conn = self.src_mbt.open_readonly().await?;
-        let (src_type, _) = self.src_mbt.detect_type(&mut conn).await?;
+        let (src_type, warnings) = self.src_mbt.detect_type(&mut conn).await?;
+        for warning in warnings {
+            warn!(mbtiles.file = %self.src_mbt, "{warning}");
+        }
         let src_algorithm = self.src_mbt.get_hash_algorithm(&mut conn).await?;
         conn.close().await?;
 
