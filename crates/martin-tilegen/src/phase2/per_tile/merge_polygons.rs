@@ -132,7 +132,8 @@ fn snap(shapes: &MultiPolygon<f64>) -> MultiPolygon<f64> {
     let ring = |ring: &LineString<f64>| -> Option<LineString<f64>> {
         let mut coords: Vec<Coord<f64>> = Vec::with_capacity(ring.0.len());
         for c in &ring.0 {
-            let c = Coord::from((c.x.round(), c.y.round()));
+            // `+ 0.0` turns -0.0 into 0.0: geo 0.34's sweep line asserts on a -0.0 beside a 0.0 (georust/geo#1601).
+            let c = Coord::from((c.x.round() + 0.0, c.y.round() + 0.0));
             if coords.last() != Some(&c) {
                 coords.push(c);
             }
@@ -171,4 +172,33 @@ fn to_geom(shapes: &MultiPolygon<f64>) -> GeomBuf {
         }
     }
     geom
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use geo_types::polygon;
+
+    use super::*;
+
+    #[test]
+    fn a_union_with_a_vertex_snapped_to_negative_zero_is_kept() {
+        let shape = MultiPolygon::new(vec![
+            polygon![(x: -5.0, y: 0.0), (x: -0.3, y: 5.0), (x: 0.0, y: 10.0), (x: 5.0, y: 0.0)],
+        ]);
+        let window = Rect::new((-100.0, -100.0), (100.0, 100.0)).to_polygon();
+        let op = MergePolygons {
+            min_area: 0.0,
+            min_hole_area: 0.0,
+            distance: 0.0,
+            buffer: 0.0,
+            group_by: None,
+            warned: Arc::default(),
+        };
+        let geom = union(&[shape], &window, &op).expect("the union is valid");
+        let mut vertices = geom.vertices;
+        vertices.sort_unstable();
+        assert_eq!(vertices, [[-5, 0], [0, 5], [0, 10], [5, 0]]);
+    }
 }
