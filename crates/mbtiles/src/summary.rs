@@ -14,6 +14,7 @@ use serde::Serialize;
 use size_format::SizeFormatterSI;
 use sqlx::{SqliteExecutor, query};
 use tilejson::Bounds;
+use tracing::warn;
 
 use crate::{MbtError, MbtResult, MbtType, Mbtiles, invert_y_value};
 
@@ -117,7 +118,10 @@ impl Mbtiles {
     where
         for<'e> &'e mut T: SqliteExecutor<'e>,
     {
-        let (mbt_type, _) = self.detect_type(&mut *conn).await?;
+        let (mbt_type, warnings) = self.detect_type(&mut *conn).await?;
+        for warning in warnings {
+            warn!(mbtiles.file = %self, "{warning}");
+        }
         let file_size = PathBuf::from_str(self.filepath())
             .ok()
             .and_then(|p| p.metadata().ok())

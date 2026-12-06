@@ -227,8 +227,9 @@ Martin leaves `MESA_SHADER_CACHE_DIR` and `MESA_SHADER_CACHE_DISABLE` alone when
 
 ## Logs
 
-MapLibre logs its own messages under targets starting with `mln` (such as `mln_style::parse_style`), which Martin's default log filter hides.
-`RUST_LOG=martin=info,mln=warn` shows MapLibre's warnings and errors, such as a tile or a glyph range that failed to load.
+MapLibre logs its own messages under targets starting with `mln` (such as `mln_style::parse_style`).
+Martin's default log filter shows their warnings and errors, such as a tile or a glyph range that failed to load.
+`RUST_LOG=martin=info,mln=info` also shows MapLibre's informational messages.
 
 ## Static images
 

@@ -568,7 +568,7 @@ impl Mbtiles {
     /// See [`MbtType`] for more information.
     ///
     /// Problems that do not stop the file from being read, like a missing unique tile index,
-    /// are logged and returned as warnings. Callers that write into the file should treat
+    /// are returned as warnings for the caller to report. Callers that write into the file should treat
     /// [`MbtWarning::NoUniquenessConstraint`] as an error, since conflict handling needs it.
     #[hotpath::measure]
     pub async fn detect_type<T>(&self, conn: &mut T) -> MbtResult<(MbtType, Vec<MbtWarning>)>
@@ -583,9 +583,6 @@ impl Mbtiles {
             .await?
             .into_iter()
             .collect();
-        for warning in &warnings {
-            warn!(mbtiles.file = %self, "{warning}");
-        }
 
         Ok((typ, warnings))
     }
@@ -909,7 +906,11 @@ LIMIT 1;"
         // Note that hex() always returns upper-case HEX values
         let algorithm = self.get_hash_algorithm(&mut *conn).await?;
         let computed = algorithm.sql_hash("tile_data");
-        let sql = match self.detect_type(&mut *conn).await?.0 {
+        let (mbt_type, warnings) = self.detect_type(&mut *conn).await?;
+        for warning in warnings {
+            warn!(mbtiles.file = %self, "{warning}");
+        }
+        let sql = match mbt_type {
             MbtType::Flat => {
                 info!(
                     mbtiles.file = %self,
@@ -1006,8 +1007,12 @@ LIMIT 1;"
     }
 
     pub async fn examine_diff(&self, conn: &mut SqliteConnection) -> MbtResult<PatchFileInfo> {
+        let (mbt_type, warnings) = self.detect_type(&mut *conn).await?;
+        for warning in warnings {
+            warn!(mbtiles.file = %self, "{warning}");
+        }
         let info = PatchFileInfo {
-            mbt_type: self.detect_type(&mut *conn).await?.0,
+            mbt_type,
             agg_tiles_hash: self.get_agg_tiles_hash(&mut *conn).await?,
             agg_tiles_hash_before_apply: self.get_metadata_value(&mut *conn, AGG_TILES_HASH_BEFORE_APPLY).await?,
             agg_tiles_hash_after_apply: self.get_metadata_value(&mut *conn, AGG_TILES_HASH_AFTER_APPLY).await?,
