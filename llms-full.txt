@@ -1120,7 +1120,7 @@ sudo systemctl restart apache2
 
 ## Logging
 
-By default, Martin's own modules (`martin` and `martin_core`) log at `info` level. When something goes wrong, enable debug logging for all modules and pick a readable format:
+By default, Martin's own modules (`martin`, `martin_core` and `cog_tiles`) log at `info` level, and every other module, such as MapLibre's renderer or the PostgreSQL driver, at `warn`. When something goes wrong, enable debug logging for all modules and pick a readable format:
 
 ```bash
 export RUST_LOG=debug
@@ -6023,7 +6023,7 @@ Martin leaves `MESA_SHADER_CACHE_DIR` and `MESA_SHADER_CACHE_DISABLE` alone when
 
 ## Logs
 
-MapLibre logs its own messages under targets starting with `mln` (such as `mln_style::parse_style`), which Martin's default log filter hides. `RUST_LOG=martin=info,mln=warn` shows MapLibre's warnings and errors, such as a tile or a glyph range that failed to load.
+MapLibre logs its own messages under targets starting with `mln` (such as `mln_style::parse_style`). Martin's default log filter shows their warnings and errors, such as a tile or a glyph range that failed to load. `RUST_LOG=martin=info,mln=info` also shows MapLibre's informational messages.
 
 ## Static images
 

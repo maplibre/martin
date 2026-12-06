@@ -2043,7 +2043,7 @@
 
 <h1 id="troubleshooting">Troubleshooting</h1>
 <h2 id="logging">Logging</h2>
-<p>By default, Martin's own modules (<code>martin</code> and <code>martin_core</code>) log at <code>info</code> level.
+<p>By default, Martin's own modules (<code>martin</code>, <code>martin_core</code> and <code>cog_tiles</code>) log at <code>info</code> level, and every other module, such as MapLibre's renderer or the PostgreSQL driver, at <code>warn</code>.
 When something goes wrong, enable debug logging for all modules and pick a readable format:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">RUST_LOG</span><span class="o">=</span>debug
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">RUST_LOG_FORMAT</span><span class="o">=</span>pretty

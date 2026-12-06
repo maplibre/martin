@@ -2,7 +2,7 @@
 
 ## Logging
 
-By default, Martin's own modules (`martin` and `martin_core`) log at `info` level. When something goes wrong, enable debug logging for all modules and pick a readable format:
+By default, Martin's own modules (`martin`, `martin_core` and `cog_tiles`) log at `info` level, and every other module, such as MapLibre's renderer or the PostgreSQL driver, at `warn`. When something goes wrong, enable debug logging for all modules and pick a readable format:
 
 ```bash
 export RUST_LOG=debug

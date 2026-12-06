@@ -2697,8 +2697,9 @@ For a read-only container, mount a small <code>tmpfs</code> at <code>/tmp</code>
 </span></code></pre></div>
 <p>Martin leaves <code>MESA_SHADER_CACHE_DIR</code> and <code>MESA_SHADER_CACHE_DISABLE</code> alone when they are set.</p>
 <h2 id="logs">Logs</h2>
-<p>MapLibre logs its own messages under targets starting with <code>mln</code> (such as <code>mln_style::parse_style</code>), which Martin's default log filter hides.
-<code>RUST_LOG=martin=info,mln=warn</code> shows MapLibre's warnings and errors, such as a tile or a glyph range that failed to load.</p>
+<p>MapLibre logs its own messages under targets starting with <code>mln</code> (such as <code>mln_style::parse_style</code>).
+Martin's default log filter shows their warnings and errors, such as a tile or a glyph range that failed to load.
+<code>RUST_LOG=martin=info,mln=info</code> also shows MapLibre's informational messages.</p>
 <h2 id="static-images">Static images</h2>
 <div class="admonition info">
 <p class="admonition-title">Info</p>
