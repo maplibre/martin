@@ -1175,8 +1175,13 @@ async fn refuses_pmtiles_metadata_edits_it_cannot_store() {
         ),
         (
             "--set-meta",
-            "minzoom=x",
-            "ERROR `--set-meta minzoom=x`: invalid digit found in string",
+            "minzoom=3",
+            "ERROR `--set-meta minzoom` is refused for `.pmtiles` output: its header records the `minzoom` of the tiles written",
+        ),
+        (
+            "--set-meta",
+            "center=170,0,1",
+            "ERROR `--set-meta center=170,0,1` lies outside the output's bounds -179.2731475830078,-67.52519226074219,162.60118103027344,84.93092346191406",
         ),
         (
             "--delete-meta",
@@ -1186,13 +1191,15 @@ async fn refuses_pmtiles_metadata_edits_it_cannot_store() {
     ] {
         let log = MartinCp::bulk()
             .with_postgres()
+            .arg("--source")
+            .arg("points1")
             .arg("--output-file")
             .arg(&output)
             .arg(option)
             .arg(edit)
             .run_expecting_failure()
             .await;
-        assert_eq!(log.trim_end(), expected);
+        assert_eq!(log.lines().last(), Some(expected));
         assert!(!output.exists());
     }
 }

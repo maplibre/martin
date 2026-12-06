@@ -211,10 +211,11 @@ override both the comments and the computed keys, e.g. `--set-meta "attribution=
 
 In `.pmtiles` output:
 
-- `minzoom`, `maxzoom`, `bounds` and `center` are set in the archive header too, which is where readers
-  take them from. For the same reason `--delete-meta` refuses them.
-- `bounds` and `center` take comma-separated numbers, as in MBTiles, e.g. `--set-meta center=10,20,4`.
-  `vector_layers` takes a JSON array. Other keys are stored as text.
+- Readers take `minzoom`, `maxzoom`, `bounds` and `center` from the archive header, so `--delete-meta` refuses
+  them. `--set-meta` refuses `minzoom`, `maxzoom` and `bounds` too, as the header records those of the tiles written.
+- `--set-meta center=lon,lat,zoom` sets the header's center too, and must lie within the bounds, e.g.
+  `--set-meta center=10,20,4`. Without it, the center is the first comment's, else the middle of the bounds.
+- `vector_layers` takes a JSON array. Other keys are stored as text.
 - Edits of `format` and `compression` are refused, since the writer sets the format and the header records
   both. So are edits of `tilejson`, `tiles`, `data`, `grids`, `scheme`, and the MBTiles-only `json` and hash keys.
 

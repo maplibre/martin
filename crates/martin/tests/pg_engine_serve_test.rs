@@ -11,7 +11,7 @@ use martin::config::primitives::IdResolver;
 use martin::generate::layers::{LowerOptions, lower_table};
 use martin::generate::postgres::PgScanSource;
 use martin_tile_utils::{Encoding, TileCoord, decode_gzip};
-use martin_tilegen::{GenerateConfig, MbtilesSink, Progress, SortConfig, TileFormat, generate};
+use martin_tilegen::{GenerateConfig, MbtilesOptions, MbtilesSink, Progress, SortConfig, TileFormat, generate};
 use mbtiles::Mbtiles;
 use mlt_core::mvt::mvt_to_feature_collection;
 
@@ -67,7 +67,7 @@ async fn generated(builder: &PostgresAutoDiscoveryBuilder, info: TableInfo) -> B
         generate(
             &source,
             source.plan(),
-            MbtilesSink::create(&sink_path).unwrap(),
+            MbtilesSink::create(&sink_path, MbtilesOptions::default()).unwrap(),
             &config,
             tilejson::tilejson! { tiles: vec![] },
             &Progress::default(),

@@ -11,7 +11,7 @@ use martin_tilegen::plan::{ColumnDef, LayerDef, Plan, SortDef, TableDef};
 use martin_tilegen::props::{KeyId, Prop};
 use martin_tilegen::source::{Crs, FeatureBatch, Geometry, MemorySource, SourceFeature};
 use martin_tilegen::{
-    GenerateConfig, LayerGrid, MbtilesSink, Progress, SortConfig, TileFormat, generate, render_block,
+    GenerateConfig, LayerGrid, MbtilesOptions, MbtilesSink, Progress, SortConfig, TileFormat, generate, render_block,
 };
 use mbtiles::Mbtiles;
 
@@ -153,7 +153,7 @@ fn generated(dir: &std::path::Path) -> BTreeMap<(u8, u32, u32), Vec<u8>> {
                 generate(
                     &MemorySource { batches: batches() },
                     &plan(),
-                    MbtilesSink::create(&path).unwrap(),
+                    MbtilesSink::create(&path, MbtilesOptions::default()).unwrap(),
                     &config,
                     tilejson::tilejson! { tiles: vec![] },
                     &Progress::default(),

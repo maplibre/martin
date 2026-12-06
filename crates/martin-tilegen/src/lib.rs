@@ -50,7 +50,7 @@ pub use crate::sink::{EncodedTile, TileSink};
 #[cfg(feature = "mbtiles")]
 pub use crate::sink::{MbtilesOptions, MbtilesSink};
 #[cfg(feature = "pmtiles")]
-pub use crate::sink::{MetadataEditError, PmtilesMetadataEdits, PmtilesSink};
+pub use crate::sink::{MetadataEditError, PmtilesMetadataEdits, PmtilesOptions, PmtilesSink};
 pub use crate::sort::SortConfig;
 pub use crate::tile::{MAX_ZOOM, TileId, TileOrder};
 
