@@ -183,7 +183,11 @@ mod tests {
 
     use super::*;
 
-    fn merged_vertices(shapes: &[MultiPolygon<f64>]) -> Vec<Vertex> {
+    #[test]
+    fn a_union_with_a_vertex_snapped_to_negative_zero_is_kept() {
+        let shape = MultiPolygon::new(vec![
+            polygon![(x: -5.0, y: 0.0), (x: -0.3, y: 5.0), (x: 0.0, y: 10.0), (x: 5.0, y: 0.0)],
+        ]);
         let window = Rect::new((-100.0, -100.0), (100.0, 100.0)).to_polygon();
         let op = MergePolygons {
             min_area: 0.0,
@@ -193,17 +197,9 @@ mod tests {
             group_by: None,
             warned: Arc::default(),
         };
-        let mut vertices = union(shapes, &window, &op).expect("the union is valid").vertices;
+        let mut vertices = union(&[shape], &window, &op).expect("the union is valid").vertices;
         vertices.sort_unstable();
-        vertices
-    }
-
-    #[test]
-    fn a_union_with_a_vertex_snapped_to_negative_zero_is_kept() {
-        let shape = MultiPolygon::new(vec![
-            polygon![(x: -5.0, y: 0.0), (x: -0.3, y: 5.0), (x: 0.0, y: 10.0), (x: 5.0, y: 0.0)],
-        ]);
-        assert_eq!(merged_vertices(&[shape]), [[-5, 0], [0, 5], [0, 10], [5, 0]]);
+        assert_eq!(vertices, [[-5, 0], [0, 5], [0, 10], [5, 0]]);
     }
 
     #[test]
