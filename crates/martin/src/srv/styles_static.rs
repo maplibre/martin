@@ -559,15 +559,16 @@ mod tests {
 
     macro_rules! call {
         ($req:expr, $styles:expr) => {{
+            let app = App::new()
+                .app_data(web::Data::new($styles))
+                .app_data(web::Data::new(SrvConfig::default()));
+            #[cfg(feature = "_tiles")]
+            let app = app.app_data(web::Data::new(crate::tile_source_manager::TileSourceManager::new(
+                None,
+                crate::config::file::OnInvalid::Abort,
+            )));
             let app = init_service(
-                App::new()
-                    .app_data(web::Data::new($styles))
-                    .app_data(web::Data::new(SrvConfig::default()))
-                    .app_data(web::Data::new(crate::tile_source_manager::TileSourceManager::new(
-                        None,
-                        crate::config::file::OnInvalid::Abort,
-                    )))
-                    .service(get_rendered_static_style)
+                app.service(get_rendered_static_style)
                     .service(post_rendered_static_style),
             )
             .await;
