@@ -1093,12 +1093,115 @@ async fn refuses_mbtiles_options_for_pmtiles_output() {
         .arg("--skip-agg-tiles-hash")
         .arg("--set-meta")
         .arg("name=x")
-        .arg("--delete-meta")
-        .arg("bounds")
         .run_expecting_failure()
         .await;
-    insta::assert_snapshot!(log, @"ERROR `--mode bulk` reads `--mbtiles-type`, `--skip-agg-tiles-hash`, `--set-meta`, `--delete-meta` only for `.mbtiles` output");
+    insta::assert_snapshot!(log, @"ERROR `--mode bulk` reads `--mbtiles-type`, `--skip-agg-tiles-hash` only for `.mbtiles` output");
     assert!(!output.exists());
+}
+
+#[tokio::test]
+async fn martin_serves_the_metadata_edits_of_pmtiles_output() {
+    let dir = temp_dir();
+    let pmtiles = dir.path().join("out.pmtiles");
+    MartinCp::bulk()
+        .with_postgres()
+        .arg("--source")
+        .arg("points1")
+        .arg("--output-file")
+        .arg(&pmtiles)
+        .arg("--max-zoom")
+        .arg("1")
+        .arg("--set-meta")
+        .arg("attribution=© OpenStreetMap contributors")
+        .arg("--set-meta")
+        .arg("center=10,20,1")
+        .arg("--set-meta")
+        .arg("custom=value")
+        .arg("--delete-meta")
+        .arg("generator")
+        .run()
+        .await;
+    let mut martin = Martin::builder()
+        .arg(&pmtiles)
+        .start()
+        .await
+        .expect("failed to start martin");
+    let tilejson = martin.redacted_json(&martin.get("/out").await);
+    insta::assert_json_snapshot!(tilejson, @r#"
+    {
+      "attribution": "© OpenStreetMap contributors",
+      "bounds": [
+        -179.2731475830078,
+        -67.52519226074219,
+        162.60118103027344,
+        84.93092346191406
+      ],
+      "center": [
+        10.0,
+        20.0,
+        1
+      ],
+      "custom": "value",
+      "format": "mlt",
+      "maxzoom": 1,
+      "minzoom": 0,
+      "name": "out",
+      "tilejson": "3.0.0",
+      "tiles": [],
+      "vector_layers": [
+        {
+          "fields": {
+            "gid": "Number"
+          },
+          "id": "points1",
+          "maxzoom": 1,
+          "minzoom": 0
+        }
+      ]
+    }
+    "#);
+    martin.stop().await;
+}
+
+#[tokio::test]
+async fn refuses_pmtiles_metadata_edits_it_cannot_store() {
+    let dir = temp_dir();
+    let output = dir.path().join("out.pmtiles");
+    for (option, edit, expected) in [
+        (
+            "--set-meta",
+            "hash_algorithm=xxh3",
+            "ERROR `--set-meta` and `--delete-meta` cannot edit `hash_algorithm` in `.pmtiles` output",
+        ),
+        (
+            "--set-meta",
+            "minzoom=3",
+            "ERROR `--set-meta minzoom` is refused for `.pmtiles` output: its header records the `minzoom` of the tiles written",
+        ),
+        (
+            "--set-meta",
+            "center=170,0,1",
+            "ERROR `--set-meta center=170,0,1` lies outside the output's bounds -179.2731475830078,-67.52519226074219,162.60118103027344,84.93092346191406",
+        ),
+        (
+            "--delete-meta",
+            "bounds",
+            "ERROR `--delete-meta bounds` has no effect on `.pmtiles` output: readers take `bounds` from its header",
+        ),
+    ] {
+        let log = MartinCp::bulk()
+            .with_postgres()
+            .arg("--source")
+            .arg("points1")
+            .arg("--output-file")
+            .arg(&output)
+            .arg(option)
+            .arg(edit)
+            .run_expecting_failure()
+            .await;
+        assert_eq!(log.lines().last(), Some(expected));
+        assert!(!output.exists());
+    }
 }
 
 #[tokio::test]

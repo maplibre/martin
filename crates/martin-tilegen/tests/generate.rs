@@ -15,9 +15,9 @@ use martin_tilegen::source::{
     Crs, FeatureBatch, FeatureSource, Geometry, MemorySource, SourceError, SourceFeature, SourceResult,
 };
 use martin_tilegen::{
-    Activity, ClipMode, EncodedTile, ExprErrors, GenerateConfig, LayerGrid, LayerSliceErrors, MbtilesSink,
-    PixelThreshold, Progress, Role, SortConfig, Stage, Summary, TileFormat, TileGenResult, TileOrder, TileSink,
-    generate,
+    Activity, ClipMode, EncodedTile, ExprErrors, GenerateConfig, LayerGrid, LayerSliceErrors, MbtilesOptions,
+    MbtilesSink, PixelThreshold, Progress, Role, SortConfig, Stage, Summary, TileFormat, TileGenResult, TileOrder,
+    TileSink, generate,
 };
 use mbtiles::Mbtiles;
 use mlt_core::encoder::{EncoderConfig, Network, Profile};
@@ -135,7 +135,7 @@ fn run(source: &impl FeatureSource, plan: &Plan, dir: &Path, threads: usize) -> 
                 generate(
                     source,
                     plan,
-                    MbtilesSink::create(&path).unwrap(),
+                    MbtilesSink::create(&path, MbtilesOptions::default()).unwrap(),
                     &config,
                     tilejson::tilejson! { tiles: vec![] },
                     &Progress::default(),
