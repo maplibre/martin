@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](<https://keepachangelog.com/en/1.0.0/>
 
 ## \[Unreleased\]
 
+## [2.1.0](<https://github.com/maplibre/martin/compare/martin-v2.0.0...martin-v2.1.0>) - 2026-12-07
+
+- to improve performance, the static renderer now can fetch the possibly underlying MVT tiles instead of going via MLT conversions ([\#4177](<https://github.com/maplibre/martin/pull/4177>))
+- bulk mode can set and delete metadata of a .pmtiles output ([\#4181](<https://github.com/maplibre/martin/pull/4181>))
+- we now show every crate's warnings by default to prevent static rendering warnings going "missing"/unnoticed ([\#4176](<https://github.com/maplibre/martin/pull/4176>))
+- various dependency updates
+
 ## [2.0.0](<https://github.com/maplibre/martin/compare/martin-v1.16.1...martin-v2.0.0>) - 2026-12-02
 
 > \[!NOTE\] Martin 2.0 is the first stable release since 1.16.1. These notes cover everything since 1.16.1, so you do not need to read the notes of the ten betas. If you ran a beta, [Since 2.0.0-beta.8](<#since-200-beta8>) lists what changed since the last one.
