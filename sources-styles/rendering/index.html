@@ -1789,6 +1789,45 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#styles-that-use-martins-own-sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Styles that use Martin's own sources
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Styles that use Martin&#x27;s own sources">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#relative-urls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Relative URLs
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mlt-encoding" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        MLT encoding
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#indexed-palette-png" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2551,6 +2590,28 @@ The long form sets the number of render threads explicitly, how many <a href="#r
 </span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="w">            </span><span class="nt">webp</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80</span>
 </span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="w">            </span><span class="nt">jpeg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80</span>
 </span></code></pre></div>
+<h2 id="styles-that-use-martins-own-sources">Styles that use Martin's own sources</h2>
+<p>The renderer fetches tiles, glyphs and sprites over HTTP, including the ones this Martin serves.</p>
+<h3 id="relative-urls">Relative URLs</h3>
+<p>Write URLs to Martin's own resources as paths, for example <code>"url": "/my_source"</code>.
+Before rendering, Martin prefixes each path with the address the render request arrived on and the <code>route_prefix</code>, for example <code>http://127.0.0.1:3000/my_source</code>.
+<code>/style/&lt;style_id&gt;</code> expands the same paths for browsers, so one style file works for both.</p>
+<h3 id="mlt-encoding">MLT encoding</h3>
+<p>A source can declare <code>"encoding": "mlt"</code> so that browsers request MLT tiles.
+If that source points at this Martin and Martin stores its tiles as MVT, the renderer requests MVT instead.
+Martin then serves the stored tiles and skips converting each tile to MLT.</p>
+<p><svg id="render-own-tiles" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 230" width="100%" role="img" aria-label="A style source that asks Martin for MLT. If its URL points at this Martin, the renderer asks for MVT and gets the stored tiles. If it points at a public hostname, Martin converts every tile to MLT."><title>A style source that asks Martin for MLT. If its URL points at this Martin, the renderer asks for MVT and gets the stored tiles. If it points at a public hostname, Martin converts every tile to MLT.</title><style>#render-own-tiles{font-family:var(--md-text-font-family,system-ui),system-ui,sans-serif;font-size:13px}#render-own-tiles text{dominant-baseline:central;fill:var(--md-default-fg-color,#000000de)}#render-own-tiles .muted{fill:var(--md-default-fg-color--light,#0000008a)}#render-own-tiles .s{font-size:11px}#render-own-tiles .t{font-weight:600}#render-own-tiles .mono{font-family:var(--md-code-font-family,ui-monospace),ui-monospace,monospace;font-size:12px}#render-own-tiles .box{fill:var(--md-code-bg-color,#f5f5f5);stroke:var(--md-default-fg-color--lighter,#00000052);stroke-width:1.5}#render-own-tiles .good{fill:#2e9e5b;fill-opacity:.15;stroke:#2e9e5b;stroke-width:1.5}#render-own-tiles .slow{fill:#f57c00;fill-opacity:.15;stroke:#f57c00;stroke-width:1.5}#render-own-tiles .line{stroke:var(--md-default-fg-color--light,#0000008a);stroke-width:1.5;fill:none}#render-own-tiles .head{fill:var(--md-default-fg-color--light,#0000008a)}</style><defs><marker id="render-own-tiles-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs><rect class="box" x="10" y="75" width="190" height="80" rx="8"/><text class="s muted" x="24" y="94">style source</text><text class="mono" x="24" y="118">"url": "/cities"</text><text class="mono" x="24" y="138">"encoding": "mlt"</text><path class="line" d="M200 115H250" marker-end="url(#render-own-tiles-arrow)"/><rect class="box" x="252" y="90" width="150" height="50" rx="25"/><text class="t" x="327" y="115" text-anchor="middle">this Martin?</text><path class="line" d="M402 108C440 108 440 50 478 50" marker-end="url(#render-own-tiles-arrow)"/><path class="line" d="M402 122C440 122 440 180 478 180" marker-end="url(#render-own-tiles-arrow)"/><text class="s muted" x="468" y="32" text-anchor="end">relative, localhost, own IP</text><text class="s muted" x="468" y="198" text-anchor="end">public hostname</text><rect class="good" x="480" y="22" width="270" height="56" rx="8"/><text class="mono" x="496" y="40">"encoding": "mvt"</text><text class="t" x="496" y="62">stored tiles, as they are</text><rect class="slow" x="480" y="152" width="270" height="56" rx="8"/><text class="mono" x="496" y="170">"encoding": "mlt"</text><text class="t" x="496" y="192">each tile converted to MLT</text></svg></p>
+<p>Martin treats a source URL as its own in these cases:</p>
+<ul>
+<li>The URL is a path, such as <code>/my_source</code>.</li>
+<li>The URL uses <code>http://</code>, Martin's port, and the IP address the render request arrived on.</li>
+<li>The URL uses <code>http://</code>, Martin's port, and a loopback address Martin listens on, or <code>localhost</code> if Martin listens on any.
+  The default <code>listen_addresses: 0.0.0.0:3000</code> covers <code>127.0.0.1</code>, <code>[::]:3000</code> covers <code>[::1]</code>, <code>localhost:3000</code> covers both, and a loopback address such as <code>127.0.0.1:3000</code> covers only itself.</li>
+</ul>
+<p>Martin does not treat a public hostname, such as <code>https://tiles.example.com/my_source</code>, as its own, even when it points at this Martin.
+The renderer requests MLT from that URL, and Martin converts every tile to MLT.
+With <code>convert_to_mlt: disabled</code>, Martin sends the MVT tiles unchanged and the renderer draws nothing from them.
+Use a path instead to get the stored MVT tiles.</p>
 <h2 id="indexed-palette-png">Indexed (palette) PNG</h2>
 <p>Rendered PNG tiles and static images are indexed (palette) PNGs.
 For map tiles they are about a quarter of the size of full-color RGBA, with no visible difference.

@@ -5902,6 +5902,26 @@ styles:
             jpeg: 80
 ```
 
+## Styles that use Martin's own sources
+
+The renderer fetches tiles, glyphs and sprites over HTTP, including the ones this Martin serves.
+
+### Relative URLs
+
+Write URLs to Martin's own resources as paths, for example `"url": "/my_source"`. Before rendering, Martin prefixes each path with the address the render request arrived on and the `route_prefix`, for example `http://127.0.0.1:3000/my_source`. `/style/<style_id>` expands the same paths for browsers, so one style file works for both.
+
+### MLT encoding
+
+A source can declare `"encoding": "mlt"` so that browsers request MLT tiles. If that source points at this Martin and Martin stores its tiles as MVT, the renderer requests MVT instead. Martin then serves the stored tiles and skips converting each tile to MLT.
+
+Martin treats a source URL as its own in these cases:
+
+- The URL is a path, such as `/my_source`.
+- The URL uses `http://`, Martin's port, and the IP address the render request arrived on.
+- The URL uses `http://`, Martin's port, and a loopback address Martin listens on, or `localhost` if Martin listens on any. The default `listen_addresses: 0.0.0.0:3000` covers `127.0.0.1`, `[::]:3000` covers `[::1]`, `localhost:3000` covers both, and a loopback address such as `127.0.0.1:3000` covers only itself.
+
+Martin does not treat a public hostname, such as `https://tiles.example.com/my_source`, as its own, even when it points at this Martin. The renderer requests MLT from that URL, and Martin converts every tile to MLT. With `convert_to_mlt: disabled`, Martin sends the MVT tiles unchanged and the renderer draws nothing from them. Use a path instead to get the stored MVT tiles.
+
 ## Indexed (palette) PNG
 
 Rendered PNG tiles and static images are indexed (palette) PNGs. For map tiles they are about a quarter of the size of full-color RGBA, with no visible difference. JPEG and WebP are not affected, they follow the [quality](<#quality>) setting.
