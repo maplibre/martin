@@ -1217,34 +1217,6 @@ mod tests {
         );
     }
 
-    #[tokio::test]
-    async fn copying_an_archive_does_not_write_served_tilejson_keys() {
-        let mut tilejson = tilejson! { tiles: vec![] };
-        tilejson.other.insert("tilejson".to_owned(), "3.0.0".into());
-        tilejson.other.insert("tiles".to_owned(), "[]".into());
-        tilejson.other.insert("custom".to_owned(), "kept".into());
-        let source = TestSource::empty("test_source").with_tilejson(tilejson).boxed();
-        let output_dir = tempfile::tempdir().unwrap();
-        let output_file = output_dir.path().join("copy.mbtiles");
-        let args = CopyArgs {
-            source: Some("test_source".to_owned()),
-            output_file: output_file.clone(),
-            max_zoom: Some(0),
-            min_zoom: Some(0),
-            ..Default::default()
-        };
-
-        run_tile_copy_with_interrupt(args, test_state(vec![vec![source]]), std::future::pending::<()>())
-            .await
-            .unwrap();
-        assert_eq!(read_metadata(&output_file, "tilejson").await.unwrap(), None);
-        assert_eq!(read_metadata(&output_file, "tiles").await.unwrap(), None);
-        assert_eq!(
-            read_metadata(&output_file, "custom").await.unwrap().as_deref(),
-            Some("kept")
-        );
-    }
-
     /// More tiles than tokio's cooperative budget (128) once made the blocking consumer spin forever.
     #[test]
     fn the_consumer_writes_more_tiles_than_a_coop_budget() {

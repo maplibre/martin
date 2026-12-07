@@ -229,9 +229,11 @@ impl TileSink for PmtilesSink {
         self.edits.apply(&mut metadata)?;
         let mut json = serde_json::to_value(&metadata).map_err(std::io::Error::other)?;
         if let Value::Object(json) = &mut json {
-            // they describe a served TileJSON, not the archive
-            json.remove("tilejson");
-            json.remove("tiles");
+            // `tilejson` and `tiles` describe a served TileJSON, and the header holds `bounds` and `center`:
+            // a reader that kept them in the metadata too would serve them twice
+            for key in ["tilejson", "tiles", "bounds", "center"] {
+                json.remove(key);
+            }
         }
         self.writer.set_metadata(json.to_string());
         let (min, max) = (metadata.minzoom.unwrap_or(0), metadata.maxzoom.unwrap_or(0));
@@ -359,12 +361,14 @@ mod tests {
     }
 
     #[test]
-    fn the_archive_metadata_holds_no_served_tilejson_keys() {
+    fn the_archive_metadata_leaves_out_served_and_header_keys() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("out.pmtiles");
         let sink = PmtilesSink::create(&path, options(TileFormat::Mvt, Encoding::Uncompressed)).unwrap();
         let mut metadata = tilejson::tilejson! { tiles: vec![], name: "roads".to_owned() };
         (metadata.minzoom, metadata.maxzoom) = (Some(1), Some(1));
+        metadata.bounds = Some(Bounds::new(0.0, 0.0, 10.0, 20.0));
+        metadata.center = Some(Center::new(5.0, 10.0, 1));
         metadata.other.insert("generator".to_owned(), "martin".into());
         sink.finish(&metadata).unwrap();
 
