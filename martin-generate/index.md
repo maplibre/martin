@@ -121,7 +121,7 @@ Of a [table source](<https://maplibre.org/martin/sources-pg-tables/index.md>), b
 
 The tile server's [configuration and PostgreSQL arguments](<https://maplibre.org/martin/run-with-cli/index.md>) also apply, such as `--config` and `--pool-size`. A configuration file and connection strings cannot be combined.
 
-`--mbtiles-type`, `--skip-agg-tiles-hash`, `--set-meta` and `--delete-meta` work as in tile mode, for `.mbtiles` output only. Bulk mode refuses `--url-query`, `--on-duplicate`, `--concurrency` (its workers are `--threads`), `--save-config`, and `max_feature_count` in the config or as `--max-feature-count`. Tile mode refuses `--memory`, `--temp-dir`, `--threads` and `--mvt-quirk`.
+`--mbtiles-type` and `--skip-agg-tiles-hash` work as in tile mode, for `.mbtiles` output only. `--set-meta` and `--delete-meta` work as in tile mode for both outputs, see [Metadata](<#metadata>). Bulk mode refuses `--url-query`, `--on-duplicate`, `--concurrency` (its workers are `--threads`), `--save-config`, and `max_feature_count` in the config or as `--max-feature-count`. Tile mode refuses `--memory`, `--temp-dir`, `--threads` and `--mvt-quirk`.
 
 `--format mlt2` writes the same layers as `--format mlt` in the v2 wire format, and reads the v2-only `convert_to_mlt` key `allow_delta2`, which `--format mlt` refuses. Unlike tile mode, it does not keep M ordinates yet.
 
@@ -153,6 +153,15 @@ To set metadata such as `attribution`, `center` or `description`, add it to the 
 | `compression` | MBTiles only: `gzip`, `deflate` for `--encoding zlib`, or none for `--encoding none` |
 | `hash_algorithm`, `agg_tiles_hash`, `agg_tiles_hash_before_apply`, `agg_tiles_hash_after_apply` | Set by the MBTiles writer only, never by a comment. Pick the algorithm with `--set-meta hash_algorithm=xxh3` |
 | `center`, `version`, `legend`, `template` and custom keys | The value of the first comment that sets it |
+
+`--set-meta KEY=VALUE` and `--delete-meta KEY` edit this metadata once all tiles are written, so they override both the comments and the computed keys, e.g. `--set-meta "attribution=© OpenStreetMap contributors"`.
+
+In `.pmtiles` output:
+
+- Readers take `minzoom`, `maxzoom`, `bounds` and `center` from the archive header, so `--delete-meta` refuses them. `--set-meta` refuses `minzoom`, `maxzoom` and `bounds` too, as the header records those of the tiles written.
+- `--set-meta center=lon,lat,zoom` sets the header's center too, and must lie within the bounds, e.g. `--set-meta center=10,20,4`. Without it, the center is the first comment's, else the middle of the bounds.
+- `vector_layers` takes a JSON array. Other keys are stored as text.
+- Edits of `format` and `compression` are refused, since the writer sets the format and the header records both. So are edits of `tilejson`, `tiles`, `data`, `grids`, `scheme`, and the MBTiles-only `json` and hash keys.
 
 ### MVT quirks
 

@@ -2441,8 +2441,8 @@ serving, such as caching, are ignored.</p>
 </table>
 <p>The tile server's <a href="../run-with-cli/">configuration and PostgreSQL arguments</a> also apply, such as
 <code>--config</code> and <code>--pool-size</code>. A configuration file and connection strings cannot be combined.</p>
-<p><code>--mbtiles-type</code>, <code>--skip-agg-tiles-hash</code>, <code>--set-meta</code> and <code>--delete-meta</code> work as in tile mode,
-for <code>.mbtiles</code> output only. Bulk mode refuses <code>--url-query</code>, <code>--on-duplicate</code>, <code>--concurrency</code> (its
+<p><code>--mbtiles-type</code> and <code>--skip-agg-tiles-hash</code> work as in tile mode, for <code>.mbtiles</code> output only.
+<code>--set-meta</code> and <code>--delete-meta</code> work as in tile mode for both outputs, see <a href="#metadata">Metadata</a>. Bulk mode refuses <code>--url-query</code>, <code>--on-duplicate</code>, <code>--concurrency</code> (its
 workers are <code>--threads</code>), <code>--save-config</code>, and <code>max_feature_count</code> in the config or as
 <code>--max-feature-count</code>. Tile mode refuses <code>--memory</code>, <code>--temp-dir</code>, <code>--threads</code> and <code>--mvt-quirk</code>.</p>
 <p><code>--format mlt2</code> writes the same layers as <code>--format mlt</code> in the v2 wire format, and reads the v2-only
@@ -2519,6 +2519,18 @@ sets the computed keys itself:</p>
 </tr>
 </tbody>
 </table>
+<p><code>--set-meta KEY=VALUE</code> and <code>--delete-meta KEY</code> edit this metadata once all tiles are written, so they
+override both the comments and the computed keys, e.g. <code>--set-meta "attribution=© OpenStreetMap contributors"</code>.</p>
+<p>In <code>.pmtiles</code> output:</p>
+<ul>
+<li>Readers take <code>minzoom</code>, <code>maxzoom</code>, <code>bounds</code> and <code>center</code> from the archive header, so <code>--delete-meta</code> refuses
+  them. <code>--set-meta</code> refuses <code>minzoom</code>, <code>maxzoom</code> and <code>bounds</code> too, as the header records those of the tiles written.</li>
+<li><code>--set-meta center=lon,lat,zoom</code> sets the header's center too, and must lie within the bounds, e.g.
+  <code>--set-meta center=10,20,4</code>. Without it, the center is the first comment's, else the middle of the bounds.</li>
+<li><code>vector_layers</code> takes a JSON array. Other keys are stored as text.</li>
+<li>Edits of <code>format</code> and <code>compression</code> are refused, since the writer sets the format and the header records
+  both. So are edits of <code>tilejson</code>, <code>tiles</code>, <code>data</code>, <code>grids</code>, <code>scheme</code>, and the MBTiles-only <code>json</code> and hash keys.</li>
+</ul>
 <h3 id="mvt-quirks">MVT quirks</h3>
 <p>Each <code>--mvt-quirk</code> changes how MVT tiles are encoded, so it needs <code>--format mvt</code>:</p>
 <table>
