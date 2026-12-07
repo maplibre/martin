@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0](https://github.com/maplibre/martin/compare/martin-v2.0.0...martin-v2.1.0) - 2026-12-07
+
+- to improve performance, the static renderer now can fetch the possibly underlying MVT tiles instead of going via MLT conversions ([#4177](https://github.com/maplibre/martin/pull/4177))
+- bulk mode can set and delete metadata of a .pmtiles output ([#4181](https://github.com/maplibre/martin/pull/4181))
+- we now show every crate's warnings by default to prevent static rendering warnings going "missing"/unnoticed ([#4176](https://github.com/maplibre/martin/pull/4176))
+- various dependency updates
+
 ## [2.0.0](https://github.com/maplibre/martin/compare/martin-v1.16.1...martin-v2.0.0) - 2026-12-02
 
 > [!NOTE]
