@@ -86,7 +86,8 @@ Martin treats a source URL as its own in these cases:
 
 - The URL is a path, such as `/my_source`.
 - The URL uses `http://`, Martin's port, and the IP address the render request arrived on.
-- The URL uses `http://`, Martin's port, and `localhost`, `127.0.0.1` or `[::1]`, and Martin listens on all interfaces or on loopback. The default `listen_addresses` is `0.0.0.0:3000`, which listens on all interfaces.
+- The URL uses `http://`, Martin's port, and a loopback address Martin listens on, or `localhost` if Martin listens on any.
+  The default `listen_addresses: 0.0.0.0:3000` covers `127.0.0.1`, `[::]:3000` covers `[::1]`, `localhost:3000` covers both, and a loopback address such as `127.0.0.1:3000` covers only itself.
 
 Martin does not treat a public hostname, such as `https://tiles.example.com/my_source`, as its own, even when it points at this Martin.
 The renderer requests MLT from that URL, and Martin converts every tile to MLT.

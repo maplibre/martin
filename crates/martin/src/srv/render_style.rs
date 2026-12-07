@@ -62,7 +62,7 @@ pub(crate) async fn render_style(
 
 #[cfg(feature = "_tiles")]
 mod own {
-    use std::net::{IpAddr, SocketAddr};
+    use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 
     use martin_tile_utils::Format;
     use url::{Host, Url};
@@ -95,8 +95,8 @@ mod own {
     struct OwnAddress<'a> {
         /// The address the render request came in on.
         local: SocketAddr,
-        /// Whether Martin also listens on the loopback interface, so `localhost` reaches it.
-        loopback: bool,
+        /// The loopback addresses Martin listens on. `localhost` reaches Martin when one of them does.
+        loopback: Vec<IpAddr>,
         /// The route prefix, without a trailing `/`.
         prefix: &'a str,
     }
@@ -107,11 +107,19 @@ mod own {
                 .listen_addresses
                 .as_deref()
                 .unwrap_or(DEFAULT_LISTEN_ADDRESSES);
-            let loopback = match listen.parse::<SocketAddr>() {
-                Ok(addr) => addr.ip().is_unspecified() || addr.ip().is_loopback(),
-                Err(_) => listen
-                    .rsplit_once(':')
-                    .is_some_and(|(host, _)| host.eq_ignore_ascii_case("localhost")),
+            let v4 = IpAddr::V4(Ipv4Addr::LOCALHOST);
+            let v6 = IpAddr::V6(Ipv6Addr::LOCALHOST);
+            let loopback = match listen.parse::<SocketAddr>().map(|addr| addr.ip()) {
+                Ok(IpAddr::V4(ip)) if ip.is_unspecified() => vec![v4],
+                Ok(IpAddr::V6(ip)) if ip.is_unspecified() => vec![v6],
+                Ok(ip) if ip.is_loopback() => vec![ip],
+                Ok(_) => Vec::new(),
+                Err(_) => {
+                    let localhost = listen
+                        .rsplit_once(':')
+                        .is_some_and(|(host, _)| host.eq_ignore_ascii_case("localhost"));
+                    if localhost { vec![v4, v6] } else { Vec::new() }
+                }
             };
             Self {
                 local,
@@ -131,7 +139,7 @@ mod own {
                 return None;
             }
             let own_host = match url.host()? {
-                Host::Domain(domain) => self.loopback && domain.eq_ignore_ascii_case("localhost"),
+                Host::Domain(domain) => !self.loopback.is_empty() && domain.eq_ignore_ascii_case("localhost"),
                 Host::Ipv4(ip) => self.is_own_ip(IpAddr::V4(ip)),
                 Host::Ipv6(ip) => self.is_own_ip(IpAddr::V6(ip)),
             };
@@ -148,7 +156,7 @@ mod own {
         }
 
         fn is_own_ip(&self, ip: IpAddr) -> bool {
-            ip == self.local.ip() || (self.loopback && ip.is_loopback())
+            ip == self.local.ip() || self.loopback.contains(&ip)
         }
     }
 
@@ -169,7 +177,8 @@ mod own {
         #[rstest]
         #[case::loopback_ip("http://127.0.0.1:3000/points/{z}/{x}/{y}", Some("points"))]
         #[case::localhost("http://localhost:3000/points", Some("points"))]
-        #[case::ipv6_loopback("http://[::1]:3000/points", Some("points"))]
+        #[case::other_loopback_ip("http://127.0.0.2:3000/points", None)]
+        #[case::ipv6_loopback("http://[::1]:3000/points", None)]
         #[case::request_address("http://10.0.0.5:3000/a,b/{z}/{x}/{y}", Some("a,b"))]
         #[case::other_port("http://127.0.0.1:8080/points", None)]
         #[case::https("https://127.0.0.1:3000/points", None)]
@@ -199,6 +208,23 @@ mod own {
             assert_eq!(own.source_ids("http://127.0.0.1:3000/points"), None);
             assert_eq!(own.source_ids("http://localhost:3000/points"), None);
             assert_eq!(own.source_ids("http://10.0.0.5:3000/points").as_deref(), Some("points"));
+        }
+
+        #[rstest]
+        #[case::ipv4_all_interfaces("0.0.0.0:3000", &["127.0.0.1", "localhost"])]
+        #[case::ipv6_all_interfaces("[::]:3000", &["[::1]", "localhost"])]
+        #[case::ipv4_loopback("127.0.0.1:3000", &["127.0.0.1", "localhost"])]
+        #[case::ipv6_loopback("[::1]:3000", &["[::1]", "localhost"])]
+        #[case::other_ipv4_loopback("127.0.0.2:3000", &["127.0.0.2", "localhost"])]
+        #[case::localhost("localhost:3000", &["127.0.0.1", "[::1]", "localhost"])]
+        fn only_the_loopback_addresses_martin_listens_on_reach_it(#[case] listen: &str, #[case] own_hosts: &[&str]) {
+            let config = config(listen, None);
+            let own = OwnAddress::new("10.0.0.5:3000".parse().unwrap(), &config);
+            for host in ["127.0.0.1", "127.0.0.2", "[::1]", "localhost"] {
+                let ids = own.source_ids(&format!("http://{host}:3000/points"));
+                let expected = own_hosts.contains(&host).then_some("points");
+                assert_eq!(ids.as_deref(), expected, "{host} with listen_addresses {listen}");
+            }
         }
     }
 }
