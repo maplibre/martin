@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.1](https://github.com/maplibre/martin/compare/martin-core-v0.20.0...martin-core-v0.20.1) - 2026-12-07
+
+### Other
+
+- update Cargo.toml dependencies
+
 ## [0.20.0](https://github.com/maplibre/martin/compare/martin-core-v0.19.0...martin-core-v0.20.0) - 2026-12-02
 
 ### Added

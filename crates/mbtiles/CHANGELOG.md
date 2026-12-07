@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.3](https://github.com/maplibre/martin/compare/mbtiles-v0.24.2...mbtiles-v0.24.3) - 2026-12-07
+
+### Added
+
+- *(logging)* show every crate's warnings by default ([#4176](https://github.com/maplibre/martin/pull/4176))
+
 ## [0.24.2](https://github.com/maplibre/martin/compare/mbtiles-v0.24.1...mbtiles-v0.24.2) - 2026-12-02
 
 ### Other

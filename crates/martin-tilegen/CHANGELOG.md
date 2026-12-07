@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.3](https://github.com/maplibre/martin/compare/martin-tilegen-v0.3.2...martin-tilegen-v0.3.3) - 2026-12-07
+
+### Added
+
+- *(cp)* bulk mode can set and delete metadata of a .pmtiles output ([#4181](https://github.com/maplibre/martin/pull/4181))
+
+### Fixed
+
+- *(deps)* update geo to 0.34, so polygon ops no longer run on i_overlay 4.5.2 ([#4180](https://github.com/maplibre/martin/pull/4180))
+- *(cp)* bulk .pmtiles output keeps `tiles`, `tilejson`, `bounds` and `center` out of its metadata ([#4182](https://github.com/maplibre/martin/pull/4182))
+
 ## [0.3.2](https://github.com/maplibre/martin/compare/martin-tilegen-v0.3.1...martin-tilegen-v0.3.2) - 2026-12-02
 
 ### Other

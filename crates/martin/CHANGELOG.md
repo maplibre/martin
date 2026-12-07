@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0](https://github.com/maplibre/martin/compare/martin-v2.0.0...martin-v2.1.0) - 2026-12-07
+
+### Added
+
+- *(rendering)* the renderer gets Martin's own MVT tiles instead of MLT conversions ([#4177](https://github.com/maplibre/martin/pull/4177))
+- *(cp)* bulk mode can set and delete metadata of a .pmtiles output ([#4181](https://github.com/maplibre/martin/pull/4181))
+- *(logging)* show every crate's warnings by default ([#4176](https://github.com/maplibre/martin/pull/4176))
+
+### Fixed
+
+- *(deps)* update npm dependencies ([#4184](https://github.com/maplibre/martin/pull/4184))
+
+### Other
+
+- update Cargo.toml dependencies
+
 ## [2.0.0](https://github.com/maplibre/martin/compare/martin-v1.16.1...martin-v2.0.0) - 2026-12-02
 
 > [!NOTE]
