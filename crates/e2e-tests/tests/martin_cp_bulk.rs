@@ -1131,10 +1131,10 @@ async fn martin_serves_the_metadata_edits_of_pmtiles_output() {
     {
       "attribution": "© OpenStreetMap contributors",
       "bounds": [
-        -179.2731475830078,
-        -67.52519226074219,
-        162.60118103027344,
-        84.93092346191406
+        -179.2731476,
+        -67.5251923,
+        162.601181,
+        84.9309235
       ],
       "center": [
         10.0,
@@ -1147,7 +1147,9 @@ async fn martin_serves_the_metadata_edits_of_pmtiles_output() {
       "minzoom": 0,
       "name": "out",
       "tilejson": "3.0.0",
-      "tiles": [],
+      "tiles": [
+        "http://[ADDR]/out/{z}/{x}/{y}"
+      ],
       "vector_layers": [
         {
           "fields": {

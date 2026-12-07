@@ -227,8 +227,13 @@ impl TileSink for PmtilesSink {
     fn finish(mut self, metadata: &TileJSON) -> TileGenResult<()> {
         let mut metadata = metadata.clone();
         self.edits.apply(&mut metadata)?;
-        self.writer
-            .set_metadata(serde_json::to_string(&metadata).map_err(std::io::Error::other)?);
+        let mut json = serde_json::to_value(&metadata).map_err(std::io::Error::other)?;
+        if let Value::Object(json) = &mut json {
+            // they describe a served TileJSON, not the archive
+            json.remove("tilejson");
+            json.remove("tiles");
+        }
+        self.writer.set_metadata(json.to_string());
         let (min, max) = (metadata.minzoom.unwrap_or(0), metadata.maxzoom.unwrap_or(0));
         self.writer.set_zoom_range(min, max);
         let bounds = metadata.bounds.unwrap_or_default();
@@ -351,6 +356,27 @@ mod tests {
         assert_eq!((header.min_zoom, header.max_zoom), (1, 1));
         let center = (header.center_longitude, header.center_latitude, header.center_zoom);
         assert_eq!(center, (10.0, 20.0, 2));
+    }
+
+    /// `tilejson` and `tiles` describe a served `TileJSON`, and a reader that keeps them would serve them twice.
+    #[test]
+    fn the_archive_metadata_holds_no_served_tilejson_keys() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("out.pmtiles");
+        let sink = PmtilesSink::create(&path, options(TileFormat::Mvt, Encoding::Uncompressed)).unwrap();
+        let mut metadata = tilejson::tilejson! { tiles: vec![], name: "roads".to_owned() };
+        (metadata.minzoom, metadata.maxzoom) = (Some(1), Some(1));
+        metadata.other.insert("generator".to_owned(), "martin".into());
+        sink.finish(&metadata).unwrap();
+
+        let written = pmtiles::PmTilesReader::new_with_path(&path)
+            .unwrap()
+            .get_metadata()
+            .unwrap();
+        let written: serde_json::Map<String, Value> = serde_json::from_str(&written).unwrap();
+        let mut keys: Vec<&str> = written.keys().map(String::as_str).collect();
+        keys.sort_unstable();
+        assert_eq!(keys, ["generator", "maxzoom", "minzoom", "name"]);
     }
 
     #[test]

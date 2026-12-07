@@ -129,6 +129,7 @@ pub fn merge_tilejson(sources: &[SourceEntry], tiles_url: String) -> TileJSON {
     if advertised.len() == 1 {
         let mut tj = advertised.swap_remove(0);
         tj.tiles = vec![tiles_url];
+        drop_shadowed_keys(&mut tj);
         return tj;
     }
 
@@ -215,6 +216,18 @@ pub fn merge_tilejson(sources: &[SourceEntry], tiles_url: String) -> TileJSON {
     result
 }
 
+/// Drops the keys of `other` that a field of `tj` already writes. Archive metadata can carry keys such as `tiles`
+/// and `tilejson`, which their readers keep in `other`, and the flattened `other` would write them a second time:
+/// a client keeps the last of each, so `tiles` would lose the server's URL.
+fn drop_shadowed_keys(tj: &mut TileJSON) {
+    if tj.other.is_empty() {
+        return;
+    }
+    let other = std::mem::take(&mut tj.other);
+    let fields = serde_json::to_value(&*tj).expect("a TileJSON serializes to JSON");
+    tj.other = other.into_iter().filter(|(key, _)| fields.get(key).is_none()).collect();
+}
+
 #[cfg(test)]
 pub mod tests {
     use std::collections::BTreeMap;
@@ -226,6 +239,59 @@ pub mod tests {
 
     use super::*;
     use crate::config::file::ResolvedProcess;
+
+    /// The top-level keys of a JSON object in the order written, duplicates kept, which a parse into a map hides.
+    fn top_level_keys(json: &str) -> Vec<String> {
+        struct Keys(Vec<String>);
+        impl<'de> Deserialize<'de> for Keys {
+            fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+                struct Visitor;
+                impl<'de> serde::de::Visitor<'de> for Visitor {
+                    type Value = Keys;
+                    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                        f.write_str("a JSON object")
+                    }
+                    fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<Keys, A::Error> {
+                        let mut keys = Vec::new();
+                        while let Some((key, serde::de::IgnoredAny)) = map.next_entry::<String, _>()? {
+                            keys.push(key);
+                        }
+                        Ok(Keys(keys))
+                    }
+                }
+                deserializer.deserialize_map(Visitor)
+            }
+        }
+        serde_json::from_str::<Keys>(json).unwrap().0
+    }
+
+    /// Archives written by martin 2.0 carry `tiles` and `tilejson` in their metadata, which their readers keep in
+    /// `other`; the served `TileJSON` must still name each field once, with the server's own tile URL.
+    #[test]
+    fn archive_metadata_does_not_duplicate_tilejson_fields() {
+        let url = "http://localhost:3000/src/{z}/{x}/{y}".to_owned();
+        let mut tilejson = tilejson! { tiles: vec![], bounds: Bounds::new(-10.0, -20.0, 10.0, 20.0) };
+        tilejson.other = BTreeMap::from([
+            ("tilejson".to_owned(), "3.0.0".into()),
+            ("tiles".to_owned(), "[]".into()),
+            ("bounds".to_owned(), serde_json::json!([-180.0, -85.0, 180.0, 85.0])),
+            ("generator".to_owned(), "martin cp v2.0.0".into()),
+        ]);
+        let source = TestSource::empty("src")
+            .with_tilejson(tilejson)
+            .with_format(Format::Mvt);
+
+        let served = serde_json::to_string(&merge_tilejson(
+            &[SourceEntry::new("src", source.boxed(), ResolvedProcess::default())],
+            url.clone(),
+        ))
+        .unwrap();
+
+        assert_eq!(top_level_keys(&served), ["tilejson", "tiles", "bounds", "generator"]);
+        let served: serde_json::Value = serde_json::from_str(&served).unwrap();
+        assert_eq!(served["tiles"], serde_json::json!([url]));
+        assert_eq!(served["bounds"], serde_json::json!([-10.0, -20.0, 10.0, 20.0]));
+    }
 
     #[test]
     fn merges_tilejson() {
