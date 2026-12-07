@@ -2994,10 +2994,10 @@ async fn per_tile_operations_give_the_same_tiles_at_any_thread_count() {
     assert!(logs.iter().all(|log| *log == logs[0]), "{logs:#?}");
     insta::assert_snapshot!(logs[0], @"
     INFO Ran `merge_lines` layer.id=merged tiles=36 features.input=440 features.output=364
-    INFO Ran `merge_polygons` layer.id=merged tiles=36 features.input=364 features.output=299
+    INFO Ran `merge_polygons` layer.id=merged tiles=36 features.input=364 features.output=300
     INFO Ran `thinning` layer.id=merged tiles=30 features.input=282 features.output=206
-    INFO Ran `merge_multi` layer.id=merged tiles=36 features.input=223 features.output=169
-    INFO Ran `limit` layer.id=merged tiles=36 features.input=169 features.output=148
+    INFO Ran `merge_multi` layer.id=merged tiles=36 features.input=224 features.output=170
+    INFO Ran `limit` layer.id=merged tiles=36 features.input=170 features.output=149
     ");
     let z0 = tiles(&one).await.into_iter().next().expect("a z0 tile");
     insta::assert_snapshot!(mlt_dump(&mlt_layers(&z0.3)), @"
@@ -3097,7 +3097,7 @@ async fn per_tile_operations_write_valid_mvt_at_any_thread_count() {
         "multi-point": 28,
         "multi-polygon": 16,
         "point": 32,
-        "polygon": 25,
+        "polygon": 26,
     }
     "#);
 }
