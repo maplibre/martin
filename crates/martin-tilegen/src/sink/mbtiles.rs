@@ -16,7 +16,7 @@ use crate::{TileGenError, TileGenResult, TileOrder};
 /// Written batches waiting for the hashing thread.
 const HASH_QUEUE: usize = 2;
 
-/// How [`MbtilesSink::create_with`] lays out a new file and finishes its metadata.
+/// How [`MbtilesSink::create`] lays out a new file and finishes its metadata.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MbtilesOptions {
     /// The schema of the new file.
@@ -65,15 +65,8 @@ pub struct MbtilesSink {
 }
 
 impl MbtilesSink {
-    /// A deduplicated (`DedupId`) file with `agg_tiles_hash`, as [`MbtilesOptions::default`].
-    ///
     /// Must be called on a blocking thread of a tokio runtime, e.g. inside [`tokio::task::spawn_blocking`].
-    pub fn create(path: &Path) -> TileGenResult<Self> {
-        Self::create_with(path, MbtilesOptions::default())
-    }
-
-    /// Must be called on a blocking thread of a tokio runtime, e.g. inside [`tokio::task::spawn_blocking`].
-    pub fn create_with(path: &Path, options: MbtilesOptions) -> TileGenResult<Self> {
+    pub fn create(path: &Path, options: MbtilesOptions) -> TileGenResult<Self> {
         let runtime = Handle::current();
         let mbt = Mbtiles::new(path)?;
         let (conn, algorithm) = runtime.block_on(async {
@@ -192,7 +185,7 @@ mod tests {
         tokio::task::spawn_blocking({
             let path = path.clone();
             move || {
-                let mut sink = MbtilesSink::create(&path).unwrap();
+                let mut sink = MbtilesSink::create(&path, MbtilesOptions::default()).unwrap();
                 let batches = vec![
                     Ok(vec![tile(0, 0, 0, b"root", None), tile(1, 0, 1, b"fill", Some(1))]),
                     Ok(vec![tile(1, 0, 0, b"fill", Some(1)), tile(1, 1, 1, b"leaf", None)]),
@@ -232,7 +225,7 @@ mod tests {
                     agg_tiles_hash: false,
                     ..MbtilesOptions::default()
                 };
-                let mut sink = MbtilesSink::create_with(&path, options).unwrap();
+                let mut sink = MbtilesSink::create(&path, options).unwrap();
                 let batches = vec![Ok(vec![
                     tile(1, 0, 1, b"fill", Some(1)),
                     tile(1, 0, 0, b"fill", Some(1)),
@@ -267,7 +260,7 @@ mod tests {
                     delete_meta: vec!["format".to_owned()],
                     ..MbtilesOptions::default()
                 };
-                let mut sink = MbtilesSink::create_with(&path, options).unwrap();
+                let mut sink = MbtilesSink::create(&path, options).unwrap();
                 let batches = vec![Ok(vec![tile(0, 0, 0, b"root", None)])];
                 sink.write_all(&mut batches.into_iter()).unwrap();
                 let mut metadata = tilejson::tilejson! { tiles: vec![] };
@@ -309,7 +302,7 @@ mod tests {
                     delete_meta: vec!["hash_algorithm".to_owned()],
                     ..MbtilesOptions::default()
                 };
-                let mut sink = MbtilesSink::create_with(&path, options).unwrap();
+                let mut sink = MbtilesSink::create(&path, options).unwrap();
                 let batches = vec![Ok(vec![tile(0, 0, 0, b"root", None)])];
                 sink.write_all(&mut batches.into_iter()).unwrap();
                 sink.finish(&tilejson::tilejson! { tiles: vec![] }).unwrap();
@@ -337,7 +330,7 @@ mod tests {
                     set_meta: vec![("agg_tiles_hash".to_owned(), "given".to_owned())],
                     ..MbtilesOptions::default()
                 };
-                let mut sink = MbtilesSink::create_with(&path, options).unwrap();
+                let mut sink = MbtilesSink::create(&path, options).unwrap();
                 let batches = vec![Ok(vec![tile(0, 0, 0, b"root", None)])];
                 sink.write_all(&mut batches.into_iter()).unwrap();
                 sink.finish(&tilejson::tilejson! { tiles: vec![] }).unwrap();
@@ -361,7 +354,7 @@ mod tests {
         let runtime = tokio::runtime::Builder::new_current_thread().build().unwrap();
         let _runtime = runtime.enter();
         let dir = tempfile::tempdir().unwrap();
-        let mut sink = MbtilesSink::create(&dir.path().join("out.mbtiles")).unwrap();
+        let mut sink = MbtilesSink::create(&dir.path().join("out.mbtiles"), MbtilesOptions::default()).unwrap();
         let batches = vec![Ok(vec![tile(1, 0, 0, b"a", None), tile(1, 0, 1, b"b", None)])];
         sink.write_all(&mut batches.into_iter()).unwrap();
     }
@@ -373,7 +366,7 @@ mod tests {
         let err = tokio::task::spawn_blocking({
             let path = path.clone();
             move || {
-                let mut sink = MbtilesSink::create(&path).unwrap();
+                let mut sink = MbtilesSink::create(&path, MbtilesOptions::default()).unwrap();
                 let batches = vec![
                     Ok(vec![tile(0, 0, 0, b"root", None)]),
                     Err(TileGenError::InvalidTileId(3)),
@@ -399,8 +392,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("out.mbtiles");
         let second = tokio::task::spawn_blocking(move || {
-            drop(MbtilesSink::create(&path).unwrap());
-            MbtilesSink::create(&path)
+            drop(MbtilesSink::create(&path, MbtilesOptions::default()).unwrap());
+            MbtilesSink::create(&path, MbtilesOptions::default())
         })
         .await
         .unwrap();

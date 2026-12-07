@@ -13,7 +13,7 @@ use martin::generate::postgres::{PgScanSource, ScanTable};
 use martin_core::tiles::postgres::{PostgresPool, RetryTimeout, export_snapshot, open_scan_connection};
 use martin_tile_utils::{Encoding, decode_gzip};
 use martin_tilegen::source::FeatureSource as _;
-use martin_tilegen::{GenerateConfig, MbtilesSink, Progress, SortConfig, TileFormat, generate};
+use martin_tilegen::{GenerateConfig, MbtilesOptions, MbtilesSink, Progress, SortConfig, TileFormat, generate};
 use mbtiles::Mbtiles;
 use mlt_core::{Decoder, Parser};
 use tilejson::Bounds;
@@ -92,7 +92,7 @@ async fn run(
             mvt_preserve_ring_start: false,
             mvt_keep_unused_keys: false,
         };
-        let sink = MbtilesSink::create(&path).unwrap();
+        let sink = MbtilesSink::create(&path, MbtilesOptions::default()).unwrap();
         (
             generate(
                 &source,

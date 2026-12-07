@@ -23,8 +23,8 @@ use martin_tile_utils::{Encoding, WEB_MERCATOR_QUAD};
 use martin_tilegen::plan::{TableDef, Untranslatable};
 use martin_tilegen::source::{FeatureSource, SourceChain, WkbError};
 use martin_tilegen::{
-    GenerateConfig, MbtilesOptions, MbtilesSink, PmtilesSink, Progress, SortConfig, Summary, TileFormat, TileGenError,
-    TileGenResult, generate,
+    GenerateConfig, MbtilesOptions, MbtilesSink, PmtilesMetadataEdits, PmtilesOptions, PmtilesSink, Progress,
+    SortConfig, Summary, TileFormat, TileGenError, TileGenResult, generate,
 };
 use mbtiles::{HASH_ALGORITHM, HashAlgorithm, MbtType, MbtTypeCli, check_metadata_edit};
 use mlt_core::encoder::{EncoderConfig, Network};
@@ -77,7 +77,14 @@ struct GenerateOptions {
     threads: usize,
     mvt_preserve_ring_start: bool,
     mvt_keep_unused_keys: bool,
-    mbtiles: MbtilesOptions,
+    archive: Archive,
+}
+
+/// The kind of file to write, picked by the output's extension, and its writer's options.
+#[derive(Debug)]
+enum Archive {
+    Mbtiles(MbtilesOptions),
+    Pmtiles(PmtilesOptions),
 }
 
 impl GenerateOptions {
@@ -98,8 +105,6 @@ impl GenerateOptions {
         let mbtiles_only: Vec<&str> = [
             ("--mbtiles-type", args.mbt_type.is_some()),
             ("--skip-agg-tiles-hash", args.skip_agg_tiles_hash),
-            ("--set-meta", !args.set_meta.is_empty()),
-            ("--delete-meta", !args.delete_meta.is_empty()),
         ]
         .into_iter()
         .filter_map(|(option, used)| used.then_some(option))
@@ -110,13 +115,6 @@ impl GenerateOptions {
             });
         }
         check_metadata_edit(&args.set_meta, &args.delete_meta).map_err(TileGenError::from)?;
-        if let Some((_, algorithm)) = args.set_meta.iter().find(|(key, _)| key == HASH_ALGORITHM)
-            && HashAlgorithm::parse(algorithm).is_none()
-        {
-            return Err(GenerateError::UnknownHashAlgorithm {
-                algorithm: algorithm.clone(),
-            });
-        }
         let copy_format = args.format.unwrap_or(CopyFormat::MltV1);
         let format = match copy_format {
             CopyFormat::Mvt => TileFormat::Mvt,
@@ -141,6 +139,27 @@ impl GenerateOptions {
         if let Some(bbox) = bbox {
             check_bboxes(&WEB_MERCATOR_QUAD, vec![bbox])?;
         }
+        let archive = if is_pmtiles(&args.output_file) {
+            Archive::Pmtiles(PmtilesOptions {
+                format,
+                encoding,
+                edits: PmtilesMetadataEdits::new(args.set_meta, args.delete_meta).map_err(TileGenError::from)?,
+            })
+        } else {
+            if let Some((_, algorithm)) = args.set_meta.iter().find(|(key, _)| key == HASH_ALGORITHM)
+                && HashAlgorithm::parse(algorithm).is_none()
+            {
+                return Err(GenerateError::UnknownHashAlgorithm {
+                    algorithm: algorithm.clone(),
+                });
+            }
+            Archive::Mbtiles(MbtilesOptions {
+                mbt_type: MbtType::from(args.mbt_type.unwrap_or(MbtTypeCli::Normalized)),
+                agg_tiles_hash: !args.skip_agg_tiles_hash,
+                set_meta: args.set_meta,
+                delete_meta: args.delete_meta,
+            })
+        };
         let threads = args
             .threads
             .or_else(|| std::thread::available_parallelism().ok())
@@ -167,12 +186,7 @@ impl GenerateOptions {
             threads,
             mvt_preserve_ring_start: args.mvt_quirks.contains(&MvtQuirk::PreserveRingStart),
             mvt_keep_unused_keys: args.mvt_quirks.contains(&MvtQuirk::KeepUnusedKeys),
-            mbtiles: MbtilesOptions {
-                mbt_type: MbtType::from(args.mbt_type.unwrap_or(MbtTypeCli::Normalized)),
-                agg_tiles_hash: !args.skip_agg_tiles_hash,
-                set_meta: args.set_meta,
-                delete_meta: args.delete_meta,
-            },
+            archive,
         })
     }
 }
@@ -533,7 +547,7 @@ fn bulk_metadata(
             .file_stem()
             .map(|stem| stem.to_string_lossy().into_owned()),
         bounds,
-        compression: (!is_pmtiles(&options.output_file)).then_some(options.encoding),
+        compression: matches!(options.archive, Archive::Mbtiles(_)).then_some(options.encoding),
         comments,
         generator: format!("martin cp v{VERSION} (bulk)"),
     }
@@ -550,14 +564,16 @@ async fn run(
     started: Instant,
     geometry_finders: Vec<Option<(String, String)>>,
 ) -> GenerateResult<()> {
+    if let Archive::Pmtiles(pmtiles) = &options.archive {
+        pmtiles.edits.check(&metadata).map_err(TileGenError::from)?;
+    }
     let generate_config = generate_config(&options);
     let format = generate_config.format;
-    let encoding = options.encoding;
     let output = options.output_file;
     let mut interrupt = Interrupt::register()?;
     let sink = {
-        let (output, format, mbtiles) = (output.clone(), generate_config.format, options.mbtiles);
-        tokio::task::spawn_blocking(move || Output::create(&output, format, encoding, mbtiles)).await??
+        let (output, archive) = (output.clone(), options.archive);
+        tokio::task::spawn_blocking(move || Output::create(&output, archive)).await??
     };
 
     let task = tokio::task::spawn_blocking({
@@ -687,11 +703,10 @@ enum Output {
 }
 
 impl Output {
-    fn create(path: &Path, format: TileFormat, encoding: Encoding, mbtiles: MbtilesOptions) -> TileGenResult<Self> {
-        if is_pmtiles(path) {
-            PmtilesSink::create(path, format, encoding).map(Self::Pmtiles)
-        } else {
-            MbtilesSink::create_with(path, mbtiles).map(Self::Mbtiles)
+    fn create(path: &Path, archive: Archive) -> TileGenResult<Self> {
+        match archive {
+            Archive::Mbtiles(options) => MbtilesSink::create(path, options).map(Self::Mbtiles),
+            Archive::Pmtiles(options) => PmtilesSink::create(path, options).map(Self::Pmtiles),
         }
     }
 

@@ -46,11 +46,11 @@ pub use crate::phase1::{Feature, FeatureGeom, GeometryError, PixelThreshold, Ren
 pub use crate::phase2::{OpCounts, OpKind, TileFormat};
 pub use crate::plan::{ExprErrors, LayerGrid};
 pub use crate::progress::{Activity, Progress, Role, Stage, ThreadTime};
-#[cfg(feature = "pmtiles")]
-pub use crate::sink::PmtilesSink;
 pub use crate::sink::{EncodedTile, TileSink};
 #[cfg(feature = "mbtiles")]
 pub use crate::sink::{MbtilesOptions, MbtilesSink};
+#[cfg(feature = "pmtiles")]
+pub use crate::sink::{MetadataEditError, PmtilesMetadataEdits, PmtilesOptions, PmtilesSink};
 pub use crate::sort::SortConfig;
 pub use crate::tile::{MAX_ZOOM, TileId, TileOrder};
 
