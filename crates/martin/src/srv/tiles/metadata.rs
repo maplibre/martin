@@ -240,7 +240,6 @@ pub mod tests {
     use super::*;
     use crate::config::file::ResolvedProcess;
 
-    /// The top-level keys of a JSON object in the order written, duplicates kept, which a parse into a map hides.
     fn top_level_keys(json: &str) -> Vec<String> {
         struct Keys(Vec<String>);
         impl<'de> Deserialize<'de> for Keys {
@@ -265,8 +264,6 @@ pub mod tests {
         serde_json::from_str::<Keys>(json).unwrap().0
     }
 
-    /// Archives written by martin 2.0 carry `tiles` and `tilejson` in their metadata, which their readers keep in
-    /// `other`; the served `TileJSON` must still name each field once, with the server's own tile URL.
     #[test]
     fn archive_metadata_does_not_duplicate_tilejson_fields() {
         let url = "http://localhost:3000/src/{z}/{x}/{y}".to_owned();

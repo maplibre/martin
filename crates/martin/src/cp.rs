@@ -1217,7 +1217,6 @@ mod tests {
         );
     }
 
-    /// Archives written by martin 2.0 carry `tiles` and `tilejson` in their metadata; a copy must not pass them on.
     #[tokio::test]
     async fn copying_an_archive_does_not_write_served_tilejson_keys() {
         let mut tilejson = tilejson! { tiles: vec![] };

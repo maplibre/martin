@@ -358,7 +358,6 @@ mod tests {
         assert_eq!(center, (10.0, 20.0, 2));
     }
 
-    /// `tilejson` and `tiles` describe a served `TileJSON`, and a reader that keeps them would serve them twice.
     #[test]
     fn the_archive_metadata_holds_no_served_tilejson_keys() {
         let dir = tempfile::tempdir().unwrap();
