@@ -51,7 +51,8 @@ nav = [
           "run-with-reverse-proxy/index.md",
           {"NGINX" = "run-with-nginx.md"},
           {"Apache" = "run-with-apache.md"}
-      ]}
+      ]},
+      {"Weeny Cloud" = "run-with-weeny-cloud.md"}
     ]},
     {"Available API Endpoints" = [
       "using.md",
