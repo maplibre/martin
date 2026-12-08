@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.4](https://github.com/maplibre/martin/compare/martin-tilegen-v0.3.3...martin-tilegen-v0.3.4) - 2026-12-08
+
+### Other
+
+- updated the following local packages: mbtiles
+
 ## [0.3.3](https://github.com/maplibre/martin/compare/martin-tilegen-v0.3.2...martin-tilegen-v0.3.3) - 2026-12-07
 
 ### Added

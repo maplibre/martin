@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.1](https://github.com/maplibre/martin/compare/martin-v2.1.0...martin-v2.1.1) - 2026-12-08
+
+### Other
+
+- update Cargo.lock dependencies
+
 ## [2.1.0](https://github.com/maplibre/martin/compare/martin-v2.0.0...martin-v2.1.0) - 2026-12-07
 
 - to improve performance, the static renderer now can fetch the possibly underlying MVT tiles instead of going via MLT conversions ([#4177](https://github.com/maplibre/martin/pull/4177))
