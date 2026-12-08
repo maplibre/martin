@@ -193,11 +193,11 @@ lasso = { version = "0.7.3", features = ["multi-threaded"] }
 log = "0.4"
 map-tile-toolkit = { path = "./crates/map-tile-toolkit", version = "0.4.3" }
 martin-config-macros = { path = "./crates/martin-config-macros", version = "0.1.7" }
-martin-core = { path = "./crates/martin-core", version = "0.20.1", default-features = false }
+martin-core = { path = "./crates/martin-core", version = "0.20.2", default-features = false }
 martin-tile-utils = { path = "./crates/martin-tile-utils", version = "0.9.6" }
-martin-tilegen = { path = "./crates/martin-tilegen", version = "0.3.3", default-features = false }
-martin-ui = { path = "./crates/martin-ui", version = "=2.1.0" }
-mbtiles = { path = "./crates/mbtiles", version = "0.24.3" }
+martin-tilegen = { path = "./crates/martin-tilegen", version = "0.3.4", default-features = false }
+martin-ui = { path = "./crates/martin-ui", version = "=2.1.1" }
+mbtiles = { path = "./crates/mbtiles", version = "0.24.4" }
 md5 = "0.8.0"
 memmap2 = "0.9.11"
 miette = { version = "7.6", features = ["fancy"] }
