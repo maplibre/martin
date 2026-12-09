@@ -117,11 +117,12 @@ pub trait Source: Send + Sync + Debug {
             description: tilejson.description.clone(),
             attribution: tilejson.attribution.clone(),
             tile_grid: (!grid.is_web_mercator()).then(|| grid.id().to_owned()),
-            // `None` when the source declares no `vector_layers` (e.g. raster sources),
-            // rather than a misleading `Some(0)`.
+            // `None` when the source declares no vector layers: raster sources leave
+            // `vector_layers` out or empty, and "0 layers" would misdescribe them.
             layer_count: tilejson
                 .vector_layers
                 .as_ref()
+                .filter(|layers| !layers.is_empty())
                 .and_then(|layers| u32::try_from(layers.len()).ok()),
             // FIXME: surface the source's mtime (mbtiles/pmtiles modtime, etc.).
             last_modified_at: None,
@@ -175,5 +176,7 @@ mod tests {
     #[test]
     fn catalog_omits_layer_count_without_vector_layers() {
         assert_eq!(TestSource::empty("raster").get_catalog_entry().layer_count, None);
+        let src = TestSource::empty("raster").with_tilejson(tilejson! { tiles: vec![], vector_layers: vec![] });
+        assert_eq!(src.get_catalog_entry().layer_count, None);
     }
 }

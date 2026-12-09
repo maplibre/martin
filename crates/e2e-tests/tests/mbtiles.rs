@@ -380,6 +380,7 @@ async fn reload_adds_and_updates_a_source() {
         "content_encoding": "gzip",
         "content_type": "application/x-protobuf",
         "description": "Major cities from Natural Earth data",
+        "layer_count": 1,
         "name": "Major cities from Natural Earth data"
       }
     }
@@ -408,6 +409,7 @@ async fn reload_adds_and_updates_a_source() {
         "content_encoding": "gzip",
         "content_type": "application/x-protobuf",
         "description": "A modified version of major cities from Natural Earth data",
+        "layer_count": 1,
         "name": "Major cities from Natural Earth data"
       }
     }
@@ -476,6 +478,7 @@ async fn reload_publishes_and_removes_a_project_of_a_collection() {
         "content_encoding": "gzip",
         "content_type": "application/x-protobuf",
         "description": "Major cities from Natural Earth data",
+        "layer_count": 1,
         "name": "Major cities from Natural Earth data"
       }
     }
