@@ -131,6 +131,7 @@ async fn catalog_follows_create_and_drop_through_the_reloader() {
     reload_alpha:
       content_type: application/x-protobuf
       description: public.reload_alpha.geom
+      layer_count: 1
     ");
     assert_eq!(tile_status(&app, "reload_boundary").await, 404);
 
@@ -145,9 +146,11 @@ async fn catalog_follows_create_and_drop_through_the_reloader() {
     reload_alpha:
       content_type: application/x-protobuf
       description: public.reload_alpha.geom
+      layer_count: 1
     reload_beta:
       content_type: application/x-protobuf
       description: public.reload_beta.geom
+      layer_count: 1
     ");
     assert_eq!(tile_status(&app, "reload_beta").await, 200);
 
@@ -157,6 +160,7 @@ async fn catalog_follows_create_and_drop_through_the_reloader() {
     reload_alpha:
       content_type: application/x-protobuf
       description: public.reload_alpha.geom
+      layer_count: 1
     ");
     assert_eq!(tile_status(&app, "reload_beta").await, 404);
     assert_eq!(tile_status(&app, "reload_alpha").await, 200);
