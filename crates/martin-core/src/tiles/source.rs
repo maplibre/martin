@@ -117,8 +117,12 @@ pub trait Source: Send + Sync + Debug {
             description: tilejson.description.clone(),
             attribution: tilejson.attribution.clone(),
             tile_grid: (!grid.is_web_mercator()).then(|| grid.id().to_owned()),
-            // FIXME: surface `tilejson.vector_layers.len()` once we always have it.
-            layer_count: None,
+            // `None` when the source declares no `vector_layers` (e.g. raster sources),
+            // rather than a misleading `Some(0)`.
+            layer_count: tilejson
+                .vector_layers
+                .as_ref()
+                .and_then(|layers| u32::try_from(layers.len()).ok()),
             // FIXME: surface the source's mtime (mbtiles/pmtiles modtime, etc.).
             last_modified_at: None,
         }
@@ -153,3 +157,23 @@ pub(crate) fn cap_zoom_range(id: &str, tilejson: &mut TileJSON) {
 
 /// A shared handle to any tile source the server can serve.
 pub type BoxedSource = std::sync::Arc<crate::tiles::AnySource>;
+
+#[cfg(test)]
+mod tests {
+    use tilejson::{VectorLayer, tilejson};
+
+    use super::Source as _;
+    use crate::tiles::testing::TestSource;
+
+    #[test]
+    fn catalog_counts_declared_vector_layers() {
+        let layers = ["roads", "water"].map(|id| VectorLayer::new(id.to_owned(), std::collections::BTreeMap::new()));
+        let src = TestSource::empty("vector").with_tilejson(tilejson! { tiles: vec![], vector_layers: layers.to_vec() });
+        assert_eq!(src.get_catalog_entry().layer_count, Some(2));
+    }
+
+    #[test]
+    fn catalog_omits_layer_count_without_vector_layers() {
+        assert_eq!(TestSource::empty("raster").get_catalog_entry().layer_count, None);
+    }
+}
