@@ -169,7 +169,8 @@ mod tests {
     #[test]
     fn catalog_counts_declared_vector_layers() {
         let layers = ["roads", "water"].map(|id| VectorLayer::new(id.to_owned(), std::collections::BTreeMap::new()));
-        let src = TestSource::empty("vector").with_tilejson(tilejson! { tiles: vec![], vector_layers: layers.to_vec() });
+        let src =
+            TestSource::empty("vector").with_tilejson(tilejson! { tiles: vec![], vector_layers: layers.to_vec() });
         assert_eq!(src.get_catalog_entry().layer_count, Some(2));
     }
 
