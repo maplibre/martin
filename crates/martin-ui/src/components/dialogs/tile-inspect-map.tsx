@@ -15,6 +15,7 @@ import { useUnderlayPreference } from '@/hooks/use-underlay-preference';
 import { buildMartinUrl } from '@/lib/api';
 import { martinClient } from '@/lib/martin-client';
 import { isMltContentType, mltAcceptTransformRequest } from '@/lib/mlt';
+import { type PreviewTileGrid, preparePreviewProjection } from '@/lib/tile-preview-projection';
 import type { Catalog } from '@/lib/types.gen';
 import { ErrorBoundary } from '../error/error-boundary';
 import { LoadingSpinner } from '../loading/loading-spinner';
@@ -31,12 +32,13 @@ interface TileJson {
   maxzoom?: number;
   minzoom?: number;
   center?: [number, number, number?];
+  tileGrid?: PreviewTileGrid;
 }
 
 const UNDERLAY_SOURCE_ID = 'martin-underlay';
 const UNDERLAY_LAYER_ID = 'martin-underlay-layer';
 
-const fetchTileJson = async (endpoint: string): Promise<TileJson> => {
+const fetchTilePreview = async (endpoint: string) => {
   const { data, response } = await martinClient.GET('/{source_ids}', {
     params: { path: { source_ids: endpoint } },
   });
@@ -45,7 +47,8 @@ const fetchTileJson = async (endpoint: string): Promise<TileJson> => {
   }
   // The OpenAPI spec types this response as `unknown` (TileJSON 3.0.0); the
   // local `TileJson` interface narrows to the fields this component reads.
-  return data as TileJson;
+  const tileJson = data as TileJson;
+  return { projection: await preparePreviewProjection(tileJson.tileGrid), tileJson };
 };
 
 function applyUnderlay(map: MapLibre, underlayId: UnderlayProviderId | undefined) {
@@ -109,12 +112,20 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
   );
   const [mapReady, setMapReady] = useState(false);
   const [noFeatures, setNoFeatures] = useState(false);
-  const selectedUnderlayRef = useRef(selectedUnderlay);
-
-  const tileJsonOperation = useAsyncOperation<TileJson>(() => fetchTileJson(name), {
+  const tileJsonOperation = useAsyncOperation(() => fetchTilePreview(name), {
     onError: (error: Error) => console.error('TileJson Fetch Failed:', error),
     showErrorToast: false,
   });
+  const tileJson = tileJsonOperation.data?.tileJson;
+  const projection = tileJsonOperation.data?.projection;
+  const customProjection = projection?.type === 'custom' ? projection : undefined;
+  const wantedUnderlay = projection?.type === 'mercator' ? selectedUnderlay : undefined;
+  const wantedUnderlayRef = useRef(wantedUnderlay);
+  const initialViewState = customProjection && {
+    latitude: customProjection.center[1],
+    longitude: customProjection.center[0],
+    zoom: 0,
+  };
 
   const isImageSource = ['image/gif', 'image/jpeg', 'image/png', 'image/webp'].includes(
     source.content_type,
@@ -130,24 +141,12 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
   // styledata listener wired in onLoad covers the maplibre-gl-inspect
   // setStyle case; this effect covers user-driven changes only.
   useEffect(() => {
-    selectedUnderlayRef.current = selectedUnderlay;
+    wantedUnderlayRef.current = wantedUnderlay;
     const map = mapRef.current?.getMap();
     if (map?.isStyleLoaded()) {
-      applyUnderlay(map, selectedUnderlay);
+      applyUnderlay(map, wantedUnderlay);
     }
-  }, [selectedUnderlay]);
-
-  // The map's onLoad can fire before the TileJSON fetch resolves, in which case
-  // configureMap() early-returns and the view/constraints are never applied.
-  // Re-run it once the TileJSON arrives (and the map has loaded) so the inspect
-  // map opens centered on the tileset instead of the default 0/0/0 world view.
-  useEffect(() => {
-    const map = mapRef.current?.getMap();
-    if (map?.isStyleLoaded() && tileJsonOperation.data) {
-      // biome-ignore lint/nursery/useReactCompiler: false positive, configureMap only mutates the MapLibre instance
-      configureMapOnTileJson();
-    }
-  }, [tileJsonOperation.data]);
+  }, [wantedUnderlay]);
 
   const configureMap = () => {
     if (!mapRef.current) {
@@ -155,15 +154,10 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
       return;
     }
     const map = mapRef.current.getMap();
-    // Apply the underlay before the TileJSON early-return: on initial map
-    // load the TileJSON fetch is still in flight, but the underlay should
-    // be visible immediately rather than only after maplibre-gl-inspect's
-    // ~1s setStyle re-fires styledata.
-    applyUnderlay(map, selectedUnderlay);
-    if (!tileJsonOperation.data) {
+    applyUnderlay(map, wantedUnderlay);
+    if (!tileJson) {
       return;
     }
-    const tileJson: TileJson = tileJsonOperation.data;
 
     let isWorld = false;
     if (tileJson.bounds) {
@@ -212,10 +206,8 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
     }
   };
 
-  const configureMapOnTileJson = useEffectEvent(configureMap);
-
   const zoomToBounds = () => {
-    const bounds = tileJsonOperation.data?.bounds;
+    const bounds = tileJson?.bounds;
     const map = mapRef.current?.getMap();
     if (!bounds || !map) return;
     const [west, south, east, north] = bounds;
@@ -266,7 +258,7 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
     // - checking the source's presence avoids re-entering this handler on
     // every styledata fired by our own addSource/addLayer calls.
     map.on('styledata', () => {
-      const wanted = selectedUnderlayRef.current;
+      const wanted = wantedUnderlayRef.current;
       if (wanted && !map.getSource(UNDERLAY_SOURCE_ID)) {
         applyUnderlay(map, wanted);
       }
@@ -322,12 +314,21 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
     >
       <div className="flex flex-col">
         <div className="bg-card flex flex-wrap items-center justify-between gap-2 border-b p-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="text-muted-foreground shrink-0 pl-1 text-xs font-medium">Basemap</span>
-            <UnderlayPicker onChange={setSelectedUnderlay} value={selectedUnderlay} />
-          </div>
+          {projection?.type === 'mercator' && (
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="text-muted-foreground shrink-0 pl-1 text-xs font-medium">
+                Basemap
+              </span>
+              <UnderlayPicker onChange={setSelectedUnderlay} value={selectedUnderlay} />
+            </div>
+          )}
+          {customProjection !== undefined && (
+            <span className="text-muted-foreground pl-1 text-xs">
+              Basemap unavailable for {customProjection.crs}
+            </span>
+          )}
           <Button
-            disabled={!tileJsonOperation.data?.bounds}
+            disabled={!tileJson?.bounds || projection?.type === 'unsupported'}
             onClick={zoomToBounds}
             size="sm"
             variant="outline"
@@ -337,31 +338,39 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
           </Button>
         </div>
         <div className="bg-sunken relative h-[40dvh] min-h-56 sm:h-[clamp(280px,38dvh,460px)]">
-          {isImageSource ? (
-            <MapLibreMap
-              hash="map"
-              onIdle={() => setMapReady(true)}
-              onLoad={configureMap}
-              ref={mapRef}
-              reuseMaps={false}
-              style={{ height: '100%', width: '100%' }}
-            >
-              <Source id={`${id}tile-source`} type="raster" url={buildMartinUrl(`/${name}`)} />
-              <Layer id={`${id}tile-layer`} source={`${id}tile-source`} type="raster" />
-            </MapLibreMap>
-          ) : (
-            <MapLibreMap
-              hash="map"
-              onIdle={() => setMapReady(true)}
-              onLoad={addInspectorToMap}
-              ref={mapRef}
-              reuseMaps={false}
-              style={{ height: '100%', width: '100%' }}
-              transformRequest={(url, type) =>
-                mltAcceptTransformRequest(() => mapRef.current?.getMap())(url, type)
-              }
-            />
-          )}
+          {projection &&
+            projection.type !== 'unsupported' &&
+            (isImageSource ? (
+              <MapLibreMap
+                hash="map"
+                initialViewState={initialViewState}
+                mapStyle={customProjection?.style}
+                onIdle={() => setMapReady(true)}
+                onLoad={configureMap}
+                projection={customProjection?.style.projection}
+                ref={mapRef}
+                reuseMaps={false}
+                style={{ height: '100%', width: '100%' }}
+              >
+                <Source id={`${id}tile-source`} type="raster" url={buildMartinUrl(`/${name}`)} />
+                <Layer id={`${id}tile-layer`} source={`${id}tile-source`} type="raster" />
+              </MapLibreMap>
+            ) : (
+              <MapLibreMap
+                hash="map"
+                initialViewState={initialViewState}
+                mapStyle={customProjection?.style}
+                onIdle={() => setMapReady(true)}
+                onLoad={addInspectorToMap}
+                projection={customProjection?.style.projection}
+                ref={mapRef}
+                reuseMaps={false}
+                style={{ height: '100%', width: '100%' }}
+                transformRequest={(url, type) =>
+                  mltAcceptTransformRequest(() => mapRef.current?.getMap())(url, type)
+                }
+              />
+            ))}
           {mapReady && noFeatures && !tileJsonOperation.error ? (
             <div
               className="pointer-events-none absolute inset-x-0 top-3 flex justify-center px-3"
@@ -383,6 +392,10 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
                   <p className="text-foreground text-sm font-medium">Couldn't load this source</p>
                   <p className="text-muted-foreground text-xs">{tileJsonOperation.error.message}</p>
                 </>
+              ) : projection?.type === 'unsupported' ? (
+                <p className="text-foreground text-sm font-medium">
+                  Preview unavailable for this {projection.crs} tile grid
+                </p>
               ) : (
                 <>
                   <LoadingSpinner />
