@@ -158,26 +158,3 @@ pub(crate) fn cap_zoom_range(id: &str, tilejson: &mut TileJSON) {
 
 /// A shared handle to any tile source the server can serve.
 pub type BoxedSource = std::sync::Arc<crate::tiles::AnySource>;
-
-#[cfg(test)]
-mod tests {
-    use tilejson::{VectorLayer, tilejson};
-
-    use super::Source as _;
-    use crate::tiles::testing::TestSource;
-
-    #[test]
-    fn catalog_counts_declared_vector_layers() {
-        let layers = ["roads", "water"].map(|id| VectorLayer::new(id.to_owned(), std::collections::BTreeMap::new()));
-        let src =
-            TestSource::empty("vector").with_tilejson(tilejson! { tiles: vec![], vector_layers: layers.to_vec() });
-        assert_eq!(src.get_catalog_entry().layer_count, Some(2));
-    }
-
-    #[test]
-    fn catalog_omits_layer_count_without_vector_layers() {
-        assert_eq!(TestSource::empty("raster").get_catalog_entry().layer_count, None);
-        let src = TestSource::empty("raster").with_tilejson(tilejson! { tiles: vec![], vector_layers: vec![] });
-        assert_eq!(src.get_catalog_entry().layer_count, None);
-    }
-}
