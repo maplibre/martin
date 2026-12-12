@@ -148,12 +148,7 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
     }
   }, [wantedUnderlay]);
 
-  const configureMap = () => {
-    if (!mapRef.current) {
-      console.error('Map not found despite being initialized, this cannot happen');
-      return;
-    }
-    const map = mapRef.current.getMap();
+  const configureMap = (map: MapLibre) => {
     applyUnderlay(map, wantedUnderlay);
     if (!tileJson) {
       return;
@@ -220,13 +215,7 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
     );
   };
 
-  const addInspectorToMap = () => {
-    if (!mapRef.current) {
-      console.error('Map not found despite being initialized, this cannot happen');
-      return;
-    }
-    const map = mapRef.current.getMap();
-
+  const addInspectorToMap = (map: MapLibre) => {
     map.addSource(name, {
       type: 'vector',
       url: buildMartinUrl(`/${name}`),
@@ -293,7 +282,7 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
       }
     });
 
-    configureMap();
+    configureMap(map);
   };
 
   return (
@@ -346,7 +335,7 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
                 initialViewState={initialViewState}
                 mapStyle={customProjection?.style}
                 onIdle={() => setMapReady(true)}
-                onLoad={configureMap}
+                onLoad={({ target }) => configureMap(target)}
                 projection={customProjection?.style.projection}
                 ref={mapRef}
                 reuseMaps={false}
@@ -361,7 +350,7 @@ export function TileInspectDialogMap({ name, source }: TileInspectDialogMapProps
                 initialViewState={initialViewState}
                 mapStyle={customProjection?.style}
                 onIdle={() => setMapReady(true)}
-                onLoad={addInspectorToMap}
+                onLoad={({ target }) => addInspectorToMap(target)}
                 projection={customProjection?.style.projection}
                 ref={mapRef}
                 reuseMaps={false}
