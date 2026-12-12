@@ -598,19 +598,23 @@ async fn a_config_file_publishes_what_it_names_and_what_auto_publish_adds() {
     {
       "MixPoints": {
         "content_type": "application/x-protobuf",
-        "description": "a description from comment on table"
+        "description": "a description from comment on table",
+        "layer_count": 1
       },
       "auto_table": {
         "content_type": "application/x-protobuf",
-        "description": "autodetect.auto_table.geom"
+        "description": "autodetect.auto_table.geom",
+        "layer_count": 1
       },
       "bigint_table": {
         "content_type": "application/x-protobuf",
-        "description": "autodetect.bigint_table.geom"
+        "description": "autodetect.bigint_table.geom",
+        "layer_count": 1
       },
       "function_Mixed_Name": {
         "content_type": "application/x-protobuf",
-        "description": "a function source with MixedCase name"
+        "description": "a function source with MixedCase name",
+        "layer_count": 1
       },
       "function_zxy_query": {
         "content_type": "application/x-protobuf"
@@ -621,22 +625,27 @@ async fn a_config_file_publishes_what_it_names_and_what_auto_publish_adds() {
       },
       "points1": {
         "content_type": "application/x-protobuf",
-        "description": "public.points1.geom"
+        "description": "public.points1.geom",
+        "layer_count": 1
       },
       "points1_filtered": {
         "content_type": "application/x-protobuf",
-        "description": "public.points1.geom"
+        "description": "public.points1.geom",
+        "layer_count": 1
       },
       "points2": {
         "content_type": "application/x-protobuf",
-        "description": "public.points2.geom"
+        "description": "public.points2.geom",
+        "layer_count": 1
       },
       "points3857": {
         "content_type": "application/x-protobuf",
-        "description": "public.points3857.geom"
+        "description": "public.points3857.geom",
+        "layer_count": 1
       },
       "table_source": {
-        "content_type": "application/x-protobuf"
+        "content_type": "application/x-protobuf",
+        "layer_count": 1
       }
     }
     "#);

@@ -47,6 +47,7 @@ async fn function_source_schemas() {
     function_Mixed_Name:
       content_type: application/x-protobuf
       description: a function source with MixedCase name
+      layer_count: 1
     ");
 }
 

@@ -110,28 +110,36 @@ async fn two_servers_over_the_same_sources_answer_the_same_bytes() {
       },
       "tiles": {
         "bare_geometry": {
-          "content_type": "application/x-protobuf"
+          "content_type": "application/x-protobuf",
+          "layer_count": 1
         },
         "clip": {
-          "content_type": "application/x-protobuf"
+          "content_type": "application/x-protobuf",
+          "layer_count": 1
         },
         "feature_1": {
-          "content_type": "application/x-protobuf"
+          "content_type": "application/x-protobuf",
+          "layer_count": 1
         },
         "feature_collection_1": {
-          "content_type": "application/x-protobuf"
+          "content_type": "application/x-protobuf",
+          "layer_count": 1
         },
         "feature_collection_2": {
-          "content_type": "application/x-protobuf"
+          "content_type": "application/x-protobuf",
+          "layer_count": 1
         },
         "feature_collection_3": {
-          "content_type": "application/x-protobuf"
+          "content_type": "application/x-protobuf",
+          "layer_count": 1
         },
         "multi_geometries": {
-          "content_type": "application/x-protobuf"
+          "content_type": "application/x-protobuf",
+          "layer_count": 1
         },
         "properties": {
-          "content_type": "application/x-protobuf"
+          "content_type": "application/x-protobuf",
+          "layer_count": 1
         }
       }
     }

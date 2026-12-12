@@ -1,7 +1,7 @@
 //! `MBTiles` sources, both configured up front and served from a watched directory.
 
 use indoc::formatdoc;
-use martin_e2e_tests::{Martin, WatchedDir, mbtiles_fixture};
+use martin_e2e_tests::{Martin, MbtilesCli, WatchedDir, mbtiles_fixture};
 #[cfg(not(windows))]
 use martin_e2e_tests::{fixture, mbtiles_from_sql};
 use rstest::rstest;
@@ -380,6 +380,7 @@ async fn reload_adds_and_updates_a_source() {
         "content_encoding": "gzip",
         "content_type": "application/x-protobuf",
         "description": "Major cities from Natural Earth data",
+        "layer_count": 1,
         "name": "Major cities from Natural Earth data"
       }
     }
@@ -408,6 +409,7 @@ async fn reload_adds_and_updates_a_source() {
         "content_encoding": "gzip",
         "content_type": "application/x-protobuf",
         "description": "A modified version of major cities from Natural Earth data",
+        "layer_count": 1,
         "name": "Major cities from Natural Earth data"
       }
     }
@@ -476,6 +478,7 @@ async fn reload_publishes_and_removes_a_project_of_a_collection() {
         "content_encoding": "gzip",
         "content_type": "application/x-protobuf",
         "description": "Major cities from Natural Earth data",
+        "layer_count": 1,
         "name": "Major cities from Natural Earth data"
       }
     }
@@ -658,4 +661,27 @@ async fn a_source_with_a_non_unique_tile_index_is_served_with_a_warning() {
         .join("\n")
         .replace(&path.display().to_string(), "[PATH]");
     insta::assert_snapshot!(warnings, @" WARN resolve:resolve_tile_sources: The file [PATH] does not have the required uniqueness constraint source.id=world_cities");
+}
+
+#[tokio::test]
+async fn the_catalog_counts_every_declared_vector_layer() {
+    let dir = tempfile::tempdir().expect("failed to create a temp dir");
+    let source = mbtiles_fixture(dir.path(), "world_cities").await;
+    MbtilesCli::new("meta-set")
+        .arg(&source)
+        .arg("json")
+        .arg(r#"{"vector_layers":[{"id":"cities","fields":{}},{"id":"roads","fields":{}},{"id":"water","fields":{}}]}"#)
+        .run()
+        .await;
+
+    let mut martin = Martin::builder()
+        .arg(&source)
+        .start()
+        .await
+        .expect("failed to start martin");
+
+    let catalog = martin.get("/catalog").await.json();
+    assert_eq!(catalog["tiles"]["world_cities"]["layer_count"], serde_json::json!(3));
+
+    martin.stop().await;
 }

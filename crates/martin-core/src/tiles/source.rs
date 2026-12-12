@@ -117,8 +117,13 @@ pub trait Source: Send + Sync + Debug {
             description: tilejson.description.clone(),
             attribution: tilejson.attribution.clone(),
             tile_grid: (!grid.is_web_mercator()).then(|| grid.id().to_owned()),
-            // FIXME: surface `tilejson.vector_layers.len()` once we always have it.
-            layer_count: None,
+            // `None` when the source declares no vector layers: raster sources leave
+            // `vector_layers` out or empty, and "0 layers" would misdescribe them.
+            layer_count: tilejson
+                .vector_layers
+                .as_ref()
+                .filter(|layers| !layers.is_empty())
+                .and_then(|layers| u32::try_from(layers.len()).ok()),
             // FIXME: surface the source's mtime (mbtiles/pmtiles modtime, etc.).
             last_modified_at: None,
         }

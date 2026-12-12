@@ -56,10 +56,12 @@ async fn the_catalog_lists_every_configured_source() {
     {
       "points2": {
         "content_type": "application/x-protobuf",
-        "description": "public.points2.geom"
+        "description": "public.points2.geom",
+        "layer_count": 1
       },
       "table_source": {
-        "content_type": "application/x-protobuf"
+        "content_type": "application/x-protobuf",
+        "layer_count": 1
       }
     }
     "#);
