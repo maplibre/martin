@@ -117,8 +117,6 @@ pub trait Source: Send + Sync + Debug {
             description: tilejson.description.clone(),
             attribution: tilejson.attribution.clone(),
             tile_grid: (!grid.is_web_mercator()).then(|| grid.id().to_owned()),
-            // `None` when the source declares no vector layers: raster sources leave
-            // `vector_layers` out or empty, and "0 layers" would misdescribe them.
             layer_count: tilejson
                 .vector_layers
                 .as_ref()
