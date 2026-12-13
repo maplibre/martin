@@ -75,6 +75,7 @@ test('the xyz url in the inspect dialog is the template martin advertises', asyn
 test('closing the inspect dialog drops it from the url', async ({ page }) => {
   await page.goto('/?tab=tiles&inspect=png');
   await expect(page.getByRole('dialog', { name: 'Inspect Tile Source: png' })).toBeVisible();
+  await expect(page.getByText('Loading tiles…')).toBeHidden();
 
   await page.keyboard.press('Escape');
 
