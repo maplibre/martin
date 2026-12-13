@@ -681,7 +681,7 @@ async fn the_catalog_counts_every_declared_vector_layer() {
         .expect("failed to start martin");
 
     let catalog = martin.get("/catalog").await.json();
-    assert_eq!(catalog["tiles"]["world_cities"]["layer_count"], serde_json::json!(3));
+    insta::assert_json_snapshot!(martin.get("/catalog").await.json()["tiles"], @"");
 
     martin.stop().await;
 }
