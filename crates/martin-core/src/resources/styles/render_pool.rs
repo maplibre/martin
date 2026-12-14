@@ -4,7 +4,7 @@ use std::hash::{Hash, Hasher as _};
 use std::num::{NonZeroU8, NonZeroUsize};
 use std::panic::{self, AssertUnwindSafe};
 use std::path::PathBuf;
-use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, PoisonError, mpsc};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -382,13 +382,22 @@ impl<W: Worker> RenderPool<W> {
             workers: Vec::with_capacity(workers.get()),
         };
         for i in 0..workers.get() {
-            let worker = new_worker()?;
+            let (built_tx, built_rx) = mpsc::sync_channel(1);
             let shared = Arc::clone(&shared);
             let new_worker = new_worker.clone();
             let handle = thread::Builder::new()
                 .name(format!("render-{}-{i}", W::NAME))
-                .spawn(move || worker_loop(worker, &shared, &new_worker))?;
+                .spawn(move || match new_worker() {
+                    Ok(worker) => {
+                        let _ = built_tx.send(Ok(()));
+                        worker_loop(worker, &shared, &new_worker);
+                    }
+                    Err(err) => {
+                        let _ = built_tx.send(Err(err));
+                    }
+                })?;
             inner.workers.push(handle);
+            built_rx.recv().map_err(|_err| StyleError::RenderingPanicked)??;
         }
 
         info!(workers = workers.get(), kind = W::NAME, "Started style render pool");
@@ -518,8 +527,9 @@ fn worker_loop<W: Worker>(worker: W, shared: &Shared<W::Request>, new_worker: &d
 ///
 /// A [`RenderPool`] builds one `Worker` per thread (with its constructor) and feeds it
 /// requests. Implementors own `MapLibre` renderers, which render one request at a time,
-/// so each worker thread renders one request at a time too.
-trait Worker: Send + 'static {
+/// so each worker thread renders one request at a time too. A renderer stays on the
+/// thread that built it, so the worker is built on its own thread and never moves.
+trait Worker: 'static {
     /// Short name for thread names and log fields (e.g. `tile`, `static`).
     const NAME: &'static str;
     /// The request payload this worker renders.
@@ -814,7 +824,7 @@ impl<'r> RendererWithOverlay<'r> {
     /// Apply `spec` to `renderer`'s style. The overlay lives until the returned
     /// guard drops.
     fn apply(renderer: &'r mut Renderer, spec: &OverlaySpec) -> Result<Self, StyleError> {
-        let applied = apply_to_style(spec, renderer)?;
+        let applied = apply_to_style(spec, &mut *renderer)?;
         Ok(Self {
             renderer,
             applied: Some(applied),
@@ -830,7 +840,7 @@ impl<'r> RendererWithOverlay<'r> {
 impl Drop for RendererWithOverlay<'_> {
     fn drop(&mut self) {
         if let Some(applied) = self.applied.take() {
-            applied.remove_from(self.renderer.map());
+            applied.remove_from(self.renderer.map_mut());
         }
     }
 }
