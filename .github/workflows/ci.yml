@@ -62,6 +62,9 @@ jobs:
       - name: Check whether a binary crate's version on main has not been released yet
         id: release-pending
         if: github.event_name == 'push'
+        # cargo metadata runs on any toolchain; the preinstalled one needs no download
+        env:
+          RUSTUP_TOOLCHAIN: stable
         run: |
           tags=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.publish != []) | select(any(.targets[]; .kind | index("bin"))) | "\(.name)-v\(.version)"')
           pending=false
