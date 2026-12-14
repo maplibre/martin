@@ -5,17 +5,19 @@ const MAX_COORD: u32 = (1 << MAX_ZOOM) - 1;
 
 #[test]
 fn invalid_templates_return_expected_error() {
-    use MosaicTemplateError::{MissingCoordinates, NotRelative, UnmatchedOpen, UnmatchedClose, UnknownPlaceholder};
+    use MosaicTemplateError::{MissingCoordinates, NotRelative, UnknownPlaceholder, UnmatchedClose, UnmatchedOpen};
 
     assert_eq!(KeyTemplate::new("").unwrap_err(), MissingCoordinates);
     assert_eq!(KeyTemplate::new("plain.tif").unwrap_err(), MissingCoordinates);
     assert_eq!(KeyTemplate::new("{z}/{x}.tif").unwrap_err(), MissingCoordinates);
     assert_eq!(KeyTemplate::new("{z}/{y}.tif").unwrap_err(), MissingCoordinates);
     assert_eq!(KeyTemplate::new("{z}/{-y}.tif").unwrap_err(), MissingCoordinates);
-    assert_eq!(KeyTemplate::new("{q}.tif").unwrap_err(),
+    assert_eq!(
+        KeyTemplate::new("{q}.tif").unwrap_err(),
         MosaicTemplateError::UnknownPlaceholder("q".to_owned())
     );
-    assert_eq!(KeyTemplate::new("{}.tif").unwrap_err(),
+    assert_eq!(
+        KeyTemplate::new("{}.tif").unwrap_err(),
         MosaicTemplateError::UnknownPlaceholder(String::new())
     );
     assert_eq!(KeyTemplate::new("{quadkey.tif").unwrap_err(), UnmatchedOpen);
