@@ -116,5 +116,13 @@
       matchPackageNames: ['static-files'],
       enabled: false,
     },
+    {
+      // rust-toolchain.toml pins the Rust that CI lints and tests with. Each release gets
+      // its own pull request, so its new lints fail that pull request instead of main.
+      matchManagers: ['rust-toolchain'],
+      matchDepTypes: ['toolchain'],
+      groupName: 'rust toolchain',
+      rangeStrategy: 'pin',
+    },
   ],
 }

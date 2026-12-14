@@ -64,7 +64,9 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
-      - run: rustup toolchain install 1.99.0 --profile minimal && rustup default 1.99.0
+      - run: |
+          rustup toolchain install 1.99.0 --profile minimal --no-self-update
+          rustup override set 1.99.0
       - uses: $/.github/actions/setup-rust
         with: { toolchain: none, tools: 'just,oha' }
       - name: Install rendering dependencies

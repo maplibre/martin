@@ -134,6 +134,10 @@ jobs:
       fail-fast: false
       matrix:
         language: ${{ fromJSON(inputs.codeql-languages) }}
+    # The Rust extractor reads the source with the runner's preinstalled toolchain,
+    # which rust-toolchain.toml would otherwise make rustup download first.
+    env:
+      RUSTUP_TOOLCHAIN: stable
     steps:
     - name: Checkout repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
