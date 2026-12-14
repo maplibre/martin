@@ -385,17 +385,18 @@ impl<W: Worker> RenderPool<W> {
             let (built_tx, built_rx) = mpsc::sync_channel(1);
             let shared = Arc::clone(&shared);
             let new_worker = new_worker.clone();
-            let handle = thread::Builder::new()
-                .name(format!("render-{}-{i}", W::NAME))
-                .spawn(move || match new_worker() {
-                    Ok(worker) => {
-                        let _ = built_tx.send(Ok(()));
-                        worker_loop(worker, &shared, &new_worker);
-                    }
-                    Err(err) => {
-                        let _ = built_tx.send(Err(err));
-                    }
-                })?;
+            let handle =
+                thread::Builder::new()
+                    .name(format!("render-{}-{i}", W::NAME))
+                    .spawn(move || match new_worker() {
+                        Ok(worker) => {
+                            let _ = built_tx.send(Ok(()));
+                            worker_loop(worker, &shared, &new_worker);
+                        }
+                        Err(err) => {
+                            let _ = built_tx.send(Err(err));
+                        }
+                    })?;
             inner.workers.push(handle);
             built_rx.recv().map_err(|_err| StyleError::RenderingPanicked)??;
         }
