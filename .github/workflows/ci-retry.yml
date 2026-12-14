@@ -1,9 +1,5 @@
 name: CI retry
 
-# Reruns a failed CI run once when every failed job failed only in runner setup,
-# checkout, tool installation, image or artifact download, or VM boot steps
-# (`just ci-retry`, based on maplibre/mln-rs's ci-retry).
-
 on:
   # zizmor: ignore[dangerous-triggers] runs only the justfile's ci-retry recipe from
   # the default branch, never code of the run it retries.
