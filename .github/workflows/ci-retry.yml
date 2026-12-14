@@ -2,11 +2,11 @@ name: CI retry
 
 # Reruns a failed CI run once when every failed job failed only in runner setup,
 # checkout, tool installation, image or artifact download, or VM boot steps
-# (.github/files/ci_retry.py, based on maplibre/mln-rs's ci-retry).
+# (`just ci-retry`, based on maplibre/mln-rs's ci-retry).
 
 on:
-  # zizmor: ignore[dangerous-triggers] runs only .github/files/ci_retry.py from the
-  # default branch, never code of the run it retries.
+  # zizmor: ignore[dangerous-triggers] runs only the justfile's ci-retry recipe from
+  # the default branch, never code of the run it retries.
   workflow_run:
     workflows: [CI]
     types: [completed]
@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
-      contents: read # check out .github/files/ci_retry.py from the default branch
+      contents: read # check out the justfile from the default branch
       actions: write # rerun the failed jobs of the completed CI run
     steps:
       # workflow_run gets a write token. Its checkout stays on the trusted
@@ -34,10 +34,16 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
-          sparse-checkout: .github/files/ci_retry.py
+          sparse-checkout: |
+            justfile
+            demo/justfile
+            crates/map-tile-toolkit/justfile
+            crates/martin-ui/justfile
           sparse-checkout-cone-mode: false
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with: { tool: just }
       - name: Rerun the failed jobs if only infrastructure steps failed
         env:
           GH_TOKEN: ${{ github.token }}
           CI_RUN_ID: ${{ github.event.workflow_run.id }}
-        run: python3 -I .github/files/ci_retry.py
+        run: just ci-retry "$CI_RUN_ID"
