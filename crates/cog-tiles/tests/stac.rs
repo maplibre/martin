@@ -320,14 +320,15 @@ async fn invalid_band_selections_report_stac_band_error(
 }
 
 #[tokio::test]
-async fn open_reports_user_agent_http_status_json_empty_and_unusable_item_errors() {
-    // Invalid User-Agent header value.
+async fn invalid_user_agent_is_rejected() {
     let mut bad_ua = base_options("http://127.0.0.1:1".to_owned());
     bad_ua.user_agent = "bad\r\nagent".to_owned();
     let err = StacIndex::open(bad_ua, None, memory_resolver()).await.unwrap_err();
     assert!(matches!(err, CogError::StacUserAgent { .. }), "{err:?}");
+}
 
-    // Non-2xx status from collection endpoint.
+#[tokio::test]
+async fn http_error_status_is_reported() {
     let status_server = MockServer::spawn(|_| MockResponse::status(500, "boom"));
     let err = StacIndex::open(base_options(status_server.url()), None, memory_resolver())
         .await
@@ -336,15 +337,19 @@ async fn open_reports_user_agent_http_status_json_empty_and_unusable_item_errors
         matches!(err, CogError::StacStatus { status: 500, ref body, .. } if body == "boom"),
         "{err:?}"
     );
+}
 
-    // Malformed JSON response.
+#[tokio::test]
+async fn malformed_json_response_is_reported() {
     let json_server = MockServer::spawn(|_| MockResponse::status(200, "not-json"));
     let err = StacIndex::open(base_options(json_server.url()), None, memory_resolver())
         .await
         .unwrap_err();
     assert!(matches!(err, CogError::StacResponse { .. }), "{err:?}");
+}
 
-    // Empty feature list on initial search.
+#[tokio::test]
+async fn empty_initial_search_is_rejected() {
     let empty_server = MockServer::spawn(|req| match req.target.as_str() {
         "/collections/imagery" => MockResponse::json(&json!({})),
         "/search" => MockResponse::json(&json!({"features": []})),
@@ -357,8 +362,10 @@ async fn open_reports_user_agent_http_status_json_empty_and_unusable_item_errors
         matches!(err, CogError::StacEmpty { ref collection, .. } if collection == "imagery"),
         "{err:?}"
     );
+}
 
-    // First item has no bbox -> StacUnusableItem.
+#[tokio::test]
+async fn unusable_probe_item_is_rejected() {
     let unusable_server = MockServer::spawn(|req| match req.target.as_str() {
         "/collections/imagery" => MockResponse::json(&json!({})),
         "/search" => MockResponse::json(&json!({
@@ -513,6 +520,40 @@ async fn max_items_per_search_stops_paging_early() {
     let index = StacIndex::open(options, None, memory_resolver()).await.unwrap();
     let files = index.files_for(TileCoord::new(12, 2048, 2048).unwrap()).await.unwrap();
     assert_eq!(files.len(), 2);
+    assert_eq!(server.requests().len(), 3);
+}
+
+#[tokio::test]
+async fn max_items_per_search_trims_oversized_single_page() {
+    let server = MockServer::spawn(|req| {
+        if req.target == "/collections/imagery" {
+            return MockResponse::json(&json!({}));
+        }
+        if req.target == "/search" {
+            let body: Value = serde_json::from_str(&req.body).unwrap();
+            if body.get("limit") == Some(&json!(1)) {
+                return MockResponse::json(&json!({
+                    "features": [stac_item("probe", "https://example.com/probe.tif", json!([-1.0, -1.0, 1.0, 1.0]), None)]
+                }));
+            }
+            return MockResponse::json(&json!({
+                "features": [
+                    stac_item("p1", "https://example.com/p1.tif", json!([-1.0, -1.0, 1.0, 1.0]), None),
+                    stac_item("p2", "https://example.com/p2.tif", json!([-1.0, -1.0, 1.0, 1.0]), None),
+                    stac_item("p3", "https://example.com/p3.tif", json!([-1.0, -1.0, 1.0, 1.0]), None),
+                ],
+                "links": [{"rel": "next", "href": "/search?page=2"}]
+            }));
+        }
+        MockResponse::status(500, "second page must not be fetched")
+    });
+
+    let mut options = base_options(server.url());
+    options.max_items_per_search = NonZeroUsize::new(2).unwrap();
+    let index = StacIndex::open(options, None, memory_resolver()).await.unwrap();
+    let files = index.files_for(TileCoord::new(12, 2048, 2048).unwrap()).await.unwrap();
+    let locations: Vec<&str> = files.iter().map(|f| f.location.as_ref()).collect();
+    assert_eq!(locations, ["https://example.com/p1.tif", "https://example.com/p2.tif"]);
     assert_eq!(server.requests().len(), 3);
 }
 
