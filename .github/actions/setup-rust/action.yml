@@ -3,9 +3,10 @@ description: Install a Rust toolchain and the build tooling.
 inputs:
   toolchain:
     description: >-
-      Rust toolchain to install and set as the default, e.g. "stable" or "nightly".
+      Rust toolchain to install instead of the one rust-toolchain.toml pins, e.g. "nightly".
+      It overrides the pin in the checkout for the rest of the job (`rustup override set`).
       "none" skips the toolchain for jobs that only need the prebuilt tools.
-    default: "stable"
+    default: ""
   components:
     description: Space-separated rustup components to add, e.g. "clippy rustfmt".
     default: ""
@@ -33,11 +34,16 @@ inputs:
 runs:
   using: composite
   steps:
-    - if: inputs.toolchain != 'none'
+    - if: inputs.toolchain == ''
+      shell: bash
+      run: rustup toolchain install --no-self-update
+    - if: inputs.toolchain != '' && inputs.toolchain != 'none'
       shell: bash
       env:
         TOOLCHAIN: ${{ inputs.toolchain }}
-      run: rustup update "$TOOLCHAIN" && rustup default "$TOOLCHAIN"
+      run: |
+        rustup toolchain install "$TOOLCHAIN" --no-self-update
+        rustup override set "$TOOLCHAIN"
     - if: inputs.components != ''
       shell: bash
       env:

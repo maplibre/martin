@@ -33,6 +33,7 @@ jobs:
               - '.github/workflows/autofix.yml'
               - '.github/actions/setup-rust/**'
               - 'justfile'
+              - 'rust-toolchain.toml'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - '**/Cargo.toml'
@@ -44,6 +45,7 @@ jobs:
             cog-py:
               - '.github/workflows/autofix.yml'
               - 'Cargo.lock'
+              - 'rust-toolchain.toml'
               - 'crates/cog-tiles-py/**'
 
   fmt:
@@ -136,7 +138,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - name: Setup Rust
-        run: rustup update stable && rustup default stable
+        run: rustup toolchain install --no-self-update
 
       - name: Install just
         uses: $/.github/actions/setup-rust

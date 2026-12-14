@@ -94,6 +94,7 @@ jobs:
               - *shared
               - *cargo-manifests
               - 'clippy.toml'
+              - 'rust-toolchain.toml'
               - 'release-plz.toml'
               - 'docker-compose.yml'
               - 'debian/**'
@@ -115,6 +116,7 @@ jobs:
             cog-py:
               - *shared
               - *cargo-manifests
+              - 'rust-toolchain.toml'
               - 'crates/cog-tiles/**'
               - 'crates/cog-tiles-py/**'
               - 'tests/fixtures/cog/**'
