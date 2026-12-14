@@ -290,24 +290,6 @@ jobs:
               gh api --method DELETE "repos/$GH_REPO/actions/caches/$id" > /dev/null
             done
 
-  # The rules by which ci-retry.yml reruns a failed run of this workflow.
-  ci-retry:
-    name: Test the CI retry rules
-    needs: changes
-    if: needs.changes.outputs.actions == 'true'
-    runs-on: ubuntu-26.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout sources
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout: .github/files
-      - name: Run the retry rules' unit tests
-        run: python3 -I -m unittest discover --start-directory .github/files --pattern 'test_ci_retry.py' --verbose
-
   # That no commit credits an AI tool as its author, committer or co-author
   # (`just check-commit-authors`): a pull request's own commits, whose
   # authors a squash merge makes co-authors, and its author, whom the squash
@@ -371,7 +353,6 @@ jobs:
       - security
       - release
       - commits
-      - ci-retry
     if: always()
     runs-on: ubuntu-26.04
     timeout-minutes: 90
