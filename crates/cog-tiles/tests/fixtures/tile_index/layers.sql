@@ -1,3 +1,4 @@
+-- noqa: disable=RF05
 -- Multiple named layers used to test layer selection, SRS checks, envelope parsing,
 -- quoted identifiers, GDAL /vsi* paths, error paths, and end-to-end UTM serving.
 
