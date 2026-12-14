@@ -724,7 +724,7 @@ check-commit-authors *args:
     }
     ' >&2
 
-# Rerun the failed jobs of CI run `run_id` once if only infrastructure steps failed (used by ci-retry.yml; based on maplibre/mln-rs's tools/ci/retry.py)
+# Rerun the failed jobs of CI run `run_id` once if only infrastructure steps failed
 [positional-arguments]
 ci-retry run_id:
     #!/usr/bin/env python3
