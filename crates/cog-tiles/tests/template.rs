@@ -5,30 +5,62 @@ const MAX_COORD: u32 = (1 << MAX_ZOOM) - 1;
 
 #[test]
 fn invalid_templates_return_expected_error() {
-    let cases = [
-        ("", MosaicTemplateError::MissingCoordinates),
-        ("plain.tif", MosaicTemplateError::MissingCoordinates),
-        ("{z}/{x}.tif", MosaicTemplateError::MissingCoordinates),
-        ("{z}/{y}.tif", MosaicTemplateError::MissingCoordinates),
-        ("{z}/{-y}.tif", MosaicTemplateError::MissingCoordinates),
-        ("{q}.tif", MosaicTemplateError::UnknownPlaceholder("q".to_owned())),
-        ("{}.tif", MosaicTemplateError::UnknownPlaceholder(String::new())),
-        ("{quadkey.tif", MosaicTemplateError::UnmatchedOpen),
-        ("{x}/{y", MosaicTemplateError::UnmatchedOpen),
-        ("a}{quadkey}.tif", MosaicTemplateError::UnmatchedClose),
-        ("}.tif", MosaicTemplateError::UnmatchedClose),
-        ("../{quadkey}.tif", MosaicTemplateError::NotRelative),
-        ("dir/{quadkey}/../tile.tif", MosaicTemplateError::NotRelative),
-        ("/abs/{quadkey}.tif", MosaicTemplateError::NotRelative),
-    ];
-
-    for (input, expected) in cases {
-        assert_eq!(
-            KeyTemplate::new(input).unwrap_err(),
-            expected,
-            "template {input:?} should fail with {expected:?}"
-        );
-    }
+    assert_eq!(
+        KeyTemplate::new("").unwrap_err(),
+        MosaicTemplateError::MissingCoordinates
+    );
+    assert_eq!(
+        KeyTemplate::new("plain.tif").unwrap_err(),
+        MosaicTemplateError::MissingCoordinates
+    );
+    assert_eq!(
+        KeyTemplate::new("{z}/{x}.tif").unwrap_err(),
+        MosaicTemplateError::MissingCoordinates
+    );
+    assert_eq!(
+        KeyTemplate::new("{z}/{y}.tif").unwrap_err(),
+        MosaicTemplateError::MissingCoordinates
+    );
+    assert_eq!(
+        KeyTemplate::new("{z}/{-y}.tif").unwrap_err(),
+        MosaicTemplateError::MissingCoordinates
+    );
+    assert_eq!(
+        KeyTemplate::new("{q}.tif").unwrap_err(),
+        MosaicTemplateError::UnknownPlaceholder("q".to_owned())
+    );
+    assert_eq!(
+        KeyTemplate::new("{}.tif").unwrap_err(),
+        MosaicTemplateError::UnknownPlaceholder(String::new())
+    );
+    assert_eq!(
+        KeyTemplate::new("{quadkey.tif").unwrap_err(),
+        MosaicTemplateError::UnmatchedOpen
+    );
+    assert_eq!(
+        KeyTemplate::new("{x}/{y").unwrap_err(),
+        MosaicTemplateError::UnmatchedOpen
+    );
+    assert_eq!(
+        KeyTemplate::new("a}{quadkey}.tif").unwrap_err(),
+        MosaicTemplateError::UnmatchedClose
+    );
+    assert_eq!(
+        KeyTemplate::new("}.tif").unwrap_err(),
+        MosaicTemplateError::UnmatchedClose
+    );
+    assert_eq!(
+        KeyTemplate::new("../{quadkey}.tif").unwrap_err(),
+        MosaicTemplateError::NotRelative
+    );
+    assert_eq!(
+        KeyTemplate::new("dir/{quadkey}/../tile.tif").unwrap_err(),
+        MosaicTemplateError::NotRelative
+    );
+    assert_eq!(
+        KeyTemplate::new("/abs/{quadkey}.tif").unwrap_err(),
+        MosaicTemplateError::NotRelative
+    );
 }
 
 #[test]
@@ -45,22 +77,36 @@ fn curdir_prefix_is_accepted_and_original_string_is_preserved() {
 #[test]
 fn quadkey_render_and_parse_round_trip() {
     let template = KeyTemplate::new("ortho/{quadkey}.tif").unwrap();
-    let cases = [
-        (0, 0, 0, ""),
-        (1, 0, 0, "0"),
-        (1, 1, 0, "1"),
-        (1, 0, 1, "2"),
-        (1, 1, 1, "3"),
-        (3, 2, 5, "212"),
-        (15, 16_374, 10_897, "031313131130112"),
-    ];
 
-    for (z, x, y, expected_qk) in cases {
-        let tile = TileCoord::new(z, x, y).unwrap();
-        let expected = format!("ortho/{expected_qk}.tif");
-        assert_eq!(template.render(tile), expected, "render {z}/{x}/{y}");
-        assert_eq!(template.parse(&expected, z), Some(tile), "parse {expected:?} at z={z}");
-    }
+    assert_eq!(template.render(TileCoord::new(0, 0, 0).unwrap()), "ortho/.tif");
+    assert_eq!(template.parse("ortho/.tif", 0), Some(TileCoord::new(0, 0, 0).unwrap()));
+
+    assert_eq!(template.render(TileCoord::new(1, 0, 0).unwrap()), "ortho/0.tif");
+    assert_eq!(template.parse("ortho/0.tif", 1), Some(TileCoord::new(1, 0, 0).unwrap()));
+
+    assert_eq!(template.render(TileCoord::new(1, 1, 0).unwrap()), "ortho/1.tif");
+    assert_eq!(template.parse("ortho/1.tif", 1), Some(TileCoord::new(1, 1, 0).unwrap()));
+
+    assert_eq!(template.render(TileCoord::new(1, 0, 1).unwrap()), "ortho/2.tif");
+    assert_eq!(template.parse("ortho/2.tif", 1), Some(TileCoord::new(1, 0, 1).unwrap()));
+
+    assert_eq!(template.render(TileCoord::new(1, 1, 1).unwrap()), "ortho/3.tif");
+    assert_eq!(template.parse("ortho/3.tif", 1), Some(TileCoord::new(1, 1, 1).unwrap()));
+
+    assert_eq!(template.render(TileCoord::new(3, 2, 5).unwrap()), "ortho/212.tif");
+    assert_eq!(
+        template.parse("ortho/212.tif", 3),
+        Some(TileCoord::new(3, 2, 5).unwrap())
+    );
+
+    assert_eq!(
+        template.render(TileCoord::new(15, 16_374, 10_897).unwrap()),
+        "ortho/031313131130112.tif"
+    );
+    assert_eq!(
+        template.parse("ortho/031313131130112.tif", 15),
+        Some(TileCoord::new(15, 16_374, 10_897).unwrap())
+    );
 }
 
 #[rstest]
@@ -101,19 +147,21 @@ fn max_zoom_quadkey_renders_all_zeros_and_all_threes_at_corners() {
 #[test]
 fn tms_flipped_y_round_trips() {
     let template = KeyTemplate::new("{z}/{x}/{-y}.tif").unwrap();
-    let cases = [
-        (0, 0, 0, "0/0/0.tif"),
-        (1, 1, 0, "1/1/1.tif"),
-        (1, 1, 1, "1/1/0.tif"),
-        (3, 2, 5, "3/2/2.tif"),
-        (3, 2, 2, "3/2/5.tif"),
-    ];
 
-    for (z, x, y, expected) in cases {
-        let tile = TileCoord::new(z, x, y).unwrap();
-        assert_eq!(template.render(tile), expected, "render {z}/{x}/{y}");
-        assert_eq!(template.parse(expected, z), Some(tile), "parse {expected:?} at z={z}");
-    }
+    assert_eq!(template.render(TileCoord::new(0, 0, 0).unwrap()), "0/0/0.tif");
+    assert_eq!(template.parse("0/0/0.tif", 0), Some(TileCoord::new(0, 0, 0).unwrap()));
+
+    assert_eq!(template.render(TileCoord::new(1, 1, 0).unwrap()), "1/1/1.tif");
+    assert_eq!(template.parse("1/1/1.tif", 1), Some(TileCoord::new(1, 1, 0).unwrap()));
+
+    assert_eq!(template.render(TileCoord::new(1, 1, 1).unwrap()), "1/1/0.tif");
+    assert_eq!(template.parse("1/1/0.tif", 1), Some(TileCoord::new(1, 1, 1).unwrap()));
+
+    assert_eq!(template.render(TileCoord::new(3, 2, 5).unwrap()), "3/2/2.tif");
+    assert_eq!(template.parse("3/2/2.tif", 3), Some(TileCoord::new(3, 2, 5).unwrap()));
+
+    assert_eq!(template.render(TileCoord::new(3, 2, 2).unwrap()), "3/2/5.tif");
+    assert_eq!(template.parse("3/2/5.tif", 3), Some(TileCoord::new(3, 2, 2).unwrap()));
 }
 
 #[test]
@@ -142,34 +190,31 @@ fn quadkey_and_xy_placeholders_must_agree() {
 
 #[test]
 fn parse_rejects_malformed_or_non_canonical_keys() {
-    let cases = [
-        (
-            "zoom above max",
-            "{quadkey}.tif",
-            "0000000000000000000000000000000.tif",
-            MAX_ZOOM + 1,
-        ),
-        ("quadkey too short", "{quadkey}.tif", "21.tif", 3),
-        ("quadkey too long", "{quadkey}.tif", "2120.tif", 3),
-        ("quadkey non-base4", "{quadkey}.tif", "214.tif", 3),
-        ("zero-padded x", "{z}/{x}/{y}.tif", "3/02/5.tif", 3),
-        ("zero-padded z", "{z}/{x}/{y}.tif", "03/2/5.tif", 3),
-        ("wrong zoom", "{z}/{x}/{y}.tif", "4/2/5.tif", 3),
-        ("x out of range", "{z}/{x}/{y}.tif", "2/4/0.tif", 2),
-        ("y out of range", "{z}/{x}/{y}.tif", "2/0/4.tif", 2),
-        ("flipped y out of range", "{z}/{x}/{-y}.tif", "2/0/4.tif", 2),
-        ("x integer overflow", "{x}_{y}.tif", "99999999999999999999_0.tif", 2),
-        ("missing prefix", "dir/{quadkey}.tif", "212.tif", 3),
-        ("trailing suffix", "{quadkey}.tif", "212.tif.aux", 3),
-        ("empty coord", "{x}_{y}.tif", "_0.tif", 2),
-    ];
+    let qk = KeyTemplate::new("{quadkey}.tif").unwrap();
+    assert_eq!(
+        qk.parse("0000000000000000000000000000000.tif", MAX_ZOOM + 1),
+        None,
+        "zoom above max"
+    );
+    assert_eq!(qk.parse("21.tif", 3), None, "quadkey too short");
+    assert_eq!(qk.parse("2120.tif", 3), None, "quadkey too long");
+    assert_eq!(qk.parse("214.tif", 3), None, "quadkey non-base4");
+    assert_eq!(qk.parse("212.tif.aux", 3), None, "trailing suffix");
 
-    for (label, pattern, key, z) in cases {
-        let template = KeyTemplate::new(pattern).unwrap();
-        assert_eq!(
-            template.parse(key, z),
-            None,
-            "{label}: expected {key:?} (z={z}) to be rejected by {pattern:?}"
-        );
-    }
+    let zxy = KeyTemplate::new("{z}/{x}/{y}.tif").unwrap();
+    assert_eq!(zxy.parse("3/02/5.tif", 3), None, "zero-padded x");
+    assert_eq!(zxy.parse("03/2/5.tif", 3), None, "zero-padded z");
+    assert_eq!(zxy.parse("4/2/5.tif", 3), None, "wrong zoom");
+    assert_eq!(zxy.parse("2/4/0.tif", 2), None, "x out of range");
+    assert_eq!(zxy.parse("2/0/4.tif", 2), None, "y out of range");
+
+    let tms = KeyTemplate::new("{z}/{x}/{-y}.tif").unwrap();
+    assert_eq!(tms.parse("2/0/4.tif", 2), None, "flipped y out of range");
+
+    let xy = KeyTemplate::new("{x}_{y}.tif").unwrap();
+    assert_eq!(xy.parse("99999999999999999999_0.tif", 2), None, "x integer overflow");
+    assert_eq!(xy.parse("_0.tif", 2), None, "empty coord");
+
+    let prefixed = KeyTemplate::new("dir/{quadkey}.tif").unwrap();
+    assert_eq!(prefixed.parse("212.tif", 3), None, "missing prefix");
 }

@@ -98,7 +98,6 @@ async fn auto_detects_single_feature_table_and_preserves_row_order() {
     assert_eq!(index.bounds(), Some([-10.0, -20.0, 110.0, 25.0]));
     assert!(format!("{index:?}").contains("files: 3"));
 
-    // Tile covering (0, 15) overlaps `first` and `second`, not `far`, and preserves row order.
     let overlapping = TileCoord::new(4, 8, 7).unwrap();
     let files = index.files_for(overlapping).await.unwrap();
     let locations: Vec<&str> = files.iter().map(|f| f.location.as_ref()).collect();
@@ -107,7 +106,6 @@ async fn auto_detects_single_feature_table_and_preserves_row_order() {
         ["https://example.com/first.tif", "https://example.com/second.tif"]
     );
 
-    // Tile in the north-west hemisphere (around -150, 70) hits nothing.
     let empty_tile = TileCoord::new(4, 1, 3).unwrap();
     assert!(index.files_for(empty_tile).await.unwrap().is_empty());
 }
@@ -198,7 +196,6 @@ async fn multiple_feature_tables_require_explicit_layer() {
     let listed: Vec<&str> = layers.split(", ").collect();
     assert!(listed.contains(&"alpha") && listed.contains(&"beta"), "{layers}");
 
-    // Selecting one explicitly succeeds.
     let index = TileIndex::open(&fx.multi_layer, Some("alpha"), DEFAULT_LOCATION_FIELD, &resolve)
         .await
         .unwrap();
@@ -246,20 +243,60 @@ async fn empty_feature_table_is_rejected() {
 }
 
 #[tokio::test]
-async fn malformed_or_empty_footprints_are_rejected() {
+async fn bad_magic_footprint_is_rejected() {
     let fx = fixtures().await;
     let (resolve, _) = recording_resolver();
-    let layers = ["fp_bad_magic", "fp_empty", "fp_no_envelope", "fp_truncated"];
+    let err = TileIndex::open(&fx.multi_layer, Some("fp_bad_magic"), DEFAULT_LOCATION_FIELD, &resolve)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(err, CogError::TileIndexFootprint { ref location, .. } if location == "https://example.com/bad.tif"),
+        "{err:?}"
+    );
+}
 
-    for layer in layers {
-        let err = TileIndex::open(&fx.multi_layer, Some(layer), DEFAULT_LOCATION_FIELD, &resolve)
-            .await
-            .unwrap_err();
-        assert!(
-            matches!(err, CogError::TileIndexFootprint { ref location, .. } if location == "https://example.com/bad.tif"),
-            "layer {layer}: {err:?}"
-        );
-    }
+#[tokio::test]
+async fn empty_footprint_is_rejected() {
+    let fx = fixtures().await;
+    let (resolve, _) = recording_resolver();
+    let err = TileIndex::open(&fx.multi_layer, Some("fp_empty"), DEFAULT_LOCATION_FIELD, &resolve)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(err, CogError::TileIndexFootprint { ref location, .. } if location == "https://example.com/bad.tif"),
+        "{err:?}"
+    );
+}
+
+#[tokio::test]
+async fn footprint_without_envelope_is_rejected() {
+    let fx = fixtures().await;
+    let (resolve, _) = recording_resolver();
+    let err = TileIndex::open(
+        &fx.multi_layer,
+        Some("fp_no_envelope"),
+        DEFAULT_LOCATION_FIELD,
+        &resolve,
+    )
+    .await
+    .unwrap_err();
+    assert!(
+        matches!(err, CogError::TileIndexFootprint { ref location, .. } if location == "https://example.com/bad.tif"),
+        "{err:?}"
+    );
+}
+
+#[tokio::test]
+async fn truncated_footprint_is_rejected() {
+    let fx = fixtures().await;
+    let (resolve, _) = recording_resolver();
+    let err = TileIndex::open(&fx.multi_layer, Some("fp_truncated"), DEFAULT_LOCATION_FIELD, &resolve)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(err, CogError::TileIndexFootprint { ref location, .. } if location == "https://example.com/bad.tif"),
+        "{err:?}"
+    );
 }
 
 #[tokio::test]
@@ -289,21 +326,38 @@ async fn resolver_failure_redacts_credentials_and_query_in_error() {
 }
 
 #[tokio::test]
-async fn missing_or_invalid_database_returns_read_error() {
+async fn missing_database_returns_read_error() {
     let fx = fixtures().await;
     let (resolve, _) = recording_resolver();
-    let missing = fx.dir.path().join("does_not_exist.gpkg");
+    let err = TileIndex::open(
+        &fx.dir.path().join("does_not_exist.gpkg"),
+        None,
+        DEFAULT_LOCATION_FIELD,
+        &resolve,
+    )
+    .await
+    .unwrap_err();
+    assert!(matches!(err, CogError::TileIndexRead { .. }), "{err:?}");
+}
 
-    for (label, path) in [
-        ("missing file", missing.as_path()),
-        ("corrupt file", fx.corrupt_file.as_path()),
-        ("empty sqlite db", fx.empty_db.as_path()),
-    ] {
-        let err = TileIndex::open(path, None, DEFAULT_LOCATION_FIELD, &resolve)
-            .await
-            .unwrap_err();
-        assert!(matches!(err, CogError::TileIndexRead { .. }), "{label}: {err:?}");
-    }
+#[tokio::test]
+async fn corrupt_database_returns_read_error() {
+    let fx = fixtures().await;
+    let (resolve, _) = recording_resolver();
+    let err = TileIndex::open(&fx.corrupt_file, None, DEFAULT_LOCATION_FIELD, &resolve)
+        .await
+        .unwrap_err();
+    assert!(matches!(err, CogError::TileIndexRead { .. }), "{err:?}");
+}
+
+#[tokio::test]
+async fn empty_sqlite_database_returns_read_error() {
+    let fx = fixtures().await;
+    let (resolve, _) = recording_resolver();
+    let err = TileIndex::open(&fx.empty_db, None, DEFAULT_LOCATION_FIELD, &resolve)
+        .await
+        .unwrap_err();
+    assert!(matches!(err, CogError::TileIndexRead { .. }), "{err:?}");
 }
 
 #[tokio::test]

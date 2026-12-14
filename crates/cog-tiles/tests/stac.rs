@@ -224,7 +224,7 @@ fn stac_item(id: &str, href: &str, bbox: Value, eo_bands: Option<Value>) -> Valu
 }
 
 #[tokio::test]
-async fn band_selection_uses_eo_bands_numbers_and_fallback_defaults() {
+async fn band_selection_uses_collection_eo_bands_and_explicit_overrides() {
     let bgr_nir = json!([
         {"name": "B02", "common_name": "blue"},
         {"name": "B03", "common_name": "green"},
@@ -232,7 +232,6 @@ async fn band_selection_uses_eo_bands_numbers_and_fallback_defaults() {
         {"name": "B08", "common_name": "nir"},
     ]);
 
-    // Collection-level `item_assets` defines `eo:bands`.
     let collection_with_bands = json!({
         "extent": { "spatial": { "bbox": [[-123.0, 37.0, -122.0, 38.0]] } },
         "item_assets": { "image": { "eo:bands": bgr_nir } }
@@ -264,19 +263,21 @@ async fn band_selection_uses_eo_bands_numbers_and_fallback_defaults() {
     .await
     .unwrap();
     assert_eq!(explicit.bands(), &[3, 2, 0]);
+}
 
-    // Without any `eo:bands` on collection or item, default falls back to `[0, 1, 2]`.
+#[tokio::test]
+async fn band_selection_falls_back_to_rgb_indices_without_eo_bands() {
     let bare_collection = json!({ "extent": { "spatial": { "bbox": [[-10.0, -10.0, 10.0, 10.0]] } } });
     let bare_page = json!({
         "features": [stac_item("i1", "https://example.com/1.tif", json!([-1.0, -1.0, 1.0, 1.0]), None)]
     });
-    let bare_server = MockServer::spawn(move |req| match req.target.as_str() {
+    let server = MockServer::spawn(move |req| match req.target.as_str() {
         "/collections/imagery" => MockResponse::json(&bare_collection),
         "/search" => MockResponse::json(&bare_page),
         _ => MockResponse::status(404, "not found"),
     });
 
-    let fallback = StacIndex::open(base_options(bare_server.url()), None, memory_resolver())
+    let fallback = StacIndex::open(base_options(server.url()), None, memory_resolver())
         .await
         .unwrap();
     assert_eq!(fallback.bands(), &[0, 1, 2]);
@@ -461,7 +462,6 @@ async fn pagination_follows_post_merge_and_relative_get_and_stops_at_number_matc
             }));
         }
         if req.method == "GET" && req.target == "/search?page=3" {
-            // Includes a redundant `next` link that must not be fetched once `numberMatched` is satisfied.
             return MockResponse::json(&json!({
                 "numberMatched": 3,
                 "features": [stac_item("p3", "https://example.com/p3.tif", json!([-1.0, -1.0, 1.0, 1.0]), None)],
@@ -487,7 +487,6 @@ async fn pagination_follows_post_merge_and_relative_get_and_stops_at_number_matc
             "https://example.com/p3.tif",
         ]
     );
-    // 2 requests for open + 3 pages for search (page 4 never fetched).
     assert_eq!(server.requests().len(), 5);
 }
 
@@ -613,27 +612,21 @@ async fn bad_items_are_skipped_while_3d_antimeridian_and_url_redaction_work() {
         }
         MockResponse::json(&json!({
             "features": [
-                // 3D bbox + query/fragment stripping.
                 stac_item(
                     "good-3d",
                     "https://example.com/a.tif?token=secret#frag",
                     json!([-10.0, -5.0, 0.0, 10.0, 5.0, 100.0]),
                     Some(rgb.clone()),
                 ),
-                // Antimeridian crossing bbox.
                 stac_item(
                     "good-dateline",
                     "https://example.com/b.tif",
                     json!([175.0, -20.0, -175.0, 20.0]),
                     None,
                 ),
-                // Missing bbox -> skipped.
                 {"id": "missing-bbox", "assets": {"image": {"href": "https://example.com/c.tif"}}},
-                // Missing requested asset -> skipped.
                 {"id": "missing-asset", "bbox": [-1.0, -1.0, 1.0, 1.0], "assets": {}},
-                // Reordered `eo:bands` -> skipped.
                 stac_item("wrong-bands", "https://example.com/d.tif", json!([-1.0, -1.0, 1.0, 1.0]), Some(bgr.clone())),
-                // Unresolvable href -> skipped.
                 stac_item("bad-href", "unsupported://example.com/e.tif", json!([-1.0, -1.0, 1.0, 1.0]), None),
             ]
         }))
@@ -662,7 +655,7 @@ async fn bad_items_are_skipped_while_3d_antimeridian_and_url_redaction_work() {
 }
 
 #[tokio::test]
-async fn tiles_below_search_zoom_are_empty_and_sibling_tiles_share_cached_search() {
+async fn tiles_below_search_zoom_are_empty_without_http_request() {
     let server = MockServer::spawn(|req| match req.target.as_str() {
         "/collections/imagery" => MockResponse::json(&json!({})),
         "/search" => MockResponse::json(&json!({
@@ -676,7 +669,6 @@ async fn tiles_below_search_zoom_are_empty_and_sibling_tiles_share_cached_search
         .unwrap();
     let after_open = server.requests().len();
 
-    // Below `search_zoom` (12): empty result, no HTTP request.
     assert!(
         index
             .files_for(TileCoord::new(11, 1024, 1024).unwrap())
@@ -685,8 +677,23 @@ async fn tiles_below_search_zoom_are_empty_and_sibling_tiles_share_cached_search
             .is_empty()
     );
     assert_eq!(server.requests().len(), after_open);
+}
 
-    // Two z13 children of the same z12 cell trigger only one search request.
+#[tokio::test]
+async fn sibling_tiles_share_cached_search() {
+    let server = MockServer::spawn(|req| match req.target.as_str() {
+        "/collections/imagery" => MockResponse::json(&json!({})),
+        "/search" => MockResponse::json(&json!({
+            "features": [stac_item("i1", "https://example.com/1.tif", json!([-1.0, -1.0, 1.0, 1.0]), None)]
+        })),
+        _ => MockResponse::status(404, "not found"),
+    });
+
+    let index = StacIndex::open(base_options(server.url()), None, memory_resolver())
+        .await
+        .unwrap();
+    let after_open = server.requests().len();
+
     let c1 = index.files_for(TileCoord::new(13, 4096, 4096).unwrap()).await.unwrap();
     let c2 = index.files_for(TileCoord::new(13, 4097, 4097).unwrap()).await.unwrap();
     assert_eq!(c1.len(), 1);
