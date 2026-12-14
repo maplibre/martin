@@ -309,7 +309,7 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
-      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with: { tool: just }
 
       - name: Check the pull request's author
@@ -376,7 +376,7 @@ jobs:
             crates/martin-ui/justfile
           sparse-checkout-cone-mode: false
       - if: github.event_name == 'pull_request'
-        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with: { tool: just }
       - name: Check auto-merge's squash message
         if: github.event_name == 'pull_request'
