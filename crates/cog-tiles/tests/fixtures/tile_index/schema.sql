@@ -16,6 +16,6 @@ CREATE TABLE gpkg_geometry_columns (
 );
 
 INSERT INTO gpkg_spatial_ref_sys (srs_id, organization, organization_coordsys_id) VALUES
-    (4326, 'EPSG', 4326),
-    (4327, 'epsg', 4326),
-    (3857, 'EPSG', 3857);
+(4326, 'EPSG', 4326),
+(4327, 'epsg', 4326),
+(3857, 'EPSG', 3857);
