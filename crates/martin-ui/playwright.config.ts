@@ -6,6 +6,7 @@ const martinUrl = `http://127.0.0.1:${martinPort}`;
 const uiUrl = `http://127.0.0.1:${uiPort}`;
 
 export default defineConfig({
+  failOnFlakyTests: !!process.env.CI,
   forbidOnly: !!process.env.CI,
   fullyParallel: true,
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
