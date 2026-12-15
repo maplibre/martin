@@ -5,7 +5,7 @@ import maplibrePin from '../assets/maplibre-pin.svg';
 import maplibrePinDark from '../assets/maplibre-pin-dark.svg';
 import type { Theme } from '../lib';
 import CopyButton from './CopyButton';
-import Icon from './Icon';
+import Icon, { type IconName } from './Icon';
 
 const DOCS = 'https://maplibre.org/martin/';
 const GITHUB = 'https://github.com/maplibre/martin';
@@ -85,6 +85,41 @@ export function IntroActions() {
         <CopyButton text={QUICK_START} />
       </div>
     </div>
+  );
+}
+
+const SERVED: { icon: IconName; title: string; text: string; endpoint: string }[] = [
+  {
+    endpoint: '/get_trips/{z}/{x}/{y}?date_from=2017-01-01&date_to=2017-01-31&hour=18',
+    icon: 'database',
+    text: 'A PostGIS function aggregates 9.7 million trips for every tile request, with the filters as URL parameters.',
+    title: 'Taxi zones, live from PostGIS',
+  },
+];
+
+export function HowItWorks() {
+  const titleId = useId();
+  return (
+    <section aria-labelledby={titleId} className="section">
+      <div className="container">
+        <h2 className="section-title" id={titleId}>
+          Live from Martin
+        </h2>
+        <p className="section-lead">The taxi zones on the map above come straight from Martin.</p>
+        <div className="cards">
+          {SERVED.map((s) => (
+            <article className="card" key={s.title}>
+              <span className="card-icon">
+                <Icon name={s.icon} />
+              </span>
+              <h3>{s.title}</h3>
+              <p>{s.text}</p>
+              <code className="endpoint">{s.endpoint}</code>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
