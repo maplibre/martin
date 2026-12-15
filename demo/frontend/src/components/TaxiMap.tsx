@@ -514,10 +514,8 @@ export default function TaxiMap({ theme }: { theme: Theme }) {
               top: Math.max(8, hovered.y - 12),
             }}
           >
-            <strong>{hovered.props.zone ?? `Taxi zone ${hovered.props.locationid}`}</strong>
-            {hovered.props.borough ? (
-              <span className="tooltip-sub">{hovered.props.borough}</span>
-            ) : null}
+            <strong>{hovered.props.zone}</strong>
+            <span className="tooltip-sub">{hovered.props.borough}</span>
             <dl>
               {METRICS.map((m) => (
                 <div data-active={m.id === metricId} key={m.id}>
