@@ -3,9 +3,8 @@ use std::io;
 use std::io::BufReader;
 use std::path::PathBuf;
 use std::str::FromStr as _;
-use std::sync::{Arc, LazyLock};
+use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 
-use arc_swap::ArcSwap;
 use deadpool_postgres::tokio_postgres::config::SslMode;
 use deadpool_postgres::tokio_postgres::{Config, NoTls};
 use regex::Regex;
@@ -192,7 +191,7 @@ struct ReloadingClientCertResolver {
     cert: PathBuf,
     key: PathBuf,
     provider: Arc<CryptoProvider>,
-    current: ArcSwap<CertifiedKey>,
+    current: Mutex<Arc<CertifiedKey>>,
 }
 
 impl ReloadingClientCertResolver {
@@ -202,7 +201,7 @@ impl ReloadingClientCertResolver {
             cert,
             key,
             provider,
-            current: ArcSwap::from_pointee(initial),
+            current: Mutex::new(Arc::new(initial)),
         })
     }
 
@@ -266,15 +265,16 @@ fn load_client_cert(cert: &PathBuf, key: &PathBuf, provider: &CryptoProvider) ->
 
 impl ResolvesClientCert for ReloadingClientCertResolver {
     fn resolve(&self, _root_hint_subjects: &[&[u8]], _sigschemes: &[SignatureScheme]) -> Option<Arc<CertifiedKey>> {
+        let mut current = self.current.lock().unwrap_or_else(PoisonError::into_inner);
         match self.reload() {
             Ok(pair) => {
                 let pair = Arc::new(pair);
-                self.current.store(Arc::clone(&pair));
+                *current = Arc::clone(&pair);
                 Some(pair)
             }
             Err(error) => {
                 warn!(%error, "Cannot reload PostgreSQL client credentials; keeping previous certificate");
-                Some(self.current.load_full())
+                Some(Arc::clone(&current))
             }
         }
     }
