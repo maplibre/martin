@@ -680,8 +680,17 @@ async fn the_catalog_counts_every_declared_vector_layer() {
         .await
         .expect("failed to start martin");
 
-    let catalog = martin.get("/catalog").await.json();
-    insta::assert_json_snapshot!(martin.get("/catalog").await.json()["tiles"], @"");
+    insta::assert_json_snapshot!(martin.get("/catalog").await.json()["tiles"], @r#"
+    {
+      "world_cities": {
+        "content_encoding": "gzip",
+        "content_type": "application/x-protobuf",
+        "description": "Major cities from Natural Earth data",
+        "layer_count": 3,
+        "name": "Major cities from Natural Earth data"
+      }
+    }
+    "#);
 
     martin.stop().await;
 }
