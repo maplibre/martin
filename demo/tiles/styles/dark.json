@@ -84,7 +84,6 @@
           "base": 0.3,
           "stops": [[8, 0], [10, 0.8], [13, 0.4]]
         },
-        "fill-pattern": "wood-pattern",
         "fill-translate": [0, 0]
       },
       "source": "openmaptiles",

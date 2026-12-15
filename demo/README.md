@@ -1,20 +1,26 @@
 # Martin demo site
 
-The site behind [martin.maplibre.org](https://martin.maplibre.org): a live map of January 2017 NYC taxi pickups.
-A single Martin instance serves everything on the map:
+The site behind [martin.maplibre.org](https://martin.maplibre.org): a live map with one scene per kind of source Martin serves.
+Every tile, style and font on it goes through a single Martin instance (`tiles/config.yaml`):
 
-| What                 | Martin source                                    | Where it comes from              |
-|----------------------|--------------------------------------------------|----------------------------------|
-| Taxi zones           | PostGIS function `get_trips` (`db/initdb/01.sql`) | the `db` service                 |
-| Basemap              | MBTiles `basemap`                                | `just demo::basemap` (`martin cp`) |
-| Light and dark style | styles `light`, `dark` (`tiles/styles`)           | `tiles/prepare_styles.py`        |
-| Label fonts          | Noto Sans                                        | `just demo::basemap`             |
-| Map icons            | sprite `basemap` (`tiles/sprites/basemap`)        | in this repo                     |
+| Scene     | What                 | Martin source                                     | Where it comes from                |
+|-----------|----------------------|---------------------------------------------------|------------------------------------|
+| Taxi      | Taxi zones           | PostGIS function `get_trips` (`db/initdb/01.sql`) | the `db` service                   |
+| Terrain   | 3D ground            | passthrough `elevation`                           | Mapzen Terrain Tiles on AWS        |
+| Terrain   | Shaded relief        | passthrough `hillshade`, `convert_to_hillshade`   | Mapzen Terrain Tiles on AWS        |
+| Terrain   | Contour lines        | passthrough `contours`, `convert_to_contour`      | Mapzen Terrain Tiles on AWS        |
+| both      | Basemap              | MBTiles `basemap`                                 | `just demo::basemap` (`martin cp`) |
+| both      | Light and dark style | styles `light`, `dark` (`tiles/styles`)           | `tiles/prepare_styles.py`          |
+| both      | Label fonts          | Noto Sans                                         | `just demo::basemap`               |
+| both      | Map icons            | sprite `basemap` (`tiles/sprites/basemap`)        | in this repo                       |
+
+The terrain sources fetch their input from `elevation-tiles-prod.s3.amazonaws.com` on demand,
+so that scene needs Martin to reach the internet. nginx caches what Martin returns.
 
 ## Run it
 
 ```shell
-just demo::basemap   # once: downloads New York from OSM and builds tiles/data/nyc.mbtiles (about a minute)
+just demo::basemap   # once: downloads New York from OSM and builds tiles/data/nyc.mbtiles (about 90 seconds)
 just demo::up
 ```
 

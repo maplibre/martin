@@ -21,7 +21,7 @@ export default function HourChart({ hourly, hour, playing, onHour, onPlay }: Pro
     <div className="hours">
       <div className="hours-head">
         <span className="field-label" id={labelId}>
-          Hour{hour >= 0 && <span className="hours-value"> · {hourLabel(hour)}</span>}
+          Hour{hour >= 0 && <span className="hours-value"> {hourLabel(hour)}</span>}
         </span>
         <div className="hours-actions">
           <button
@@ -54,7 +54,7 @@ export default function HourChart({ hourly, hour, playing, onHour, onPlay }: Pro
             // biome-ignore lint/suspicious/noArrayIndexKey: the index is the hour
             key={h}
             onClick={() => onHour(hour === h ? -1 : h)}
-            title={`${hourLabel(h)} · ${compact.format(count)} pickups`}
+            title={`${hourLabel(h)}: ${compact.format(count)} pickups`}
             type="button"
           >
             <span style={{ height: `${Math.max(6, (count / max) * 100)}%` }} />

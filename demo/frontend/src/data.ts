@@ -68,7 +68,7 @@ export const PERIODS: Period[] = [
       75110, 83323, 84861, 76303, 90154, 106074, 103235, 95118, 94797, 88357, 65903,
     ],
     id: 'workweek',
-    label: 'Work week',
+    label: 'Weekdays',
     to: '2017-01-13',
   },
   {
