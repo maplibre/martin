@@ -14,11 +14,11 @@ fn invalid_templates_return_expected_error() {
     assert_eq!(KeyTemplate::new("{z}/{-y}.tif").unwrap_err(), MissingCoordinates);
     assert_eq!(
         KeyTemplate::new("{q}.tif").unwrap_err(),
-        MosaicTemplateError::UnknownPlaceholder("q".to_owned())
+        UnknownPlaceholder("q".to_owned())
     );
     assert_eq!(
         KeyTemplate::new("{}.tif").unwrap_err(),
-        MosaicTemplateError::UnknownPlaceholder(String::new())
+        UnknownPlaceholder(String::new())
     );
     assert_eq!(KeyTemplate::new("{quadkey.tif").unwrap_err(), UnmatchedOpen);
     assert_eq!(KeyTemplate::new("{x}/{y").unwrap_err(), UnmatchedOpen);
