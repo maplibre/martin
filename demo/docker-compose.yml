@@ -39,11 +39,9 @@ services:
       - POSTGRES_USER=postgres
       - POSTGRES_HOST_AUTH_METHOD=trust
     volumes:
-      # PostgreSQL 18 images keep their data in a versioned directory under /var/lib/postgresql.
       - ./db/db:/var/lib/postgresql
       - ./db/initdb:/docker-entrypoint-initdb.d
     healthcheck:
-      # $$ leaves the variable to the container, which sets it above; the host usually does not.
       test: [ "CMD-SHELL", "pg_isready -U $${POSTGRES_USER}" ]
       retries: 5
       interval: 10s
