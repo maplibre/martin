@@ -3145,6 +3145,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "fastpfor"
+version = "0.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "eb508e388f7f6b090ffd635b835c9f72247f1e698787166e80dec9836976feb3"
+dependencies = [
+ "bytemuck",
+ "num-traits",
+ "thiserror 2.0.21",
+ "wide 1.7.1",
+]
+
+[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5909,7 +5921,7 @@ dependencies = [
  "martin-vendored-cql2",
  "mbtiles",
  "miette",
- "mlt-core",
+ "mlt-core 0.25.1",
  "notify",
  "num_cpus",
  "object_store",
@@ -6003,7 +6015,7 @@ dependencies = [
  "martin-tilegen",
  "mbtiles",
  "mln-rs",
- "mlt-core",
+ "mlt-core 0.25.1",
  "moka",
  "object_store",
  "pbf_font_tools",
@@ -6060,7 +6072,7 @@ dependencies = [
  "insta",
  "jxl-oxide",
  "martin-tile-utils",
- "mlt-core",
+ "mlt-core 0.25.1",
  "object_store",
  "pbf_font_tools",
  "pmtiles",
@@ -6127,7 +6139,7 @@ dependencies = [
  "martin-tilegen",
  "mbtiles",
  "memmap2",
- "mlt-core",
+ "mlt-core 0.25.1",
  "osmflow",
  "perf-event2",
  "pmtiles",
@@ -6487,6 +6499,7 @@ dependencies = [
  "mln-rs-style",
  "mln-rs-vulkan",
  "mln-rs-wire",
+ "mlt-core 0.26.0",
  "objc2",
  "objc2-core-foundation",
  "objc2-core-graphics",
@@ -6700,7 +6713,7 @@ dependencies = [
  "earcut",
  "enum_dispatch",
  "fast-mvt",
- "fastpfor",
+ "fastpfor 0.9.1",
  "fsst-rs",
  "geo",
  "geo-types",
@@ -6719,6 +6732,34 @@ dependencies = [
  "usize_cast",
  "wide 1.7.1",
  "xxhash-rust",
+ "zigzag",
+]
+
+[[package]]
+name = "mlt-core"
+version = "0.26.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7661cb09e0b13515017c4379abe73f37d18348aaf40389e4744aa9cb8b2f9ac7"
+dependencies = [
+ "bitvec",
+ "compact_str 0.10.0",
+ "derive-debug",
+ "enum_dispatch",
+ "fast-mvt",
+ "fastpfor 0.10.1",
+ "geo-types",
+ "hex",
+ "hotpath",
+ "integer-encoding",
+ "num-traits",
+ "num_enum",
+ "rustc-hash 2.1.4",
+ "serde",
+ "serde_json",
+ "strum 0.28.0",
+ "thiserror 2.0.21",
+ "usize_cast",
+ "wide 1.7.1",
  "zigzag",
 ]
 
