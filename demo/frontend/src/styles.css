@@ -1371,3 +1371,15 @@ fieldset {
     gap: 16px;
   }
 }
+
+/* The narrowest phones have no room for every link; the install section is right below. */
+@media (max-width: 400px) {
+  .nav .nav-install {
+    display: none;
+  }
+
+  .nav a {
+    padding: 8px 6px;
+    white-space: nowrap;
+  }
+}

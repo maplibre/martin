@@ -21,7 +21,9 @@ export function Header({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: 
         <nav aria-label="Main" className="nav">
           <a href={DOCS}>Docs</a>
           <a href={WEB_UI}>Web UI</a>
-          <a href="#install">Install</a>
+          <a className="nav-install" href="#install">
+            Install
+          </a>
           <a className="nav-icon-link" href={GITHUB}>
             <Icon name="github" size={17} />
             <span>GitHub</span>
