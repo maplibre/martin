@@ -24,3 +24,21 @@ sprites:
 
 fonts:
   - /data/fonts
+
+# Terrain: Martin fetches open elevation tiles (Mapzen Terrain Tiles on AWS Open Data) and serves
+# the raw heights for MapLibre's 3D terrain, shaded relief, and contour lines from them.
+# Each processed tile reads several upstream tiles, so nginx caches what Martin returns.
+passthrough:
+  sources:
+    elevation:
+      url: https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png
+      maxzoom: 12
+    hillshade:
+      url: https://elevation-tiles-prod.s3.amazonaws.com/normal/{z}/{x}/{y}.png
+      maxzoom: 14
+      convert_to_hillshade:
+        format: webp
+    contours:
+      url: https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png
+      maxzoom: 14
+      convert_to_contour: auto

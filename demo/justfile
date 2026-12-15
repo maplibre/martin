@@ -8,7 +8,7 @@ set shell := ['bash', '-c']
 # Martin release that serves the demo and builds its basemap
 martin_image := 'ghcr.io/maplibre/martin:2.1.0'
 
-# Download New York OSM data and fonts, then build the basemap with `martin cp` (tiles/data/nyc.mbtiles)
+# Download New York OSM data and fonts, then build the basemap for New York City and the Catskills with `martin cp` (tiles/data/nyc.mbtiles)
 basemap:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -26,11 +26,11 @@ basemap:
         -e 's#path: water-polygons-split-3857.zip#path: /data/water-polygons-split-3857.zip#' \
         ../../../docs/snippets/openmaptiles.yaml > basemap.yaml
     # Build next to the served file and swap it in only once the build succeeds.
-    # The bbox covers the area TaxiMap lets visitors pan to (its maxBounds).
+    # The bbox matches DemoMap's MAX_BOUNDS, the area visitors can pan to.
     rm -f nyc.new.mbtiles
     docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/data" {{ martin_image }} \
         cp --mode bulk --config /data/basemap.yaml --output-file /data/nyc.new.mbtiles \
-        --format mvt --max-zoom 14 --bbox=-74.66,40.19,-73.29,41.22
+        --format mvt --max-zoom 14 --bbox=-75,40.2,-73.3,42.55
     mv nyc.new.mbtiles nyc.mbtiles
 
 build:
