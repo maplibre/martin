@@ -56,16 +56,19 @@ function taxiTiles(periodId: string, hour: Hour): string {
   );
 }
 
-/** The Carto basemap style for the theme. */
-const CARTO_STYLES = {
-  dark: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
-  light: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
-} as const;
-
+/** Martin's style for the theme, with the basemap tiles routed through the counting protocol. */
 async function loadStyle(theme: Theme): Promise<StyleSpecification> {
-  const res = await fetch(CARTO_STYLES[theme]);
+  const res = await fetch(`${TILES_URL}/style/${theme}`);
   if (!res.ok) throw new Error(`Style request failed: ${res.status}`);
-  return (await res.json()) as StyleSpecification;
+  const style = (await res.json()) as StyleSpecification;
+  const base = style.sources.openmaptiles as VectorTileSource & { attribution?: string };
+  style.sources.openmaptiles = {
+    attribution: base.attribution,
+    maxzoom: 14,
+    tiles: [viaProtocol(`${TILES_URL}/basemap/{z}/{x}/{y}`)],
+    type: 'vector',
+  };
+  return style;
 }
 
 function colorExpr(metric: MetricId, breaks: number[], theme: Theme): ExpressionSpecification {
@@ -159,6 +162,7 @@ export default function TaxiMap({ theme }: { theme: Theme }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const taxiStats = useTileStats('/get_trips/');
+  const baseStats = useTileStats('/basemap/');
 
   const metric = METRICS.find((m) => m.id === metricId) ?? METRICS[0];
   const period = PERIODS.find((p) => p.id === periodId) ?? PERIODS[0];
@@ -433,6 +437,7 @@ export default function TaxiMap({ theme }: { theme: Theme }) {
     <div className="sources">
       <span className="field-label">Served live by Martin</span>
       <SourceRow kind="Zones · PostGIS" name="get_trips" stats={taxiStats} />
+      <SourceRow kind="Basemap · MBTiles" name="basemap" stats={baseStats} />
     </div>
   );
 

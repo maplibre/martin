@@ -1,0 +1,26 @@
+# Martin behind the demo site. nginx serves it under /tiles.
+# `just demo::basemap` builds data/nyc.mbtiles and downloads data/fonts first.
+listen_addresses: "0.0.0.0:3000"
+base_path: /tiles
+
+postgres:
+  connection_string: postgres://postgres@db/db
+  auto_publish:
+    tables: false
+    functions: true
+
+mbtiles:
+  sources:
+    basemap: /data/nyc.mbtiles
+
+styles:
+  sources:
+    light: /config/styles/light.json
+    dark: /config/styles/dark.json
+
+sprites:
+  sources:
+    basemap: /config/sprites/basemap
+
+fonts:
+  - /data/fonts

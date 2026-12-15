@@ -24,6 +24,8 @@ export default defineConfig({
     proxy: {
       '/tiles': {
         changeOrigin: false,
+        // Martin builds the font and sprite URLs in its styles from the scheme it was reached on.
+        headers: { 'X-Forwarded-Proto': 'https' },
         rewrite: (path) => path.replace(TILES_PREFIX, ''),
         target: martin,
       },
