@@ -77,7 +77,7 @@ BEGIN
         coalesce(sum(trips_by_hour.trips_count), 0)::integer AS trips,
             coalesce(round(avg(trips_by_hour.trips_price)), 0)::integer AS trips_price,
             coalesce(round(avg(trips_by_hour.trips_duration)), 0)::integer AS trips_duration,
-        ST_AsMVTGeom(min(sel_zones.geom), bounds, 4096, 1024, TRUE) AS geom
+        ST_AsMVTGeom(sel_zones.geom, bounds, 4096, 1024, TRUE) AS geom
       FROM
           sel_zones LEFT JOIN trips_by_hour ON (
             sel_zones.locationid = trips_by_hour.pulocationid
@@ -86,7 +86,7 @@ BEGIN
             AND ((extract (HOUR FROM trips_by_hour.pickup_datetime) = in_hour) OR (in_hour = -1))
         )
   GROUP BY
-        sel_zones.locationid
+        sel_zones.locationid, sel_zones.geom
   )
   SELECT INTO res ST_AsMVT(tile, 'trips', 4096, 'geom')
   FROM tile
