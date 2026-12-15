@@ -39,10 +39,10 @@ services:
       - POSTGRES_USER=postgres
       - POSTGRES_HOST_AUTH_METHOD=trust
     volumes:
-      - ./db/db:/var/lib/postgresql/data
+      - ./db/db:/var/lib/postgresql
       - ./db/initdb:/docker-entrypoint-initdb.d
     healthcheck:
-      test: [ "CMD", "pg_isready", "-U", "${POSTGRES_USER}" ]
+      test: [ "CMD-SHELL", "pg_isready -U $${POSTGRES_USER}" ]
       retries: 5
       interval: 10s
       start_interval: 500ms
