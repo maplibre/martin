@@ -5,16 +5,18 @@ use std::path::PathBuf;
 use std::str::FromStr as _;
 use std::sync::{Arc, LazyLock};
 
+use arc_swap::ArcSwap;
 use deadpool_postgres::tokio_postgres::config::SslMode;
 use deadpool_postgres::tokio_postgres::{Config, NoTls};
 use regex::Regex;
-use rustls::client::WebPkiServerVerifier;
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
-use rustls::crypto::{aws_lc_rs, verify_tls12_signature, verify_tls13_signature};
+use rustls::client::{ResolvesClientCert, WebPkiServerVerifier};
+use rustls::crypto::{CryptoProvider, aws_lc_rs, verify_tls12_signature, verify_tls13_signature};
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
-use rustls::{CertificateError, DigitallySignedStruct, Error, SignatureScheme};
+use rustls::sign::CertifiedKey;
+use rustls::{CertificateError, DigitallySignedStruct, Error, InconsistentKeys, SignatureScheme};
 use rustls_native_certs::load_native_certs;
-use rustls_pemfile::Item::Pkcs1Key;
+use rustls_pemfile::Item;
 use tokio_postgres_rustls::MakeRustlsConnect;
 use tracing::{info, warn};
 
@@ -179,16 +181,107 @@ impl ServerCertVerifier for NoHostnameVerification {
     }
 }
 
-fn read_certs(file: &PathBuf) -> PostgresResult<Vec<CertificateDer<'static>>> {
-    rustls_pemfile::certs(&mut cert_reader(file)?)
-        .collect::<Result<Vec<_>, io::Error>>()
-        .map_err(|e| CannotParseCert(e, file.clone()))
-}
-
 fn cert_reader(file: &PathBuf) -> PostgresResult<BufReader<File>> {
     Ok(BufReader::new(
         File::open(file).map_err(|e| CannotOpenCert(e, file.clone()))?,
     ))
+}
+
+#[derive(Debug)]
+struct ReloadingClientCertResolver {
+    cert: PathBuf,
+    key: PathBuf,
+    provider: Arc<CryptoProvider>,
+    current: ArcSwap<CertifiedKey>,
+}
+
+impl ReloadingClientCertResolver {
+    fn new(cert: PathBuf, key: PathBuf, provider: Arc<CryptoProvider>) -> PostgresResult<Self> {
+        let initial = load_client_cert(&cert, &key, &provider)?;
+        Ok(Self {
+            cert,
+            key,
+            provider,
+            current: ArcSwap::from_pointee(initial),
+        })
+    }
+
+    fn load(&self) -> PostgresResult<CertifiedKey> {
+        load_client_cert(&self.cert, &self.key, &self.provider)
+    }
+
+    fn reload(&self) -> PostgresResult<CertifiedKey> {
+        match self.load() {
+            Err(CannotUseClientKey {
+                source: Error::InconsistentKeys(InconsistentKeys::KeyMismatch),
+                ..
+            }) if self.cert != self.key => self.load(),
+            other => other,
+        }
+    }
+}
+
+fn load_client_cert(cert: &PathBuf, key: &PathBuf, provider: &CryptoProvider) -> PostgresResult<CertifiedKey> {
+    let (certs, private_key) = if cert == key {
+        let mut reader = cert_reader(key)?;
+        let mut certs = Vec::new();
+        let mut parsed_key = None;
+        for item in rustls_pemfile::read_all(&mut reader) {
+            match item.map_err(|e| CannotParseCert(e, key.clone()))? {
+                Item::X509Certificate(c) => certs.push(c),
+                Item::Pkcs1Key(k) => {
+                    parsed_key.get_or_insert_with(|| k.into());
+                }
+                Item::Pkcs8Key(k) => {
+                    parsed_key.get_or_insert_with(|| k.into());
+                }
+                Item::Sec1Key(k) => {
+                    parsed_key.get_or_insert_with(|| k.into());
+                }
+                #[expect(
+                    clippy::match_same_arms,
+                    reason = "Item is non_exhaustive; explicit variants avoid wildcard_enum_match_arm"
+                )]
+                Item::SubjectPublicKeyInfo(_) | Item::Crl(_) | Item::Csr(_) => {}
+                _ => {}
+            }
+        }
+        let parsed_key = parsed_key.ok_or_else(|| InvalidPrivateKey(key.clone()))?;
+        (certs, parsed_key)
+    } else {
+        let parsed_key = rustls_pemfile::private_key(&mut cert_reader(key)?)
+            .map_err(|e| CannotParseCert(e, key.clone()))?
+            .ok_or_else(|| InvalidPrivateKey(key.clone()))?;
+        let certs = rustls_pemfile::certs(&mut cert_reader(cert)?)
+            .collect::<Result<Vec<_>, io::Error>>()
+            .map_err(|e| CannotParseCert(e, cert.clone()))?;
+        (certs, parsed_key)
+    };
+    CertifiedKey::from_der(certs, private_key, provider).map_err(|source| CannotUseClientKey {
+        source,
+        cert: cert.clone(),
+        key: key.clone(),
+    })
+}
+
+impl ResolvesClientCert for ReloadingClientCertResolver {
+    fn resolve(&self, _root_hint_subjects: &[&[u8]], _sigschemes: &[SignatureScheme]) -> Option<Arc<CertifiedKey>> {
+        match self.reload() {
+            Ok(pair) => {
+                let pair = Arc::new(pair);
+                self.current.store(Arc::clone(&pair));
+                Some(pair)
+            }
+            Err(error) => {
+                warn!(%error, "Cannot reload PostgreSQL client credentials; keeping previous certificate");
+                Some(self.current.load_full())
+            }
+        }
+    }
+
+    fn has_certs(&self) -> bool {
+        true
+    }
 }
 
 /// Ensure a rustls crypto provider is installed (no-op if one already is).
@@ -246,14 +339,14 @@ fn client_config(
 
     let mut roots = rustls::RootCertStore::empty();
 
-    if let Some(file) = &ssl_root_cert {
-        for cert in read_certs(file)? {
-            roots.add(cert)?;
+    if let Some(file) = ssl_root_cert {
+        for cert in rustls_pemfile::certs(&mut cert_reader(file)?) {
+            roots.add(cert.map_err(|e| CannotParseCert(e, file.clone()))?)?;
         }
         info!(postgres.sslrootcert = %file.display(), "Using root certificate");
     }
 
-    if verify_ca || ssl_root_cert.is_some() || ssl_cert.is_some() {
+    if verify_ca {
         let certs = load_native_certs();
         if !certs.errors.is_empty() {
             return Err(CannotLoadRoots(certs.errors));
@@ -267,19 +360,14 @@ fn client_config(
     let builder = rustls::ClientConfig::builder().with_root_certificates(Arc::clone(&roots));
 
     let mut builder = if let (Some(cert), Some(key)) = (ssl_cert, ssl_key) {
-        match rustls_pemfile::read_one(&mut cert_reader(key)?) {
-            Ok(Some(Pkcs1Key(rsa_key))) => builder
-                .with_client_auth_cert(read_certs(cert)?, rsa_key.into())
-                .map_err(|e| CannotUseClientKey {
-                    source: e,
-                    cert: cert.clone(),
-                    key: key.clone(),
-                })?,
-            Ok(_) => return Err(InvalidPrivateKey(key.clone())),
-            Err(e) => return Err(CannotParseCert(e, key.clone())),
-        }
+        let resolver =
+            ReloadingClientCertResolver::new(cert.clone(), key.clone(), Arc::clone(builder.crypto_provider()))?;
+        let mut config = builder.with_client_cert_resolver(Arc::new(resolver));
+        // A resumed session could bypass client certificate selection after rotation.
+        config.resumption = rustls::client::Resumption::disabled();
+        config
     } else {
-        if ssl_key.is_some() || ssl_key.is_some() {
+        if ssl_cert.is_some() || ssl_key.is_some() {
             warn!(
                 "SSL client certificate and key files must be set to use client certificate with Postgres. Only one of them was set."
             );
@@ -356,6 +444,7 @@ mod tests {
 
     struct Pki {
         ca: rcgen::Certificate,
+        issuer: rcgen::Issuer<'static, rcgen::KeyPair>,
         server: rcgen::Certificate,
         server_key: rcgen::KeyPair,
     }
@@ -373,7 +462,12 @@ mod tests {
         let server_key = KeyPair::generate().unwrap();
         let server_params = CertificateParams::new(vec![hostname.to_owned()]).unwrap();
         let server = server_params.signed_by(&server_key, &issuer).unwrap();
-        Pki { ca, server, server_key }
+        Pki {
+            ca,
+            issuer,
+            server,
+            server_key,
+        }
     }
 
     fn native_roots_are_loadable() -> bool {
@@ -390,18 +484,41 @@ mod tests {
         file
     }
 
-    #[expect(clippy::unwrap_in_result, reason = "only the handshake error is under test")]
     fn handshake(client: rustls::ClientConfig, server: &Pki, hostname: &str) -> Result<(), Error> {
+        connect(Arc::new(client), server, hostname, None).map(|_| ())
+    }
+
+    fn server_config(server: &Pki, client_ca: Option<&rcgen::Certificate>) -> Arc<rustls::ServerConfig> {
         use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
 
         let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(server.server_key.serialize_der()));
-        let server_config = rustls::ServerConfig::builder()
-            .with_no_client_auth()
-            .with_single_cert(vec![server.server.der().clone()], key)
-            .unwrap();
-        let mut server = rustls::ServerConnection::new(Arc::new(server_config)).unwrap();
+        let builder = rustls::ServerConfig::builder();
+        let builder = if let Some(ca) = client_ca {
+            let mut roots = rustls::RootCertStore::empty();
+            roots.add(ca.der().clone()).unwrap();
+            let verifier = rustls::server::WebPkiClientVerifier::builder(Arc::new(roots))
+                .build()
+                .unwrap();
+            builder.with_client_cert_verifier(verifier)
+        } else {
+            builder.with_no_client_auth()
+        };
+        Arc::new(
+            builder
+                .with_single_cert(vec![server.server.der().clone()], key)
+                .unwrap(),
+        )
+    }
+
+    #[expect(clippy::unwrap_in_result, reason = "only the handshake error is under test")]
+    fn connect_with(
+        client: Arc<rustls::ClientConfig>,
+        server_config: Arc<rustls::ServerConfig>,
+        hostname: &str,
+    ) -> Result<rustls::ServerConnection, Error> {
+        let mut server = rustls::ServerConnection::new(server_config).unwrap();
         let name = ServerName::try_from(hostname.to_owned()).unwrap();
-        let mut client = rustls::ClientConnection::new(Arc::new(client), name).unwrap();
+        let mut client = rustls::ClientConnection::new(client, name).unwrap();
 
         while client.is_handshaking() || server.is_handshaking() {
             let mut wire = Vec::new();
@@ -413,7 +530,104 @@ mod tests {
             client.read_tls(&mut wire.as_slice()).unwrap();
             client.process_new_packets()?;
         }
-        Ok(())
+        // Deliver post-handshake messages (e.g. TLS 1.3 NewSessionTicket) to the client.
+        while server.wants_write() {
+            let mut wire = Vec::new();
+            server.write_tls(&mut wire).unwrap();
+            client.read_tls(&mut wire.as_slice()).unwrap();
+            client.process_new_packets()?;
+        }
+        Ok(server)
+    }
+
+    fn connect(
+        client: Arc<rustls::ClientConfig>,
+        server: &Pki,
+        hostname: &str,
+        client_ca: Option<&rcgen::Certificate>,
+    ) -> Result<rustls::ServerConnection, Error> {
+        connect_with(client, server_config(server, client_ca), hostname)
+    }
+
+    #[test]
+    fn mutual_tls_reloads_only_matching_pairs() {
+        if !native_roots_are_loadable() {
+            return;
+        }
+        let host = "postgres.internal";
+        let server = pki(host);
+        let issue = |key: &rcgen::KeyPair| {
+            rcgen::CertificateParams::new(vec!["martin".to_owned()])
+                .unwrap()
+                .signed_by(key, &server.issuer)
+                .unwrap()
+        };
+        let first_key = rcgen::KeyPair::generate().unwrap();
+        let first = issue(&first_key);
+        let second_key = rcgen::KeyPair::generate_for(&rcgen::PKCS_ED25519).unwrap();
+        let second = issue(&second_key);
+        let ca = write_temp(&server.ca.pem());
+        let dir = tempfile::tempdir().unwrap();
+        let cert = dir.path().join("client.crt");
+        let key = dir.path().join("client.key");
+        std::fs::write(&cert, first.pem()).unwrap();
+        std::fs::write(&key, first_key.serialize_pem()).unwrap();
+        let config = Arc::new(
+            client_config(
+                Some(&cert),
+                Some(&key),
+                Some(&ca.path().to_path_buf()),
+                SslModeOverride::VerifyFull,
+            )
+            .unwrap(),
+        );
+        let server_cfg = server_config(&server, Some(&server.ca));
+        let check = |expected: &rcgen::Certificate| {
+            let connection = connect_with(Arc::clone(&config), Arc::clone(&server_cfg), host).unwrap();
+            assert_eq!(&connection.peer_certificates().unwrap()[0], expected.der());
+            assert_eq!(connection.handshake_kind(), Some(rustls::HandshakeKind::Full));
+        };
+        check(&first);
+        std::fs::write(&cert, second.pem()).unwrap();
+        // Half-rotated pair keeps serving the last valid credentials instead of dropping connections.
+        check(&first);
+        std::fs::write(&key, second_key.serialize_pem()).unwrap();
+        check(&second);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn projected_bundle_reloads_on_symlink_swap() {
+        use std::os::unix::fs::symlink;
+
+        let first = pki("first");
+        let second = pki("second");
+        let dir = tempfile::tempdir().unwrap();
+        let bundle = dir.path().join("bundle.pem");
+        let project = |name: &str, pair: &Pki, cert_first: bool| {
+            let path = dir.path().join(name);
+            let contents = if cert_first {
+                format!("{}{}", pair.server.pem(), pair.server_key.serialize_pem())
+            } else {
+                format!("{}{}", pair.server_key.serialize_pem(), pair.server.pem())
+            };
+            std::fs::write(&path, contents).unwrap();
+            let next = dir.path().join("next");
+            symlink(path, &next).unwrap();
+            std::fs::rename(next, &bundle).unwrap();
+        };
+        project("v1", &first, false);
+        let resolver = ReloadingClientCertResolver::new(
+            bundle.clone(),
+            bundle.clone(),
+            Arc::new(aws_lc_rs::default_provider()),
+        )
+        .unwrap();
+        assert_eq!(&resolver.resolve(&[], &[]).unwrap().cert[0], first.server.der());
+        project("v2", &second, true);
+        assert_eq!(&resolver.resolve(&[], &[]).unwrap().cert[0], second.server.der());
+        std::fs::write(&bundle, "not a pem bundle").unwrap();
+        assert_eq!(&resolver.resolve(&[], &[]).unwrap().cert[0], second.server.der());
     }
 
     #[test]
@@ -471,9 +685,6 @@ mod tests {
 
     #[test]
     fn connector_rejects_unusable_certificate_files() {
-        if !native_roots_are_loadable() {
-            return;
-        }
         let pki = pki("postgres.internal");
         let cert_file = write_temp(&pki.server.pem());
         let cert = cert_file.path().to_path_buf();
@@ -484,8 +695,15 @@ mod tests {
         let missing = PathBuf::from("/definitely/not/here.pem");
         let mode = SslModeOverride::Unmodified(SslMode::Require);
 
-        let err = client_config(Some(&cert), Some(&pkcs8_key), None, mode).unwrap_err();
-        assert!(matches!(err, InvalidPrivateKey(ref p) if *p == pkcs8_key), "{err}");
+        let err = client_config(Some(&cert), Some(&cert), None, mode).unwrap_err();
+        assert!(matches!(err, InvalidPrivateKey(ref p) if *p == cert), "{err}");
+
+        let err = client_config(Some(&pkcs8_key), Some(&pkcs8_key), None, mode).unwrap_err();
+        assert!(matches!(err, CannotUseClientKey { .. }), "{err}");
+
+        let other_key = write_temp(&rcgen::KeyPair::generate().unwrap().serialize_pem());
+        let err = client_config(Some(&cert), Some(&other_key.path().to_path_buf()), None, mode).unwrap_err();
+        assert!(matches!(err, CannotUseClientKey { .. }), "{err}");
 
         let err = client_config(Some(&cert), Some(&missing), None, mode).unwrap_err();
         assert!(matches!(err, CannotOpenCert(_, ref p) if *p == missing), "{err}");
@@ -497,5 +715,6 @@ mod tests {
         assert!(matches!(err, CannotParseCert(_, ref p) if *p == garbage), "{err}");
 
         make_connector(None, Some(&pkcs8_key), None, mode).expect("a lone key is ignored");
+        make_connector(Some(&cert), None, None, mode).expect("a lone certificate is ignored");
     }
 }
