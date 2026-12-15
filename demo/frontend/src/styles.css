@@ -284,6 +284,10 @@ pre {
   display: none;
 }
 
+.map-card {
+  grid-area: map;
+}
+
 .eyebrow-maplibre {
   align-items: center;
   color: inherit;
@@ -351,6 +355,535 @@ pre {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Map card */
+
+.map-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  height: 720px;
+  overflow: hidden;
+  scroll-margin-top: 76px;
+}
+
+.map-stage {
+  background: #f2f3f0;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+[data-theme='dark'] .map-stage {
+  background: #0e1012;
+}
+
+.map {
+  inset: 0;
+  position: absolute;
+}
+
+/* Under the map: what the colours mean and what Martin served for them. */
+.map-foot {
+  align-items: start;
+  display: grid;
+  gap: 28px;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  padding: 14px 20px 16px;
+}
+
+.map-foot .sources {
+  background: none;
+  padding: 0;
+}
+
+.map-error {
+  background: var(--surface-glass);
+  border-radius: var(--radius-inner);
+  box-shadow: var(--shadow);
+  left: 50%;
+  padding: 14px 18px;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.panel {
+  backdrop-filter: blur(10px);
+  background: var(--surface-glass);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  left: 14px;
+  max-height: calc(100% - 28px);
+  overflow-y: auto;
+  padding: 16px;
+  position: absolute;
+  top: 14px;
+}
+
+.panel-head {
+  align-items: start;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.field-row {
+  align-items: baseline;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.field-row .field-hint {
+  margin: 0;
+}
+
+.chip-small {
+  font-size: 12.5px;
+  min-height: 28px;
+  padding: 0 10px;
+}
+
+.segmented.segmented-small {
+  flex: none;
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.segmented.segmented-small button {
+  font-size: 12.5px;
+  min-height: 26px;
+  padding: 0 10px;
+}
+
+.sources {
+  background: var(--surface-2);
+  border-radius: var(--radius-inner);
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+}
+
+.sources .field-label {
+  margin-bottom: 2px;
+}
+
+.source-row {
+  align-items: center;
+  column-gap: 8px;
+  display: grid;
+  font-size: 12.5px;
+  grid-template-columns: 1fr auto;
+}
+
+.source-row code {
+  display: none;
+}
+
+.source-kind {
+  color: var(--text);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.source-nums {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.source-nums strong {
+  color: var(--text);
+}
+
+.panel-head h2,
+.sheet-head h2 {
+  font-size: 20px;
+}
+
+.panel-head p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+  margin-top: 4px;
+}
+
+fieldset {
+  border: 0;
+  margin: 0;
+  min-inline-size: 0;
+  padding: 0;
+}
+
+.segmented {
+  background: var(--surface-2);
+  border-radius: 6px;
+  display: grid;
+  gap: 2px;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 3px;
+}
+
+.segmented button {
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 32px;
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+  color: var(--text);
+}
+
+.field-label {
+  color: var(--muted);
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+
+.field-hint {
+  color: var(--muted);
+  font-size: 12.5px;
+  margin-top: 6px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hours-head {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.hours-head .field-label {
+  margin: 0;
+}
+
+.hours-value {
+  color: var(--brand-text);
+}
+
+.hours-bars {
+  align-items: end;
+  display: grid;
+  gap: 2px;
+  grid-template-columns: repeat(24, 1fr);
+  height: 64px;
+}
+
+.hour-bar {
+  align-items: end;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  display: flex;
+  height: 100%;
+  padding: 0;
+}
+
+.hour-bar span {
+  background: var(--bar);
+  border-radius: 3px 3px 1px 1px;
+  display: block;
+  opacity: 0.45;
+  width: 100%;
+}
+
+.hour-bar[data-active='true'] span {
+  background: var(--brand);
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .hour-bar:hover span {
+    opacity: 1;
+  }
+}
+
+.hours-ticks {
+  color: var(--muted);
+  display: grid;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  grid-template-columns: repeat(4, 1fr) 0;
+  margin-top: 4px;
+}
+
+.hours-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.legend {
+  margin: 0;
+}
+
+.legend-row {
+  align-items: start;
+  display: flex;
+  gap: 8px;
+}
+
+.legend-scale {
+  flex: 1;
+}
+
+.legend-swatches {
+  border-radius: 4px;
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  overflow: hidden;
+}
+
+.legend-swatches .legend-swatch {
+  border-radius: 0;
+  flex: 1;
+}
+
+.legend-swatch {
+  border-radius: 4px;
+  display: block;
+  height: 12px;
+  width: 12px;
+}
+
+.legend-labels {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  height: 16px;
+  margin-top: 4px;
+  position: relative;
+}
+
+.legend-labels span {
+  padding-top: 5px;
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* A tick from each label up to the class edge it marks. */
+.legend-labels span::before {
+  background: var(--muted);
+  content: '';
+  height: 5px;
+  left: 50%;
+  position: absolute;
+  top: -3px;
+  width: 1px;
+}
+
+.legend-none {
+  align-items: center;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  gap: 9px;
+}
+
+.legend-note {
+  color: var(--muted);
+  font-size: 12.5px;
+  margin-top: 8px;
+}
+
+.panel-foot {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.tile-stats {
+  align-items: center;
+  color: var(--muted);
+  display: flex;
+  font-size: 12px;
+  gap: 4px;
+}
+
+.tile-stats strong {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.tooltip {
+  background: var(--surface-glass);
+  border-radius: var(--radius-inner);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  min-width: 200px;
+  padding: 12px 14px;
+  pointer-events: none;
+  position: absolute;
+  z-index: 5;
+}
+
+.tooltip strong {
+  display: block;
+  font-size: 15px;
+}
+
+.tooltip-sub {
+  color: var(--muted);
+  display: block;
+  margin-bottom: 8px;
+}
+
+.tooltip dl {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+}
+
+.tooltip dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.tooltip dt {
+  color: var(--muted);
+}
+
+.tooltip dd {
+  font-family: var(--font-mono);
+  margin: 0;
+}
+
+.tooltip [data-active='true'] dt,
+.tooltip [data-active='true'] dd {
+  color: var(--brand-text);
+  font-weight: 700;
+}
+
+/* MapLibre controls in the page's theme */
+
+.maplibregl-ctrl-group {
+  background: var(--surface-glass) !important;
+  border-radius: 6px !important;
+  box-shadow: var(--shadow) !important;
+}
+
+[data-theme='dark'] .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+
+.maplibregl-ctrl-attrib {
+  background: var(--surface-glass) !important;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.maplibregl-ctrl-attrib-inner {
+  color: var(--muted);
+}
+
+.maplibregl-ctrl-attrib a {
+  color: var(--muted) !important;
+}
+
+[data-theme='dark'] .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+
+/* Phone map controls */
+
+.phone-bar {
+  align-items: center;
+  backdrop-filter: blur(10px);
+  background: var(--surface-glass);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  left: 10px;
+  padding: 8px 8px 8px 14px;
+  position: absolute;
+  right: 10px;
+  top: 10px;
+}
+
+.phone-bar strong {
+  display: block;
+  font-size: 15px;
+}
+
+.phone-bar span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.legend-compact .field-label {
+  margin-bottom: 6px;
+}
+
+.sheet {
+  backdrop-filter: blur(10px);
+  background: var(--surface-glass);
+  border-radius: 10px;
+  bottom: 10px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  left: 10px;
+  max-height: calc(100% - 84px);
+  overflow-y: auto;
+  padding: 14px;
+  position: absolute;
+  right: 10px;
+  z-index: 6;
+}
+
+.sheet .chips {
+  gap: 6px;
+}
+
+.sheet .hours-bars {
+  height: 40px;
+}
+
+.sheet .chips {
+  flex-wrap: nowrap;
+}
+
+
+.sheet .chip {
+  min-height: 36px;
+  padding: 0 12px;
+}
+
+.sheet .segmented button {
+  min-height: 36px;
 }
 
 /* Sections */
@@ -698,6 +1231,23 @@ pre {
 
   .cta-row .button {
     flex: 1;
+  }
+
+  .map-card {
+    border-radius: 10px;
+    height: auto;
+    margin: 0 -8px;
+  }
+
+  .map-stage {
+    flex: none;
+    height: 500px;
+  }
+
+  .map-foot {
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 14px 14px;
   }
 
   .section {
