@@ -727,7 +727,10 @@ mod tests {
 
         let conn1 = pool.get().await.unwrap();
         let serial1: String = conn1
-            .query_one("SELECT client_serial::text FROM pg_stat_ssl WHERE pid = pg_backend_pid()", &[])
+            .query_one(
+                "SELECT client_serial::text FROM pg_stat_ssl WHERE pid = pg_backend_pid()",
+                &[],
+            )
             .await
             .unwrap()
             .get(0);
@@ -739,7 +742,10 @@ mod tests {
 
         let conn2 = pool.get().await.unwrap();
         let serial2: String = conn2
-            .query_one("SELECT client_serial::text FROM pg_stat_ssl WHERE pid = pg_backend_pid()", &[])
+            .query_one(
+                "SELECT client_serial::text FROM pg_stat_ssl WHERE pid = pg_backend_pid()",
+                &[],
+            )
             .await
             .unwrap()
             .get(0);

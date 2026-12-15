@@ -617,12 +617,9 @@ mod tests {
             std::fs::rename(next, &bundle).unwrap();
         };
         project("v1", &first, false);
-        let resolver = ReloadingClientCertResolver::new(
-            bundle.clone(),
-            bundle.clone(),
-            Arc::new(aws_lc_rs::default_provider()),
-        )
-        .unwrap();
+        let resolver =
+            ReloadingClientCertResolver::new(bundle.clone(), bundle.clone(), Arc::new(aws_lc_rs::default_provider()))
+                .unwrap();
         assert_eq!(&resolver.resolve(&[], &[]).unwrap().cert[0], first.server.der());
         project("v2", &second, true);
         assert_eq!(&resolver.resolve(&[], &[]).unwrap().cert[0], second.server.der());
