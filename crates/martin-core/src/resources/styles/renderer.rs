@@ -1,34 +1,24 @@
-//! One `MapLibre` map drawing still images into its own texture, driven from a single thread (mln-rs).
+//! One `MapLibre` map drawing still images into its own texture, on the thread that owns it (mln-rs).
 
-use std::collections::HashMap;
-use std::future::Future;
 use std::path::Path;
-use std::pin::Pin;
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
-use std::task::{Context, Poll, Wake, Waker};
 use std::time::{Duration, Instant};
 
 use image::RgbaImage;
 pub use mln_rs::mln_engine::camera::CameraOptions;
-use mln_rs::mln_engine::camera::{CameraUpdate, CameraUpdateMode, LogicalExtent};
 use mln_rs::mln_engine::map::MapEvent;
 pub use mln_rs::mln_engine::map::MapMode;
 pub use mln_rs::mln_style::geo::LatLng;
 use mln_rs::mln_style::size::Size;
 use mln_rs::{
-    Applied, AttachOptions, BackendType, Completion, Device, DeviceOptions, Driver, EventMask, EventSource, EventType,
-    MapId, MapOptions, RenderSession, RenderTarget, RuntimeEvent, RuntimeEventKind, RuntimeOptions,
+    BackendType, Context, ContextOptions, DemandMode, Device, DeviceOptions, LogicalExtent, MapOptions, MapTarget,
 };
 pub use mln_rs::{Error as EngineError, Map as MapHandle};
-use tracing::warn;
 
 use crate::resources::styles::StyleError;
 
 /// How long a call into `MapLibre` may take before its renderer is given up on.
 const NATIVE_TIMEOUT: Duration = Duration::from_secs(60);
-
-/// A map command's outcome, as the overlay code sends it.
-pub type Command = Result<Completion<Applied>, EngineError>;
 
 /// The WGS84 point at `lat`, `lon`.
 pub fn lat_lng(lat: f64, lon: f64) -> LatLng {
@@ -36,80 +26,40 @@ pub fn lat_lng(lat: f64, lon: f64) -> LatLng {
 }
 
 /// Adds the source `id` from its JSON.
-pub fn add_source_json(map: &MapHandle, id: &str, json: &str) -> Command {
+pub fn add_source_json(map: &mut MapHandle, id: &str, json: &str) -> Result<(), EngineError> {
     map.add_style_source_json(id, json)
 }
 
 /// Adds the layer of `json` above every other.
-pub fn add_layer_json(map: &MapHandle, json: &str) -> Command {
+pub fn add_layer_json(map: &mut MapHandle, json: &str) -> Result<(), EngineError> {
     map.add_style_layer_json(json, None)
 }
 
-/// Queues the removal of layer `id` without waiting for it.
-pub fn remove_layer(map: &MapHandle, id: &str) {
+/// Removes layer `id`, ignoring a layer the style no longer has.
+pub fn remove_layer(map: &mut MapHandle, id: &str) {
     drop(map.remove_style_layer(id));
 }
 
-/// Queues the removal of source `id` without waiting for it.
-pub fn remove_source(map: &MapHandle, id: &str) {
+/// Removes source `id`, ignoring a source the style no longer has.
+pub fn remove_source(map: &mut MapHandle, id: &str) {
     drop(map.remove_style_source(id));
 }
 
-/// A `MapLibre` runtime shared by every renderer of a pool, with one ambient cache.
+/// The `MapLibre` context shared by every renderer of a pool, with one ambient cache.
+#[derive(Debug)]
 pub struct Runtime {
-    /// The runtime.
-    handle: mln_rs::Runtime,
-    /// Style-load listeners, by the id of the map they listen to.
-    listeners: Arc<Mutex<HashMap<MapId, Arc<StyleListener>>>>,
-}
-
-impl std::fmt::Debug for Runtime {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Runtime").finish_non_exhaustive()
-    }
-}
-
-impl Drop for Runtime {
-    /// Releases the runtime and waits until its threads have stopped.
-    fn drop(&mut self) {
-        let signal = Arc::new(Signal::default());
-        let released = (self.handle.release())
-            .map_err(StyleError::from)
-            .and_then(|released| block_on(&signal, released, "runtime release"));
-        if let Err(err) = released {
-            warn!(error = %err, "Failed to release the MapLibre runtime");
-        }
-    }
+    context: Context,
 }
 
 impl Runtime {
-    /// Creates a runtime whose ambient cache holds up to `ambient_cache_bytes`
+    /// Creates a context whose ambient cache holds up to `ambient_cache_bytes`
     /// (`None` keeps `MapLibre`'s default, `Some(0)` disables it).
     pub fn new(ambient_cache_bytes: Option<u64>) -> Result<Self, StyleError> {
-        let handle = mln_rs::Runtime::new(&RuntimeOptions::default())?;
-        let listeners: Arc<Mutex<HashMap<MapId, Arc<StyleListener>>>> = Arc::default();
-        let routes = Arc::downgrade(&listeners);
-        let signal = Arc::new(Signal::default());
-        let handler = move |batch: &[RuntimeEvent]| {
-            let Some(routes) = routes.upgrade() else { return };
-            let routes = routes.lock().unwrap_or_else(PoisonError::into_inner);
-            for event in batch {
-                if let EventSource::Map { id, generation } = event.source
-                    && let Some(listener) = routes.get(&id)
-                {
-                    listener.observe(generation, &event.kind);
-                }
-            }
-        };
-        block_on(&signal, handle.set_event_handler(handler)?, "event handler setup")?;
+        let context = mln_rs::context(&ContextOptions::default())?;
         if let Some(bytes) = ambient_cache_bytes {
-            block_on(
-                &signal,
-                handle.set_maximum_ambient_cache_size(bytes)?,
-                "ambient cache setup",
-            )?;
+            context.set_maximum_ambient_cache_size(bytes)?;
         }
-        Ok(Self { handle, listeners })
+        Ok(Self { context })
     }
 }
 
@@ -156,136 +106,53 @@ impl WorkerDevice {
     }
 }
 
-/// What a map reported about loading a style.
-#[derive(Debug, Clone)]
-enum StyleOutcome {
-    /// The style loaded.
-    Loaded,
-    /// The style failed to load, with `MapLibre`'s reason.
-    Failed(String),
-}
-
-/// Collects the style-load outcomes one map reports while a style load is pending.
-#[derive(Debug, Default)]
-struct StyleListener {
-    /// Outcomes reported since the pending load began, with their generations,
-    /// or `None` while no load is pending.
-    outcomes: Mutex<Option<Vec<(u64, StyleOutcome)>>>,
-    /// Raised whenever an outcome is recorded.
-    signal: Arc<Signal>,
-}
-
-impl StyleListener {
-    /// Records `event` if it is a style-load outcome and a load is pending.
-    fn observe(&self, generation: u64, event: &RuntimeEventKind) {
-        let outcome = if matches!(event, RuntimeEventKind::Map(MapEvent::StyleLoaded)) {
-            StyleOutcome::Loaded
-        } else if let RuntimeEventKind::Map(MapEvent::LoadingFailed(error)) = event {
-            StyleOutcome::Failed(error.message().to_owned())
-        } else {
-            return;
-        };
-        if let Some(outcomes) = self.outcomes.lock().unwrap_or_else(PoisonError::into_inner).as_mut() {
-            outcomes.push((generation, outcome));
-            self.signal.raise();
-        }
-    }
-
-    /// Starts collecting outcomes for a new load, dropping any earlier ones.
-    fn begin(&self) {
-        *self.outcomes.lock().unwrap_or_else(PoisonError::into_inner) = Some(Vec::new());
-    }
-
-    /// Waits for the first outcome at or after `generation`, and stops collecting, giving up at `until`.
-    fn wait(&self, generation: u64, until: Instant) -> Option<StyleOutcome> {
-        loop {
-            let seen = self.signal.seen();
-            let mut outcomes = self.outcomes.lock().unwrap_or_else(PoisonError::into_inner);
-            let found = outcomes
-                .iter()
-                .flatten()
-                .find(|(reported, _)| *reported >= generation)
-                .map(|(_, outcome)| outcome.clone());
-            if found.is_some() || Instant::now() >= until {
-                *outcomes = None;
-                return found;
-            }
-            drop(outcomes);
-            self.signal.wait_past(seen, until);
-        }
-    }
-}
-
 /// A map in tile or static mode with an offscreen texture it reads its still images back from.
-#[derive(Debug)]
+///
+/// The map is not `Send`: a renderer stays on the thread that created it.
 pub struct Renderer {
-    /// The pool's runtime, kept alive for as long as the map.
-    runtime: Arc<Runtime>,
     /// The map the camera, style and overlays apply to.
     map: MapHandle,
-    /// The render target the map draws into.
-    session: RenderSession,
-    /// Style-load outcomes of `map`.
-    style: Arc<StyleListener>,
-    /// Raised by every completion this renderer waits on.
+    /// Raised whenever the map's background work has something for it.
     signal: Arc<Signal>,
+}
+
+impl std::fmt::Debug for Renderer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Renderer").finish_non_exhaustive()
+    }
 }
 
 impl Renderer {
     /// Creates a map of `mode` drawing `width` x `height` logical pixels at `pixel_ratio` into a texture on `device`.
     pub fn new(
-        runtime: &Arc<Runtime>,
+        runtime: &Runtime,
         device: &Device,
         mode: MapMode,
         width: u32,
         height: u32,
         pixel_ratio: f64,
     ) -> Result<Self, StyleError> {
-        let signal = Arc::new(Signal::default());
         let size = Size { width, height };
-        let mut options = MapOptions {
-            event_mask: EventMask::from_bits(
-                (1 << EventType::MapStyleLoaded as u64) | (1 << EventType::MapLoadingFailed as u64),
-            )
-            .expect("style events are map events"),
-            system_fonts: false,
-            ..MapOptions::default()
-        };
-        options.map.map_mode = mode;
-        options.map.size = size;
         #[expect(
             clippy::cast_possible_truncation,
             reason = "pixel ratios are small, an f32 holds them"
         )]
         let pixel_ratio = pixel_ratio as f32;
-        options.map.pixel_ratio = pixel_ratio;
-        let (map, created) = runtime.handle.create_map(options)?;
-        block_on(&signal, created, "map creation")?;
-
-        let target = RenderTarget::Offscreen {
+        let mut map = runtime.context.create_map(MapOptions {
+            map_mode: mode,
+            size,
+            pixel_ratio,
+            system_fonts: false,
+            ..MapOptions::default()
+        })?;
+        map.set_target(MapTarget::Offscreen {
             size,
             device: Some(device.clone()),
-        };
-        let options = AttachOptions {
-            driver: Driver::CoreWorker,
-            ..AttachOptions::default()
-        };
-        let (session, attached) = map.attach(target, options)?;
-        let style = Arc::new(StyleListener::default());
-        runtime
-            .listeners
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .insert(map.id(), Arc::clone(&style));
-        let renderer = Self {
-            runtime: Arc::clone(runtime),
-            map,
-            session,
-            style,
-            signal,
-        };
-        block_on(&renderer.signal, attached, "render target attachment")?;
-        Ok(renderer)
+        })?;
+        let signal = Arc::new(Signal::default());
+        let raise = Arc::clone(&signal);
+        map.set_waker(Some(Arc::new(move || raise.raise())));
+        Ok(Self { map, signal })
     }
 
     /// Loads the style at `path` and waits until `MapLibre` has loaded or rejected it.
@@ -304,106 +171,105 @@ impl Renderer {
             )
             .into());
         };
-        let url = format!("file://{path}");
-        self.set_style(|map| map.set_style_url(url))
+        drop(self.map.drain_events());
+        self.map.set_style_url(&format!("file://{path}"));
+        self.wait_for_style()
     }
 
     /// Loads the style document `json` and waits until `MapLibre` has loaded or rejected it.
     pub fn load_style_json(&mut self, json: &str) -> Result<(), StyleError> {
-        self.set_style(|map| map.set_style_json(json))
+        drop(self.map.drain_events());
+        self.map
+            .set_style_json(json)
+            .map_err(|err| StyleError::StyleLoadError {
+                message: err.message().to_owned(),
+            })?;
+        self.wait_for_style()
     }
 
-    /// Sends the style command `set` and waits until `MapLibre` has loaded or rejected its style.
-    fn set_style(&self, set: impl FnOnce(&MapHandle) -> Command) -> Result<(), StyleError> {
+    /// Waits until the map reports that its style loaded or failed to load.
+    fn wait_for_style(&mut self) -> Result<(), StyleError> {
         let until = Instant::now() + NATIVE_TIMEOUT;
-        self.style.begin();
-        let set = match block_on(&self.signal, set(&self.map)?, "style command") {
-            Ok(set) => set,
-            Err(StyleError::RenderingError(err)) => {
-                return Err(StyleError::StyleLoadError {
-                    message: err.to_string(),
+        loop {
+            let seen = self.signal.seen();
+            for event in self.map.drain_events() {
+                if matches!(event, MapEvent::StyleLoaded) {
+                    return Ok(());
+                }
+                if let MapEvent::LoadingFailed(err) = event {
+                    return Err(StyleError::StyleLoadError {
+                        message: err.message().to_owned(),
+                    });
+                }
+            }
+            if Instant::now() >= until {
+                return Err(StyleError::Timeout {
+                    call: "style load",
+                    timeout: NATIVE_TIMEOUT,
                 });
             }
-            Err(err) => return Err(err),
-        };
-        match self.style.wait(set.generation, until) {
-            Some(StyleOutcome::Loaded) => Ok(()),
-            Some(StyleOutcome::Failed(message)) => Err(StyleError::StyleLoadError { message }),
-            None => Err(StyleError::Timeout {
-                call: "style load",
-                timeout: NATIVE_TIMEOUT,
-            }),
+            self.signal.wait_past(seen, until);
         }
     }
 
     /// Resizes the drawing to `width` x `height` logical pixels, keeping the map and its style.
     pub fn resize(&mut self, width: u32, height: u32) -> Result<(), StyleError> {
-        let scale_factor = self.session.snapshot()?.extent.scale_factor;
-        block_on(
-            &self.signal,
-            self.session
-                .resize(LogicalExtent::new(Size { width, height }, scale_factor))?,
-            "resize",
-        )?;
+        let scale_factor = self.map.scale_factor();
+        self.map
+            .resize(LogicalExtent::new(Size { width, height }, scale_factor))?;
         Ok(())
     }
 
     /// The map, for adding and removing overlay sources and layers.
-    pub fn map(&self) -> &MapHandle {
-        &self.map
-    }
-
-    /// Waits for the outcome of a style command, failing if `MapLibre` rejected it or did not answer in time.
-    pub fn command(&self, command: Command) -> Result<(), StyleError> {
-        block_on(&self.signal, command?, "style command")?;
-        Ok(())
+    pub fn map_mut(&mut self) -> &mut MapHandle {
+        &mut self.map
     }
 
     /// The style's root property `name` as JSON, or `None` when the style leaves it unset.
     pub fn root_property(&self, name: &str) -> Result<Option<String>, StyleError> {
-        block_on(&self.signal, self.map.style_root_property(name)?, "style root property")
+        Ok(self.map.style_root_property(name)?)
     }
 
     /// Sets the style's root property `name` to `json` without reloading the style.
-    pub fn set_root_property(&self, name: &str, json: &str) -> Result<(), StyleError> {
-        self.command(self.map.set_style_root_property(name, json))
+    pub fn set_root_property(&mut self, name: &str, json: &str) -> Result<(), StyleError> {
+        Ok(self.map.set_style_root_property(name, json)?)
     }
 
     /// Moves the camera to `camera` and renders the still image `MapLibre` produces once everything it shows has loaded.
     pub fn render(&mut self, camera: CameraOptions) -> Result<RgbaImage, StyleError> {
-        drop(self.map.update_camera(CameraUpdate {
-            mode: CameraUpdateMode::Jump,
-            camera,
-            ..CameraUpdate::default()
-        })?);
-        block_on(&self.signal, self.map.request_still_image()?, "still image")?;
-        drop(self.session.drain_frame_results()?);
-        let readback = block_on(&self.signal, self.session.read_texture()?, "texture readback")?;
+        self.map.jump_to(&camera);
+        self.map.request_still_image()?;
+        let until = Instant::now() + NATIVE_TIMEOUT;
+        loop {
+            let seen = self.signal.seen();
+            self.map.process_events();
+            if let Some(result) = self.map.take_still_image() {
+                result?;
+                break;
+            }
+            if let Err(err) = self.map.render(DemandMode::IfChanged) {
+                drop(self.map.take_still_image());
+                return Err(err.into());
+            }
+            if let Some(result) = self.map.take_still_image() {
+                result?;
+                break;
+            }
+            if self.map.pending_still_image().is_none() {
+                return Err(EngineError::failed("the still image request ended without a result").into());
+            }
+            if Instant::now() >= until {
+                return Err(StyleError::Timeout {
+                    call: "still image",
+                    timeout: NATIVE_TIMEOUT,
+                });
+            }
+            if !self.map.has_reports() {
+                self.signal.wait_past(seen, until);
+            }
+        }
+        let readback = self.map.read_pixels()?;
         Ok(unpremultiply(readback.size.width, readback.size.height, readback.data))
-    }
-}
-
-impl Drop for Renderer {
-    /// Detaches the session, then releases the map, waiting for each.
-    fn drop(&mut self) {
-        let detached = (self.session.detach())
-            .map_err(StyleError::from)
-            .and_then(|detached| block_on(&self.signal, detached, "render session detach"));
-        if let Err(err) = detached {
-            warn!(error = %err, "Failed to detach a render session");
-        }
-        let id = self.map.id();
-        let released = (self.map.release())
-            .map_err(StyleError::from)
-            .and_then(|released| block_on(&self.signal, released, "map release"));
-        if let Err(err) = released {
-            warn!(error = %err, "Failed to release a map");
-        }
-        self.runtime
-            .listeners
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .remove(&id);
     }
 }
 
@@ -420,7 +286,7 @@ fn unpremultiply(width: u32, height: u32, mut data: Vec<u8>) -> RgbaImage {
     RgbaImage::from_raw(width, height, data).expect("readback holds width x height RGBA pixels")
 }
 
-/// A counter that threads wait on to move past, raised by callbacks and future wakers.
+/// A counter that a renderer's thread waits on to move past, raised by its map's waker.
 #[derive(Debug, Default)]
 struct Signal {
     /// How often the signal was raised.
@@ -450,42 +316,5 @@ impl Signal {
                 .wait_timeout_while(raised, timeout, |raised| *raised == seen)
                 .unwrap_or_else(PoisonError::into_inner),
         );
-    }
-}
-
-impl Wake for Signal {
-    fn wake(self: Arc<Self>) {
-        self.raise();
-    }
-
-    fn wake_by_ref(self: &Arc<Self>) {
-        self.raise();
-    }
-}
-
-/// Blocks the calling thread until `future` resolves, sleeping on `signal` between polls, or fails `call` once [`NATIVE_TIMEOUT`] has passed.
-fn block_on<T, E>(
-    signal: &Arc<Signal>,
-    mut future: impl Future<Output = Result<T, E>> + Unpin,
-    call: &'static str,
-) -> Result<T, StyleError>
-where
-    StyleError: From<E>,
-{
-    let until = Instant::now() + NATIVE_TIMEOUT;
-    let waker = Waker::from(Arc::clone(signal));
-    let mut context = Context::from_waker(&waker);
-    loop {
-        let seen = signal.seen();
-        if let Poll::Ready(output) = Pin::new(&mut future).poll(&mut context) {
-            return Ok(output?);
-        }
-        if Instant::now() >= until {
-            return Err(StyleError::Timeout {
-                call,
-                timeout: NATIVE_TIMEOUT,
-            });
-        }
-        signal.wait_past(seen, until);
     }
 }

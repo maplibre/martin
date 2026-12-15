@@ -23,16 +23,15 @@ pub struct AppliedOverlay {
 impl AppliedOverlay {
     /// Remove every layer (in reverse-add order) then every source.
     /// Returns the style to a clean base before the map's next still image.
-    pub fn remove_from(self, map: &MapHandle) {
+    pub fn remove_from(self, map: &mut MapHandle) {
         remove(map, self.layer_ids, self.source_ids);
     }
 }
 
-/// Queues the removal of `layer_ids` (in reverse-add order) then `source_ids`.
+/// Removes `layer_ids` (in reverse-add order) then `source_ids`.
 ///
-/// Commands apply in order, so they take effect before any later still image; a failed
-/// removal only leaves an id that the next overlay replaces, so failures are not awaited.
-fn remove(map: &MapHandle, layer_ids: Vec<String>, source_ids: Vec<String>) {
+/// A failed removal only leaves an id that the next overlay replaces, so failures are ignored.
+fn remove(map: &mut MapHandle, layer_ids: Vec<String>, source_ids: Vec<String>) {
     for id in layer_ids.into_iter().rev() {
         renderer::remove_layer(map, &id);
     }
@@ -46,8 +45,8 @@ fn remove(map: &MapHandle, layer_ids: Vec<String>, source_ids: Vec<String>) {
 ///
 /// # Errors
 ///
-/// Returns [`StyleError::OverlayApply`] when maplibre rejects a source or layer, and the renderer's own error when a call fails otherwise.
-pub fn apply_to_style(spec: &OverlaySpec, renderer: &Renderer) -> Result<AppliedOverlay, StyleError> {
+/// Returns [`StyleError::OverlayApply`] when maplibre rejects a source or layer.
+pub fn apply_to_style(spec: &OverlaySpec, renderer: &mut Renderer) -> Result<AppliedOverlay, StyleError> {
     let mut guard = OverlayGuard::new(renderer);
     for (index, feature) in spec.features.iter().enumerate() {
         guard.apply_feature(index, feature)?;
@@ -103,14 +102,14 @@ enum LayerKind {
 /// Scope guard for the apply pass: tracks the ids it adds and, unless [`commit`](OverlayGuard::commit)ted, removes them again on drop.
 /// On success the ids move to an [`AppliedOverlay`] for removal after the render.
 struct OverlayGuard<'r> {
-    renderer: &'r Renderer,
+    renderer: &'r mut Renderer,
     layer_ids: Vec<String>,
     source_ids: Vec<String>,
     committed: bool,
 }
 
 impl<'r> OverlayGuard<'r> {
-    const fn new(renderer: &'r Renderer) -> Self {
+    const fn new(renderer: &'r mut Renderer) -> Self {
         Self {
             renderer,
             layer_ids: Vec::new(),
@@ -128,38 +127,23 @@ impl<'r> OverlayGuard<'r> {
 
         let source_id = format!("{ID_PREFIX}f{index}");
         let source = json!({"type": "geojson", "data": geometry});
-        let map = self.renderer.map();
-        #[expect(
-            clippy::wildcard_enum_match_arm,
-            reason = "every other error passes through unchanged"
-        )]
-        self.renderer
-            .command(renderer::add_source_json(map, &source_id, &source.to_string()))
-            .map_err(|e| match e {
-                StyleError::RenderingError(error) => StyleError::OverlayApply(ApplyError {
-                    id: format!("f{index}"),
-                    error,
-                }),
-                e => e,
-            })?;
+        renderer::add_source_json(self.renderer.map_mut(), &source_id, &source.to_string()).map_err(|error| {
+            StyleError::OverlayApply(ApplyError {
+                id: format!("f{index}"),
+                error,
+            })
+        })?;
         self.source_ids.push(source_id.clone());
 
         for kind in kinds {
             let layer_id = format!("{ID_PREFIX}f{index}-{kind}");
             let layer = layer_json(kind, &layer_id, &source_id, &props);
-            #[expect(
-                clippy::wildcard_enum_match_arm,
-                reason = "every other error passes through unchanged"
-            )]
-            self.renderer
-                .command(renderer::add_layer_json(map, &layer.to_string()))
-                .map_err(|e| match e {
-                    StyleError::RenderingError(error) => StyleError::OverlayApply(ApplyError {
-                        id: format!("f{index}-{kind}"),
-                        error,
-                    }),
-                    e => e,
-                })?;
+            renderer::add_layer_json(self.renderer.map_mut(), &layer.to_string()).map_err(|error| {
+                StyleError::OverlayApply(ApplyError {
+                    id: format!("f{index}-{kind}"),
+                    error,
+                })
+            })?;
             self.layer_ids.push(layer_id);
         }
 
@@ -181,7 +165,7 @@ impl Drop for OverlayGuard<'_> {
     fn drop(&mut self) {
         if !self.committed {
             remove(
-                self.renderer.map(),
+                self.renderer.map_mut(),
                 std::mem::take(&mut self.layer_ids),
                 std::mem::take(&mut self.source_ids),
             );
