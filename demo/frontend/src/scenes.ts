@@ -171,9 +171,12 @@ export function composeStyle(
     layout: { visibility: o.scene === 'taxi' ? 'visible' : 'none' },
   } as LayerSpecification;
   const layers = [...base.layers];
-  // Relief sits under the water, so lakes and the river stay flat.
-  const water = layers.findIndex((l) => l.id === 'water');
-  layers.splice(water < 0 ? 1 : water, 0, ...terrain.below);
+  // Relief sits over the land fills, which turn opaque at higher zooms, and under the water,
+  // so lakes and the river stay flat. The water moves up from under the land fills to allow that.
+  const waterAt = layers.findIndex((l) => l.id === 'water');
+  const water = waterAt < 0 ? [] : layers.splice(waterAt, 1);
+  const landTop = layers.findIndex((l) => l.type !== 'background' && l.type !== 'fill');
+  layers.splice(landTop < 0 ? layers.length : landTop, 0, ...terrain.below, ...water);
   layers.splice(overlaySlot(layers), 0, taxi, ...terrain.above);
   const showTerrain = o.scene === 'terrain' && o.threeD;
   const terrainSpec: TerrainSpecification | undefined = showTerrain
