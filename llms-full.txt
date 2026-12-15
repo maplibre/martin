@@ -10572,6 +10572,33 @@ martin --ca-root-file ./ca-cert.pem \
       "postgres://postgres:password@localhost:5432/postgres?sslmode=verify-full"
 ```
 
+### Passwordless client certificate authentication
+
+When PostgreSQL uses [certificate authentication](<https://www.postgresql.org/docs/current/auth-cert.html>), omit the password, keep SSL enabled (`sslmode=verify-full` `verify-ca` or `required`), and provide both client files. The certificate's common name must match the database role or map to it through PostgreSQL's user name mapping.
+
+**Configuration File (click to expand)**
+
+```yaml
+postgres:
+  connection_string: 'postgres://martin@postgres.default.svc.cluster.local:5432/maps?sslmode=verify-full'
+  ssl_root_cert: /etc/postgres/ca.crt
+  ssl_cert: /etc/postgres/client.crt
+  ssl_key: /etc/postgres/client.key
+```
+
+**Command Line (click to expand)**
+
+```bash
+martin --ca-root-file /etc/postgres/ca.crt \
+       --ssl-cert /etc/postgres/client.crt \
+       --ssl-key /etc/postgres/client.key \
+       'postgres://martin@postgres.default.svc.cluster.local:5432/maps?sslmode=verify-full'
+```
+
+Use a PEM certificate chain with the client certificate first and an unencrypted PEM private key in PKCS\#1, PKCS\#8, or SEC1 format. For a Kubernetes [`podCertificate` projection](<https://kubernetes.io/docs/concepts/storage/projected-volumes/#podcertificate-projected-volumes>), set both `ssl_cert` and `ssl_key` to the mounted `credentialBundlePath` file. Martin opens the bundle once so both credentials come from the same rotation.
+
+Martin validates the pair at startup and reads it again whenever PostgreSQL requests a client certificate. If the files are unreadable or mismatched on reload, Martin logs a warning and keeps using the last valid certificate until the files are valid again (once that certificate expires, new connections fail until valid files are in place). Existing pooled connections stay open. Restart Martin to reload `ssl_root_cert`.
+
 ## Troubleshooting
 
 You can get more context via the following commands:

@@ -1406,6 +1406,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Martin Configuration">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#passwordless-client-certificate-authentication" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Passwordless client certificate authentication
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2081,15 +2098,42 @@ You do not need to configure things twice.</p>
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">      </span><span class="s2">"postgres://postgres:password@localhost:5432/postgres?sslmode=verify-full"</span>
 </span></code></pre></div>
 </details>
+<h3 id="passwordless-client-certificate-authentication">Passwordless client certificate authentication</h3>
+<p>When PostgreSQL uses <a href="https://www.postgresql.org/docs/current/auth-cert.html">certificate authentication</a>, omit the password, keep SSL enabled (<code>sslmode=verify-full</code> <code>verify-ca</code> or <code>required</code>), and provide both client files.
+The certificate's common name must match the database role or map to it through PostgreSQL's user name mapping.</p>
+<details>
+<summary>Configuration File (click to expand)</summary>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nt">postgres</span><span class="p">:</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nt">connection_string</span><span class="p">:</span><span class="w"> </span><span class="s">'postgres://martin@postgres.default.svc.cluster.local:5432/maps?sslmode=verify-full'</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">  </span><span class="nt">ssl_root_cert</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/etc/postgres/ca.crt</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">  </span><span class="nt">ssl_cert</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/etc/postgres/client.crt</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">  </span><span class="nt">ssl_key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/etc/postgres/client.key</span>
+</span></code></pre></div>
+</details>
+<details>
+<summary>Command Line (click to expand)</summary>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>martin<span class="w"> </span>--ca-root-file<span class="w"> </span>/etc/postgres/ca.crt<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">       </span>--ssl-cert<span class="w"> </span>/etc/postgres/client.crt<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">       </span>--ssl-key<span class="w"> </span>/etc/postgres/client.key<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">       </span><span class="s1">'postgres://martin@postgres.default.svc.cluster.local:5432/maps?sslmode=verify-full'</span>
+</span></code></pre></div>
+</details>
+<p>Use a PEM certificate chain with the client certificate first and an unencrypted PEM private key in PKCS#1, PKCS#8, or SEC1 format.
+For a Kubernetes <a href="https://kubernetes.io/docs/concepts/storage/projected-volumes/#podcertificate-projected-volumes"><code>podCertificate</code> projection</a>, set both <code>ssl_cert</code> and <code>ssl_key</code> to the mounted <code>credentialBundlePath</code> file.
+Martin opens the bundle once so both credentials come from the same rotation.</p>
+<p>Martin validates the pair at startup and reads it again whenever PostgreSQL requests a client certificate.
+If the files are unreadable or mismatched on reload, Martin logs a warning
+and keeps using the last valid certificate until the files are valid again (once that certificate expires, new connections fail until valid files are in place).
+Existing pooled connections stay open. Restart Martin to reload <code>ssl_root_cert</code>.</p>
 <h2 id="troubleshooting">Troubleshooting</h2>
 <p>You can get more context via the following commands:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PGSSLMODE</span><span class="o">=</span>verify-full
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PGSSLROOTCERT</span><span class="o">=</span>./ca-cert.pem
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="c1"># Verbose psql</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>psql<span class="w"> </span>-h<span class="w"> </span>localhost<span class="w"> </span>-U<span class="w"> </span>postgres<span class="w"> </span>-d<span class="w"> </span>postgres<span class="w"> </span>-v
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="c1"># Debug Martin</span>
-</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="nv">RUST_LOG</span><span class="o">=</span>debug<span class="w"> </span><span class="nv">RUST_LOG_FORMAT</span><span class="o">=</span>pretty<span class="w"> </span>martin<span class="w"> </span>--ca-root-file<span class="w"> </span>./ca-cert.pem<span class="w"> </span>postgres://...
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PGSSLMODE</span><span class="o">=</span>verify-full
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PGSSLROOTCERT</span><span class="o">=</span>./ca-cert.pem
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="c1"># Verbose psql</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>psql<span class="w"> </span>-h<span class="w"> </span>localhost<span class="w"> </span>-U<span class="w"> </span>postgres<span class="w"> </span>-d<span class="w"> </span>postgres<span class="w"> </span>-v
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="c1"># Debug Martin</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="nv">RUST_LOG</span><span class="o">=</span>debug<span class="w"> </span><span class="nv">RUST_LOG_FORMAT</span><span class="o">=</span>pretty<span class="w"> </span>martin<span class="w"> </span>--ca-root-file<span class="w"> </span>./ca-cert.pem<span class="w"> </span>postgres://...
 </span></code></pre></div>
 <p>These are the errors that can occur:</p>
 <details>
