@@ -5,6 +5,29 @@ set shell := ['bash', '-c']
 @_default:
     just --list
 
+# Martin release that serves the demo and builds its basemap
+martin_image := 'ghcr.io/maplibre/martin:2.0.0'
+
+# Download New York OSM data and fonts, then build the basemap with `martin cp` (tiles/data/nyc.mbtiles)
+basemap:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p tiles/data/fonts
+    cd tiles/data
+    [ -f new-york-latest.osm.pbf ] || curl -fSLo new-york-latest.osm.pbf https://download.geofabrik.de/north-america/us/new-york-latest.osm.pbf
+    [ -f water-polygons-split-3857.zip ] || curl -fSLo water-polygons-split-3857.zip https://osmdata.openstreetmap.de/download/water-polygons-split-3857.zip
+    for weight in Regular Bold Italic; do
+        [ -f fonts/NotoSans-$weight.ttf ] || curl -fSLo fonts/NotoSans-$weight.ttf https://github.com/notofonts/notofonts.github.io/raw/main/fonts/NotoSans/hinted/ttf/NotoSans-$weight.ttf
+    done
+    # The OpenMapTiles schema from the docs, pointed at the files above.
+    sed -e 's#path: berlin-latest.osm.pbf#path: /data/new-york-latest.osm.pbf#' \
+        -e 's#path: water-polygons-split-3857.zip#path: /data/water-polygons-split-3857.zip#' \
+        ../../../docs/snippets/openmaptiles.yaml > basemap.yaml
+    rm -f nyc.mbtiles
+    docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/data" {{ martin_image }} \
+        cp --mode bulk --config /data/basemap.yaml --output-file /data/nyc.mbtiles \
+        --format mvt --max-zoom 14 --bbox=-74.35,40.45,-73.65,40.95
+
 build:
     docker compose build
 

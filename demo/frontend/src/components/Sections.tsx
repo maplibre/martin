@@ -95,6 +95,18 @@ const SERVED: { icon: IconName; title: string; text: string; endpoint: string }[
     text: 'A PostGIS function aggregates 9.7 million trips for every tile request, with the filters as URL parameters.',
     title: 'Taxi zones, live from PostGIS',
   },
+  {
+    endpoint: 'martin cp --mode bulk -> /basemap',
+    icon: 'layers',
+    text: 'Built from OpenStreetMap by Martin itself: New York at zooms 0-14 in 56 seconds, served from one MBTiles file.',
+    title: 'Basemap, made by martin cp',
+  },
+  {
+    endpoint: '/style/light · /font/Noto Sans Bold/0-255 · /sprite/basemap',
+    icon: 'palette',
+    text: 'The light and dark styles, the label fonts and the icons all come from the same server.',
+    title: 'Styles, fonts and sprites',
+  },
 ];
 
 export function HowItWorks() {
@@ -103,9 +115,11 @@ export function HowItWorks() {
     <section aria-labelledby={titleId} className="section">
       <div className="container">
         <h2 className="section-title" id={titleId}>
-          Live from Martin
+          One server behind the whole map
         </h2>
-        <p className="section-lead">The taxi zones on the map above come straight from Martin.</p>
+        <p className="section-lead">
+          Everything on the map above comes from a single Martin instance.
+        </p>
         <div className="cards">
           {SERVED.map((s) => (
             <article className="card" key={s.title}>
@@ -160,7 +174,7 @@ const NEXT: { href: string; label: string; text: string }[] = [
     label: 'Configuration',
     text: 'Sources, styles, fonts, sprites, caching',
   },
-  { href: `${DOCS}martin-cp/`, label: 'martin cp', text: 'Bake whole tilesets ahead of time' },
+  { href: `${DOCS}martin-cp/`, label: 'martin cp', text: 'Bake whole tilesets, like this basemap' },
 ];
 
 export function Install() {
