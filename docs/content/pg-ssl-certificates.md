@@ -185,8 +185,7 @@ You do not need to configure things twice.
 
 ### Passwordless client certificate authentication
 
-When PostgreSQL uses [certificate authentication](https://www.postgresql.org/docs/current/auth-cert.html),
-omit the password, keep SSL enabled (`sslmode=verify-full` or `sslmode=verify-ca`; client certificates are ignored when `sslmode=disable`), and provide both client files.
+When PostgreSQL uses [certificate authentication](https://www.postgresql.org/docs/current/auth-cert.html), omit the password, keep SSL enabled (`sslmode=verify-full` `verify-ca` or `required`), and provide both client files.
 The certificate's common name must match the database role or map to it through PostgreSQL's user name mapping.
 
 ??? "Configuration File (click to expand)"
@@ -206,16 +205,13 @@ The certificate's common name must match the database role or map to it through 
            'postgres://martin@postgres.default.svc.cluster.local:5432/maps?sslmode=verify-full'
     ```
 
-Use a PEM certificate chain with the client certificate first and an unencrypted
-PEM private key in PKCS#1, PKCS#8, or SEC1 format. For a Kubernetes
-[`podCertificate` projection](https://kubernetes.io/docs/concepts/storage/projected-volumes/#podcertificate-projected-volumes),
-set both `ssl_cert` and `ssl_key` to the mounted `credentialBundlePath` file.
+Use a PEM certificate chain with the client certificate first and an unencrypted PEM private key in PKCS#1, PKCS#8, or SEC1 format.
+For a Kubernetes [`podCertificate` projection](https://kubernetes.io/docs/concepts/storage/projected-volumes/#podcertificate-projected-volumes), set both `ssl_cert` and `ssl_key` to the mounted `credentialBundlePath` file.
 Martin opens the bundle once so both credentials come from the same rotation.
 
-Martin validates the pair at startup and reads it again whenever PostgreSQL requests
-a client certificate. If the files are unreadable or mismatched on reload, Martin logs a warning
-and keeps using the last valid certificate until the files are valid again (once that
-certificate expires, new connections fail until valid files are in place).
+Martin validates the pair at startup and reads it again whenever PostgreSQL requests a client certificate.
+If the files are unreadable or mismatched on reload, Martin logs a warning
+and keeps using the last valid certificate until the files are valid again (once that certificate expires, new connections fail until valid files are in place).
 Existing pooled connections stay open. Restart Martin to reload `ssl_root_cert`.
 
 ## Troubleshooting
