@@ -5,6 +5,9 @@ export const TILES_URL = new URL(import.meta.env.VITE_TILES_PATH ?? '/tiles', wi
   .toString()
   .replace(/\/$/, '');
 
+/** Martin's own web UI: the catalog with previews of every source, style, font and sprite. */
+export const WEB_UI = `${TILES_URL}/`;
+
 export type Theme = 'light' | 'dark';
 const THEME_KEY = 'martin-demo-theme';
 

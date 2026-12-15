@@ -20,6 +20,7 @@ import {
   type TileStats,
   useMedia,
   useTileStats,
+  WEB_UI,
 } from '../lib';
 import { composeStyle, type Overlays, SCENES, type SceneId } from '../scenes';
 import HourChart from './HourChart';
@@ -552,7 +553,12 @@ export default function DemoMap({ theme }: { theme: Theme }) {
 
   const sources = (
     <div className="sources">
-      <span className="field-label">Served live by Martin</span>
+      <div className="sources-head">
+        <span className="field-label">Served live by Martin</span>
+        <a className="sources-link" href={WEB_UI}>
+          Inspect in the web UI
+        </a>
+      </div>
       {taxi ? (
         <SourceRow kind="PostGIS" name="Zones" stats={taxiStats} />
       ) : (
