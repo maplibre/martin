@@ -118,14 +118,11 @@
       "type": "line"
     },
     {
-      "filter": ["==", "$type", "LineString"],
+      "filter": ["==", ["geometry-type"], "Point"],
       "id": "water_name",
       "layout": {
-        "symbol-placement": "line",
-        "symbol-spacing": 500,
         "text-field": ["coalesce", ["get", "name:latin"], ["get", "name"]],
         "text-font": ["Noto Sans Italic"],
-        "text-rotation-alignment": "map",
         "text-size": 12
       },
       "paint": {

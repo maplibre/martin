@@ -65,6 +65,11 @@ def rewrite(style: dict, name: str) -> dict:
             paint.update(PLACE_TEXT[name])
         if layer["id"] in ("place_village", "place_town", "place_city"):
             layer["minzoom"] = max(layer.get("minzoom", 0), 11.5)
+        if layer["id"] == "water_name":
+            # `demo::basemap` puts water names on points (docs/snippets/openmaptiles.yaml), not lines.
+            layer["filter"] = ["==", ["geometry-type"], "Point"]
+            for key in ("symbol-placement", "symbol-spacing", "text-rotation-alignment"):
+                layout.pop(key, None)
         if layer["id"] in ("place_city", "place_city_large"):
             # Regular weight with a halo looks hollow on 1x screens; city names are few, bold reads well.
             layout["text-font"] = ["Noto Sans Bold"]
