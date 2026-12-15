@@ -37,8 +37,8 @@ pub enum PostgresError {
     #[error("Cannot parse certificate file {1}: {0}")]
     CannotParseCert(#[source] io::Error, PathBuf),
 
-    /// Invalid PEM RSA private key file.
-    #[error("Unable to parse PEM RSA key file {0}")]
+    /// Invalid PEM private key file.
+    #[error("Unable to parse PEM private key file {0}")]
     InvalidPrivateKey(PathBuf),
 
     /// Cannot use client certificate pair.

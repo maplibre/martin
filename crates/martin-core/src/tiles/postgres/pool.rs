@@ -554,7 +554,7 @@ mod tests {
         server_key_pem: String,
     }
 
-    fn generate_tls_certs_with_mismatched_hostname() -> TlsCerts {
+    fn generate_tls_certs(hostname: &str) -> (TlsCerts, rcgen::Issuer<'static, rcgen::KeyPair>) {
         use rcgen::{
             BasicConstraints, CertificateParams, ExtendedKeyUsagePurpose, IsCa, Issuer, KeyPair, KeyUsagePurpose,
         };
@@ -568,34 +568,46 @@ mod tests {
         let issuer = Issuer::new(ca_params, ca_key);
 
         let server_key = KeyPair::generate().unwrap();
-        let mut server_params = CertificateParams::new(vec!["postgres.internal".to_owned()]).unwrap();
+        let mut server_params = CertificateParams::new(vec![hostname.to_owned()]).unwrap();
         server_params.extended_key_usages = vec![ExtendedKeyUsagePurpose::ServerAuth];
         let server_cert = server_params.signed_by(&server_key, &issuer).unwrap();
 
-        TlsCerts {
-            ca_pem,
-            server_cert_pem: server_cert.pem(),
-            server_key_pem: server_key.serialize_pem(),
-        }
+        (
+            TlsCerts {
+                ca_pem,
+                server_cert_pem: server_cert.pem(),
+                server_key_pem: server_key.serialize_pem(),
+            },
+            issuer,
+        )
     }
 
     async fn start_postgres_with_tls(
         certs: &TlsCerts,
+        require_client_cert: bool,
     ) -> testcontainers_modules::testcontainers::ContainerAsync<Postgres> {
         const MAX_START_ATTEMPTS: usize = 3;
         const RETRY_DELAY: Duration = Duration::from_secs(2);
 
-        let init_script = concat!(
+        let mut init_script = String::from(concat!(
             "#!/bin/bash\n",
             "set -e\n",
             "cp /certs/server.crt \"$PGDATA/server.crt\"\n",
             "cp /certs/server.key \"$PGDATA/server.key\"\n",
             "chmod 600 \"$PGDATA/server.crt\" \"$PGDATA/server.key\"\n",
             "echo 'ssl = on' >> \"$PGDATA/postgresql.conf\"\n",
-        );
+        ));
+        if require_client_cert {
+            init_script.push_str(concat!(
+                "cp /certs/ca.crt \"$PGDATA/ca.crt\"\n",
+                "chmod 600 \"$PGDATA/ca.crt\"\n",
+                "echo \"ssl_ca_file = 'ca.crt'\" >> \"$PGDATA/postgresql.conf\"\n",
+                "printf 'local all all trust\\nhostssl all all all cert\\n' > \"$PGDATA/pg_hba.conf\"\n",
+            ));
+        }
 
         (|| async {
-            Postgres::default()
+            let mut container = Postgres::default()
                 .with_name("postgis/postgis")
                 .with_tag("15-3.5-alpine")
                 .with_copy_to(
@@ -605,7 +617,11 @@ mod tests {
                 .with_copy_to(
                     "/certs/server.key".to_owned(),
                     certs.server_key_pem.clone().into_bytes(),
-                )
+                );
+            if require_client_cert {
+                container = container.with_copy_to("/certs/ca.crt".to_owned(), certs.ca_pem.clone().into_bytes());
+            }
+            container
                 .with_copy_to(
                     "/docker-entrypoint-initdb.d/00-ssl.sh".to_owned(),
                     init_script.as_bytes().to_vec(),
@@ -627,8 +643,8 @@ mod tests {
     async fn verify_ca_skips_hostname_check_but_verify_full_enforces_it() {
         let _ = default_provider().install_default();
 
-        let certs = generate_tls_certs_with_mismatched_hostname();
-        let node = start_postgres_with_tls(&certs).await;
+        let (certs, _) = generate_tls_certs("postgres.internal");
+        let node = start_postgres_with_tls(&certs, false).await;
         let host = node.get_host().await.unwrap().to_string();
         let port = node.get_host_port_ipv4(5432).await.unwrap();
 
@@ -664,6 +680,76 @@ mod tests {
             "verify-ca must accept a CA-valid certificate despite a hostname mismatch, got {:?}",
             verify_ca.err()
         );
+    }
+
+    #[tokio::test]
+    async fn passwordless_cert_auth_reloads_rotated_client_certificate() {
+        use rcgen::{CertificateParams, DnType, ExtendedKeyUsagePurpose, KeyPair};
+
+        let _ = default_provider().install_default();
+
+        let (certs, issuer) = generate_tls_certs("postgres.internal");
+        let node = start_postgres_with_tls(&certs, true).await;
+        let host = node.get_host().await.unwrap().to_string();
+        let port = node.get_host_port_ipv4(5432).await.unwrap();
+
+        let issue_client = |serial: u64| {
+            let key = KeyPair::generate().unwrap();
+            let mut params = CertificateParams::new(Vec::<String>::new()).unwrap();
+            params.distinguished_name.push(DnType::CommonName, "postgres");
+            params.extended_key_usages = vec![ExtendedKeyUsagePurpose::ClientAuth];
+            params.serial_number = Some(serial.into());
+            let cert = params.signed_by(&key, &issuer).unwrap();
+            (cert.pem(), key.serialize_pem())
+        };
+
+        let (first_cert, first_key) = issue_client(1001);
+        let (second_cert, second_key) = issue_client(1002);
+
+        let dir = tempfile::tempdir().unwrap();
+        let ca_path = dir.path().join("ca.crt");
+        let cert_path = dir.path().join("client.crt");
+        let key_path = dir.path().join("client.key");
+        std::fs::write(&ca_path, &certs.ca_pem).unwrap();
+        std::fs::write(&cert_path, &first_cert).unwrap();
+        std::fs::write(&key_path, &first_key).unwrap();
+
+        let pool = PostgresPool::new(
+            &format!("postgres://postgres@{host}:{port}/postgres?sslmode=verify-ca"),
+            Some(&cert_path),
+            Some(&key_path),
+            Some(&ca_path),
+            1,
+            RetryTimeout::default(),
+        )
+        .await
+        .unwrap();
+
+        let conn1 = pool.get().await.unwrap();
+        let serial1: String = conn1
+            .query_one(
+                "SELECT client_serial::text FROM pg_stat_ssl WHERE pid = pg_backend_pid()",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(serial1, "1001");
+
+        std::fs::write(&cert_path, &second_cert).unwrap();
+        std::fs::write(&key_path, &second_key).unwrap();
+        PostgresPool::discard(conn1);
+
+        let conn2 = pool.get().await.unwrap();
+        let serial2: String = conn2
+            .query_one(
+                "SELECT client_serial::text FROM pg_stat_ssl WHERE pid = pg_backend_pid()",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(serial2, "1002");
     }
 
     async fn assert_cancel_all_interrupts_sleep(url: &str) {
