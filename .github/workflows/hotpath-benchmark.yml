@@ -43,7 +43,7 @@ jobs:
       HOTPATH_ALLOC_SELF: true
     services:
       postgres:
-        image: postgis/postgis:18-3.6
+        image: mirror.gcr.io/postgis/postgis:18-3.6
         ports:
           - 5432/tcp
         options: >-
@@ -64,6 +64,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
+      - uses: $/.github/actions/docker-hub-mirror
       - run: |
           rustup toolchain install 1.99.0 --profile minimal --no-self-update
           rustup override set 1.99.0
