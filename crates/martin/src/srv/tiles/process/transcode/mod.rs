@@ -62,6 +62,15 @@ pub fn apply_pre_cache_processors(
     Ok(tile)
 }
 
+/// Whether [`apply_pre_cache_processors`] converts a tile of `format` for a client that accepts `accepted`.
+pub fn transcodes(format: Format, config: &ResolvedProcess, accepted: Option<Format>) -> bool {
+    match (accepted, format) {
+        (Some(Format::Mlt), Format::Mvt) => matches!(config.mlt, MltConversion::Encode(_)),
+        (Some(Format::Mvt), Format::Mlt) => config.mvt == MvtConversion::Encode,
+        _ => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use martin_core::tiles::Tile;
