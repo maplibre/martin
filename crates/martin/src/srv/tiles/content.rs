@@ -1,5 +1,6 @@
 use std::cmp::Reverse;
-use std::sync::Arc;
+use std::num::NonZero;
+use std::sync::{Arc, LazyLock};
 
 use actix_http::ContentEncoding;
 use actix_http::header::Quality;
@@ -21,6 +22,7 @@ use martin_tile_utils::{
 };
 use serde::Deserialize;
 use smallvec::SmallVec;
+use tokio::sync::Semaphore;
 use tracing::{instrument, warn};
 
 use crate::config::args::PreferredEncoding;
@@ -37,7 +39,7 @@ use crate::srv::TileError;
 use crate::srv::server::DebouncedWarning;
 #[cfg(feature = "processing")]
 use crate::srv::tiles::process::terrain::{ContourTraceError, HillshadeBakeError, bake_hillshade, trace_contour};
-use crate::srv::tiles::process::transcode::apply_pre_cache_processors;
+use crate::srv::tiles::process::transcode::{TranscodeError, apply_pre_cache_processors, transcodes};
 use crate::tile_source_manager::TileSourceManager;
 
 /// Maximum number of source tiles fetched concurrently for one composite response.
@@ -538,7 +540,7 @@ impl<'a> DynTileSource<'a> {
             let tile = if tile.is_empty() {
                 Tile::new_hash_etag(Vec::new(), self.info)
             } else {
-                self.recompress(tile)?
+                self.recompress(tile).await?
             };
             (produced, tile)
         } else {
@@ -554,7 +556,7 @@ impl<'a> DynTileSource<'a> {
                 .try_collect()
                 .await?;
 
-            (None, self.merge_tiles(tiles)?)
+            (None, self.merge_tiles(tiles).await?)
         };
         // A response in the negotiated encoding earns an entry of its own, unless the produced one already is that response.
         if let Some((cache, key)) = served
@@ -629,7 +631,7 @@ impl<'a> DynTileSource<'a> {
                 }
                 result => result?,
             };
-            return Ok(apply_pre_cache_processors(traced, pc, self.accepted_format)?);
+            return Ok(self.transcode(traced, pc).await?);
         }
 
         match self.fetch_tile_content_with_cache(id, s, pc, xyz).await {
@@ -692,25 +694,32 @@ impl<'a> DynTileSource<'a> {
                 None,
             )
         };
-        let process = |t| {
-            apply_pre_cache_processors(t, pc, self.accepted_format)
-                .map_err(|e| MartinCoreError::OtherError(Box::new(e)))
-        };
         let compute = || async move {
             #[cfg(feature = "postgres")]
             if let (Some(cache), true) = (self.cache, cache_zoom)
                 && let Some(block) = src.get_tile_block(xyz).await?
             {
-                return self.cache_neighbours(cache, xyz, block, key, process).await;
+                return self.cache_neighbours(cache, xyz, block, key, pc).await;
             }
             let t = src.get_tile_with_etag(xyz, self.source_query().map(|q| &q.1)).await?;
-            process(t)
+            self.transcode(t, pc)
+                .await
+                .map_err(|e| MartinCoreError::OtherError(Box::new(e)))
         };
         if let (Some(cache), true) = (self.cache, cache_zoom) {
             cache.get_or_insert(key(xyz), compute).await
         } else {
             compute().await.map_err(Arc::new)
         }
+    }
+
+    /// Converts `tile` between MVT and MLT when the client accepts only the other format.
+    async fn transcode(&self, tile: Tile, pc: &ResolvedProcess) -> Result<Tile, TranscodeError> {
+        if !transcodes(tile.info.format, pc, self.accepted_format) {
+            return Ok(tile);
+        }
+        let (pc, accepted) = (pc.clone(), self.accepted_format);
+        run_cpu_bound(tile.data.len(), move || apply_pre_cache_processors(tile, &pc, accepted)).await
     }
 
     /// Caches every tile of a prefetched `block` but `xyz`, and returns that one.
@@ -721,11 +730,14 @@ impl<'a> DynTileSource<'a> {
         xyz: TileCoord,
         block: Vec<(TileCoord, Tile)>,
         key: impl Fn(TileCoord) -> TileCacheKey,
-        process: impl Fn(Tile) -> Result<Tile, MartinCoreError>,
+        pc: &ResolvedProcess,
     ) -> Result<Tile, MartinCoreError> {
         let mut requested = None;
         for (coord, tile) in block {
-            let tile = process(tile)?;
+            let tile = self
+                .transcode(tile, pc)
+                .await
+                .map_err(|e| MartinCoreError::OtherError(Box::new(e)))?;
             if coord == xyz {
                 requested = Some(tile);
             } else {
@@ -774,7 +786,7 @@ impl<'a> DynTileSource<'a> {
         Ok(Some(settings))
     }
 
-    fn merge_tiles(&self, mut tiles: Vec<Tile>) -> Result<Tile, TileError> {
+    async fn merge_tiles(&self, mut tiles: Vec<Tile>) -> Result<Tile, TileError> {
         let mut layer_count = 0;
         let mut last_non_empty_layer = 0;
         for (idx, tile) in tiles.iter().enumerate() {
@@ -832,7 +844,7 @@ impl<'a> DynTileSource<'a> {
             }
         };
 
-        self.recompress(tile)
+        self.recompress(tile).await
     }
 
     /// Decide which encoding to use for the uncompressed tile data, based on the client's Accept-Encoding header
@@ -895,36 +907,75 @@ impl<'a> DynTileSource<'a> {
         }
     }
 
+    /// Converts `tile` into the encoding the client accepts.
     #[hotpath::measure]
-    fn recompress(&self, mut tile: Tile) -> Result<Tile, TileError> {
-        let info = tile.info;
-        if let Some(accept_enc) = &self.headers.accept_enc {
-            if info.encoding.is_encoded() {
-                // already compressed, see if we can send it as is, or need to re-compress
-                if !accept_enc.iter().any(|e| {
-                    if let Preference::Specific(HeaderEnc::Known(enc)) = e.item {
-                        to_encoding(enc) == Some(tile.info.encoding)
-                    } else {
-                        false
-                    }
-                }) {
-                    // need to re-compress the tile - uncompress it first
-                    tile = decode(tile)?;
-                }
-            }
-
-            if tile.info.encoding == Encoding::Uncompressed
-                && let Some(enc) = self.decide_encoding(accept_enc)?
-            {
-                // (re-)compress the tile into the preferred encoding
-                tile = encode(tile, enc)?;
-            }
-            Ok(tile)
-        } else {
-            // no accepted-encoding header, decode the tile if compressed
-            decode(tile)
+    async fn recompress(&self, tile: Tile) -> Result<Tile, TileError> {
+        let (decode_first, encode_to) = self.recompress_steps(&tile)?;
+        if !decode_first && encode_to.is_none() {
+            return Ok(tile);
         }
+        run_cpu_bound(tile.data.len(), move || {
+            let tile = if decode_first { decode(tile)? } else { tile };
+            match encode_to {
+                Some(enc) => encode(tile, enc),
+                None => Ok(tile),
+            }
+        })
+        .await
     }
+
+    /// Whether `tile` has to be decoded for this request, and what to encode it into after.
+    fn recompress_steps(&self, tile: &Tile) -> Result<(bool, Option<ContentEncoding>), TileError> {
+        let encoding = tile.info.encoding;
+        let Some(accept_enc) = &self.headers.accept_enc else {
+            // no Accept-Encoding header: serve the tile uncompressed
+            return Ok((encoding.is_encoded(), None));
+        };
+        let accepted = accept_enc.iter().any(
+            |e| matches!(e.item, Preference::Specific(HeaderEnc::Known(enc)) if to_encoding(enc) == Some(encoding)),
+        );
+        let decode_first = encoding.is_encoded() && !accepted;
+        let encode_to = if decode_first || encoding == Encoding::Uncompressed {
+            self.decide_encoding(accept_enc)?
+        } else {
+            None
+        };
+        Ok((decode_first, encode_to))
+    }
+}
+
+/// Tiles from this size on are compressed and transcoded on tokio's blocking pool.
+/// Smaller ones take less time to handle inline than to hand to another thread.
+const CPU_BOUND_MIN_BYTES: usize = 16 * 1024;
+
+/// How many tiles may be compressed or transcoded on the blocking pool at once.
+/// Without a limit a burst of large tiles would start a thread for each.
+static CPU_BOUND_PERMITS: LazyLock<Arc<Semaphore>> = LazyLock::new(|| {
+    Arc::new(Semaphore::new(
+        std::thread::available_parallelism().map_or(4, NonZero::get),
+    ))
+});
+
+/// Runs `f` for a tile of `len` bytes, on tokio's blocking pool when the tile is large.
+///
+/// Each actix worker runs on one thread, so a tile compressed inline holds up every other
+/// request on that worker until it is done.
+async fn run_cpu_bound<T: Send + 'static>(len: usize, f: impl FnOnce() -> T + Send + 'static) -> T {
+    if len < CPU_BOUND_MIN_BYTES {
+        return f();
+    }
+    let permit = Arc::clone(&CPU_BOUND_PERMITS)
+        .acquire_owned()
+        .await
+        .expect("the semaphore is never closed");
+    // The permit moves into the task, so it is held until the work is done, even if this
+    // future is dropped first.
+    tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        f()
+    })
+    .await
+    .unwrap_or_else(|e| std::panic::resume_unwind(e.into_panic()))
 }
 
 #[expect(
@@ -1687,5 +1738,14 @@ mod tests {
             .expect("the bake must be retried after the reload, not fail");
         assert_eq!(tile.info.format, Format::Png);
         assert!(!tile.data.is_empty());
+    }
+
+    #[actix_rt::test]
+    async fn only_large_tiles_leave_the_worker_thread() {
+        let worker = std::thread::current().id();
+        let small = run_cpu_bound(CPU_BOUND_MIN_BYTES - 1, || std::thread::current().id()).await;
+        let large = run_cpu_bound(CPU_BOUND_MIN_BYTES, || std::thread::current().id()).await;
+        assert_eq!(small, worker);
+        assert_ne!(large, worker);
     }
 }
