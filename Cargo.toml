@@ -149,6 +149,7 @@ base64 = "0.23.0"
 bit-set = "0.11"
 blazediff = { version = "8.0.0", default-features = false }
 brotli = ">=5, <10"
+brotlic = "0.8"
 bytes = "1"
 bytesize = "2.7.0"
 bytestring = "1.5"

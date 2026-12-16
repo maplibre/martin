@@ -67,13 +67,24 @@ pub fn encode_brotli(data: &[u8]) -> Result<Vec<u8>, std::io::Error> {
     read_all(encoder, 0)
 }
 
-/// Encodes with the given Brotli quality, clamped to the valid `0..=11` range.
-pub fn encode_brotli_with_quality(data: &[u8], quality: u32) -> Result<Vec<u8>, std::io::Error> {
-    let encoder = hotpath::io!(
-        brotli::CompressorReader::new(data, 4096, quality.min(11), 22),
-        label = { "encode_brotli_with_quality" }
-    );
-    read_all(encoder, 0)
+/// Compresses `data` with brotli at quality 6.
+///
+/// Uses the C encoder, because brotli-rs zero-fills a 2 MiB hash table on every call.
+#[hotpath::measure]
+pub fn encode_brotli_q6(data: &[u8]) -> Result<Vec<u8>, std::io::Error> {
+    use std::io::Write as _;
+
+    use brotlic::{BrotliEncoderOptions, CompressorWriter, Quality};
+    let encoder = BrotliEncoderOptions::new()
+        .quality(Quality::new(6).map_err(std::io::Error::other)?)
+        .size_hint(u32::try_from(data.len()).unwrap_or(u32::MAX))
+        .build()
+        .map_err(std::io::Error::other)?;
+    let mut writer = CompressorWriter::with_encoder(encoder, Vec::new());
+    writer.write_all(data)?;
+    let mut out = writer.into_inner()?;
+    out.shrink_to_fit();
+    Ok(out)
 }
 
 pub fn decode_zstd(data: &[u8]) -> Result<Vec<u8>, std::io::Error> {
@@ -81,9 +92,9 @@ pub fn decode_zstd(data: &[u8]) -> Result<Vec<u8>, std::io::Error> {
     read_all(decoder, 0)
 }
 
+#[hotpath::measure]
 pub fn encode_zstd(data: &[u8]) -> Result<Vec<u8>, std::io::Error> {
-    let encoder = hotpath::io!(zstd::stream::read::Encoder::new(data, 0)?, label = { "encode_zstd" });
-    read_all(encoder, 0)
+    zstd::bulk::compress(data, 0)
 }
 
 #[cfg(test)]
@@ -106,6 +117,13 @@ mod tests {
         let encoded = encode(DATA.to_vec(), encoding).unwrap();
         assert_ne!(encoded, DATA);
         assert_eq!(decode(&encoded).unwrap(), DATA);
+    }
+
+    #[rstest]
+    #[case::empty(b"")]
+    #[case::tile(DATA)]
+    fn encode_brotli_q6_round_trips(#[case] data: &[u8]) {
+        assert_eq!(decode_brotli(&encode_brotli_q6(data).unwrap()).unwrap(), data);
     }
 
     #[rstest]

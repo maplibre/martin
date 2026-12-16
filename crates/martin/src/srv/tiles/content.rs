@@ -16,8 +16,8 @@ use martin_core::SourceId;
 use martin_core::cache::CacheKey as _;
 use martin_core::tiles::{BoxedSource, MartinCoreError, Tile, TileCache, TileCacheKey, UrlQuery};
 use martin_tile_utils::{
-    Encoding, Format, TileCoord, TileInfo, decode_brotli, decode_gzip, decode_zlib, decode_zstd,
-    encode_brotli_with_quality, encode_gzip, encode_zlib, encode_zstd,
+    Encoding, Format, TileCoord, TileInfo, decode_brotli, decode_gzip, decode_zlib, decode_zstd, encode_brotli_q6,
+    encode_gzip, encode_zlib, encode_zstd,
 };
 use serde::Deserialize;
 use smallvec::SmallVec;
@@ -927,9 +927,6 @@ impl<'a> DynTileSource<'a> {
     }
 }
 
-/// Brotli quality level for on-the-fly response compression
-const BROTLI_ENCODE_QUALITY: u32 = 6;
-
 #[expect(
     clippy::wildcard_enum_match_arm,
     reason = "actix's ContentEncoding is #[non_exhaustive]; anything we cannot encode is served as-is"
@@ -940,7 +937,7 @@ fn encode(tile: Tile, enc: ContentEncoding) -> Result<Tile, TileError> {
     let etag = tile.etag;
     Ok(match enc {
         ContentEncoding::Brotli => Tile::new_with_etag(
-            encode_brotli_with_quality(&tile.data, BROTLI_ENCODE_QUALITY)?,
+            encode_brotli_q6(&tile.data)?,
             tile.info.encoding(Encoding::Brotli),
             etag,
         ),
@@ -1117,7 +1114,7 @@ mod tests {
     fn compress_with(data: &[u8], encoding: Encoding) -> Vec<u8> {
         match encoding {
             Encoding::Gzip => encode_gzip(data).unwrap(),
-            Encoding::Brotli => encode_brotli_with_quality(data, BROTLI_ENCODE_QUALITY).unwrap(),
+            Encoding::Brotli => encode_brotli_q6(data).unwrap(),
             Encoding::Zlib => encode_zlib(data).unwrap(),
             Encoding::Zstd => encode_zstd(data).unwrap(),
             Encoding::Uncompressed | Encoding::Internal => {
