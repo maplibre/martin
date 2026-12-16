@@ -1,0 +1,12 @@
+name: Docker Hub mirror
+description: Pull Docker Hub images through mirror.gcr.io, falling back to Docker Hub.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        config=/etc/docker/daemon.json
+        current='{}'
+        if sudo test -s "$config"; then current="$(sudo cat "$config")"; fi
+        jq '."registry-mirrors" = ((."registry-mirrors" // []) + ["https://mirror.gcr.io"] | unique)' <<< "$current" | sudo tee "$config" > /dev/null
+        sudo systemctl reload docker
