@@ -39,7 +39,7 @@ use crate::srv::TileError;
 use crate::srv::server::DebouncedWarning;
 #[cfg(feature = "processing")]
 use crate::srv::tiles::process::terrain::{ContourTraceError, HillshadeBakeError, bake_hillshade, trace_contour};
-use crate::srv::tiles::process::transcode::{apply_pre_cache_processors, transcodes};
+use crate::srv::tiles::process::transcode::{TranscodeError, apply_pre_cache_processors, transcodes};
 use crate::tile_source_manager::TileSourceManager;
 
 /// Maximum number of source tiles fetched concurrently for one composite response.
@@ -631,7 +631,7 @@ impl<'a> DynTileSource<'a> {
                 }
                 result => result?,
             };
-            return Ok(apply_pre_cache_processors(traced, pc, self.accepted_format)?);
+            return Ok(self.transcode(traced, pc).await?);
         }
 
         match self.fetch_tile_content_with_cache(id, s, pc, xyz).await {
@@ -694,24 +694,15 @@ impl<'a> DynTileSource<'a> {
                 None,
             )
         };
-        #[cfg(feature = "postgres")]
-        let process = |t| {
-            apply_pre_cache_processors(t, pc, self.accepted_format)
-                .map_err(|e| MartinCoreError::OtherError(Box::new(e)))
-        };
         let compute = || async move {
             #[cfg(feature = "postgres")]
             if let (Some(cache), true) = (self.cache, cache_zoom)
                 && let Some(block) = src.get_tile_block(xyz).await?
             {
-                return self.cache_neighbours(cache, xyz, block, key, process).await;
+                return self.cache_neighbours(cache, xyz, block, key, pc).await;
             }
             let t = src.get_tile_with_etag(xyz, self.source_query().map(|q| &q.1)).await?;
-            if !transcodes(t.info.format, pc, self.accepted_format) {
-                return Ok(t);
-            }
-            let (pc, accepted) = (pc.clone(), self.accepted_format);
-            run_cpu_bound(t.data.len(), move || apply_pre_cache_processors(t, &pc, accepted))
+            self.transcode(t, pc)
                 .await
                 .map_err(|e| MartinCoreError::OtherError(Box::new(e)))
         };
@@ -722,6 +713,15 @@ impl<'a> DynTileSource<'a> {
         }
     }
 
+    /// Converts `tile` between MVT and MLT when the client accepts only the other format.
+    async fn transcode(&self, tile: Tile, pc: &ResolvedProcess) -> Result<Tile, TranscodeError> {
+        if !transcodes(tile.info.format, pc, self.accepted_format) {
+            return Ok(tile);
+        }
+        let (pc, accepted) = (pc.clone(), self.accepted_format);
+        run_cpu_bound(tile.data.len(), move || apply_pre_cache_processors(tile, &pc, accepted)).await
+    }
+
     /// Caches every tile of a prefetched `block` but `xyz`, and returns that one.
     #[cfg(feature = "postgres")]
     async fn cache_neighbours(
@@ -730,11 +730,14 @@ impl<'a> DynTileSource<'a> {
         xyz: TileCoord,
         block: Vec<(TileCoord, Tile)>,
         key: impl Fn(TileCoord) -> TileCacheKey,
-        process: impl Fn(Tile) -> Result<Tile, MartinCoreError>,
+        pc: &ResolvedProcess,
     ) -> Result<Tile, MartinCoreError> {
         let mut requested = None;
         for (coord, tile) in block {
-            let tile = process(tile)?;
+            let tile = self
+                .transcode(tile, pc)
+                .await
+                .map_err(|e| MartinCoreError::OtherError(Box::new(e)))?;
             if coord == xyz {
                 requested = Some(tile);
             } else {
@@ -947,8 +950,11 @@ const CPU_BOUND_MIN_BYTES: usize = 16 * 1024;
 
 /// How many tiles may be compressed or transcoded on the blocking pool at once.
 /// Without a limit a burst of large tiles would start a thread for each.
-static CPU_BOUND_PERMITS: LazyLock<Semaphore> =
-    LazyLock::new(|| Semaphore::new(std::thread::available_parallelism().map_or(4, NonZero::get)));
+static CPU_BOUND_PERMITS: LazyLock<Arc<Semaphore>> = LazyLock::new(|| {
+    Arc::new(Semaphore::new(
+        std::thread::available_parallelism().map_or(4, NonZero::get),
+    ))
+});
 
 /// Runs `f` for a tile of `len` bytes, on tokio's blocking pool when the tile is large.
 ///
@@ -958,13 +964,18 @@ async fn run_cpu_bound<T: Send + 'static>(len: usize, f: impl FnOnce() -> T + Se
     if len < CPU_BOUND_MIN_BYTES {
         return f();
     }
-    let _permit = CPU_BOUND_PERMITS
-        .acquire()
+    let permit = Arc::clone(&CPU_BOUND_PERMITS)
+        .acquire_owned()
         .await
         .expect("the semaphore is never closed");
-    tokio::task::spawn_blocking(f)
-        .await
-        .unwrap_or_else(|e| std::panic::resume_unwind(e.into_panic()))
+    // The permit moves into the task, so it is held until the work is done, even if this
+    // future is dropped first.
+    tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        f()
+    })
+    .await
+    .unwrap_or_else(|e| std::panic::resume_unwind(e.into_panic()))
 }
 
 #[expect(
