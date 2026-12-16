@@ -7,7 +7,7 @@ use actix_web::web::{Bytes, Data, Path};
 use actix_web::{HttpMessage as _, HttpRequest, HttpResponse, Result as ActixResult, route, routes};
 use martin_core::cache::CacheKey as _;
 use martin_core::fonts::{FontError, FontSources, OptFontCache};
-use martin_tile_utils::{Encoding, encode_brotli_with_quality, encode_gzip, encode_zlib, encode_zstd};
+use martin_tile_utils::{Encoding, encode_brotli_q6, encode_gzip, encode_zlib, encode_zstd};
 use serde::Deserialize;
 use tracing::{instrument, warn};
 
@@ -113,9 +113,6 @@ const SUPPORTED_ENCODINGS: &[HeaderEnc] = &[
     HeaderEnc::zstd(),
 ];
 
-/// Brotli quality for compressed glyph ranges.
-const BROTLI_QUALITY: u32 = 6;
-
 /// The encoding a glyph range is served in, `None` when the client accepts none of them.
 #[expect(
     clippy::wildcard_enum_match_arm,
@@ -139,7 +136,7 @@ async fn compress(glyphs: Bytes, encoding: Encoding) -> ActixResult<Bytes> {
     let encode: fn(&[u8]) -> std::io::Result<Vec<u8>> = match encoding {
         Encoding::Gzip => encode_gzip,
         Encoding::Zlib => encode_zlib,
-        Encoding::Brotli => |glyphs| encode_brotli_with_quality(glyphs, BROTLI_QUALITY),
+        Encoding::Brotli => encode_brotli_q6,
         Encoding::Zstd => encode_zstd,
         Encoding::Uncompressed | Encoding::Internal => return Ok(glyphs),
     };
