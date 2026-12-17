@@ -1,4 +1,4 @@
-use actix_web::web::Bytes;
+use bytes::Bytes;
 use thin_vec::ThinVec;
 
 use crate::SourceId;

@@ -5,7 +5,7 @@
 use std::convert::Infallible;
 use std::time::Duration;
 
-use actix_web::web::Bytes;
+use bytes::Bytes;
 use martin_core::SourceId;
 use martin_core::sprites::{SpriteCache, SpriteCacheKey};
 
