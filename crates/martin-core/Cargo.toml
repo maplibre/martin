@@ -88,7 +88,6 @@ cog = [
 overlay = ["dep:geojson", "dep:strum"]
 rendering = ["resources", "overlay", "dep:mln-rs", "dep:image", "dep:serde_json"]
 resources = [
-    "dep:actix-web",
     "dep:bit-set",
     "dep:dashmap",
     "dep:futures",
@@ -120,7 +119,6 @@ test-pg = ["postgres"]
 unstable-schemas = ["dep:schemars", "dep:utoipa"]
 
 [dependencies]
-actix-web = { workspace = true, optional = true }
 arc-swap.workspace = true
 backon = { workspace = true, optional = true }
 base64 = { workspace = true, optional = true }
