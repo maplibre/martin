@@ -51,28 +51,36 @@ async fn every_geojson_file_becomes_a_source() {
     insta::assert_json_snapshot!(catalog.json()["tiles"], @r#"
     {
       "bare_geometry": {
-        "content_type": "application/x-protobuf"
+        "content_type": "application/x-protobuf",
+        "layer_count": 1
       },
       "clip": {
-        "content_type": "application/x-protobuf"
+        "content_type": "application/x-protobuf",
+        "layer_count": 1
       },
       "feature_1": {
-        "content_type": "application/x-protobuf"
+        "content_type": "application/x-protobuf",
+        "layer_count": 1
       },
       "feature_collection_1": {
-        "content_type": "application/x-protobuf"
+        "content_type": "application/x-protobuf",
+        "layer_count": 1
       },
       "feature_collection_2": {
-        "content_type": "application/x-protobuf"
+        "content_type": "application/x-protobuf",
+        "layer_count": 1
       },
       "feature_collection_3": {
-        "content_type": "application/x-protobuf"
+        "content_type": "application/x-protobuf",
+        "layer_count": 1
       },
       "multi_geometries": {
-        "content_type": "application/x-protobuf"
+        "content_type": "application/x-protobuf",
+        "layer_count": 1
       },
       "properties": {
-        "content_type": "application/x-protobuf"
+        "content_type": "application/x-protobuf",
+        "layer_count": 1
       }
     }
     "#);
@@ -370,7 +378,8 @@ async fn reload_adds_updates_and_removes_a_source() {
     insta::assert_json_snapshot!(martin.get("/catalog").await.json()["tiles"], @r#"
     {
       "feature_collection_1": {
-        "content_type": "application/x-protobuf"
+        "content_type": "application/x-protobuf",
+        "layer_count": 1
       }
     }
     "#);

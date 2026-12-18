@@ -442,6 +442,7 @@ async fn a_vector_source_is_served_gzipped_from_a_remote_store() {
         "content_encoding": "gzip",
         "content_type": "application/x-protobuf",
         "description": "Major cities from Natural Earth data",
+        "layer_count": 1,
         "name": "Major cities from Natural Earth data"
       }
     }
@@ -664,6 +665,7 @@ async fn a_source_is_read_from_a_bucket_on_the_real_aws() {
         "content_encoding": "gzip",
         "content_type": "application/x-protobuf",
         "description": "cb_2018_us_zcta510_500k.mbtiles",
+        "layer_count": 1,
         "name": "cb_2018_us_zcta510_500k.mbtiles"
       }
     }

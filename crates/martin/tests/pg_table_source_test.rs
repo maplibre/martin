@@ -24,45 +24,59 @@ async fn table_source() {
     "-function.withweired---_-characters":
       content_type: application/x-protobuf
       description: a function source with special characters
+      layer_count: 1
     ".-Points-----------quote":
       content_type: application/x-protobuf
       description: Escaping test table
+      layer_count: 1
     MixPoints:
       content_type: application/x-protobuf
       description: a description from comment on table
+      layer_count: 1
     antimeridian:
       content_type: application/x-protobuf
       description: public.antimeridian.geom
+      layer_count: 1
     array_props:
       content_type: application/x-protobuf
       description: "Array and jsonb columns, which ST_AsMVT writes as text and as one property per top-level key"
+      layer_count: 1
     auto_table:
       content_type: application/x-protobuf
       description: autodetect.auto_table.geom
+      layer_count: 1
     bigint_table:
       content_type: application/x-protobuf
       description: autodetect.bigint_table.geom
+      layer_count: 1
     constrained_geometry:
       content_type: application/x-protobuf
       description: An untyped geometry column whose SRID and type come from CHECK constraints
+      layer_count: 1
     curves:
       content_type: application/x-protobuf
       description: public.curves.geom
+      layer_count: 1
     curves_untyped:
       content_type: application/x-protobuf
       description: public.curves_untyped.geom
+      layer_count: 1
     dimensioned_shapes:
       content_type: application/x-protobuf
       description: "Every geometry type, in XY, XYZ, XYM and XYZM"
+      layer_count: 1
     domain_props:
       content_type: application/x-protobuf
       description: "A domain column and a domain over a domain, which a query returns as the integer under them"
+      layer_count: 1
     empty_bounds:
       content_type: application/x-protobuf
       description: public.empty_bounds.geom
+      layer_count: 1
     function_Mixed_Name:
       content_type: application/x-protobuf
       description: a function source with MixedCase name
+      layer_count: 1
     function_dup:
       content_type: application/x-protobuf
       description: the json variant
@@ -129,53 +143,70 @@ async fn table_source() {
     linestring_bounds:
       content_type: application/x-protobuf
       description: public.linestring_bounds.geom
+      layer_count: 1
     linestring_bounds_vertical:
       content_type: application/x-protobuf
       description: public.linestring_bounds_vertical.geom
+      layer_count: 1
     measured_shapes:
       content_type: application/x-protobuf
       description: "Geometries carrying an M ordinate, in every property type martin serves"
+      layer_count: 1
     nz_points:
       content_type: application/x-protobuf
       description: public.nz_points.geom
+      layer_count: 1
     point_bounds:
       content_type: application/x-protobuf
       description: public.point_bounds.geom
+      layer_count: 1
     points1:
       content_type: application/x-protobuf
       description: public.points1.geom
+      layer_count: 1
     points1_vw:
       content_type: application/x-protobuf
       description: description from SQL comment
       attribution: some attribution from SQL comment
+      layer_count: 1
     points2:
       content_type: application/x-protobuf
       description: public.points2.geom
+      layer_count: 1
     points3857:
       content_type: application/x-protobuf
       description: public.points3857.geom
+      layer_count: 1
     table_name_existing_two_schemas:
       content_type: application/x-protobuf
       description: schema_a.table_name_existing_two_schemas.a_geom
+      layer_count: 1
     table_name_existing_two_schemas.1:
       content_type: application/x-protobuf
       description: schema_b.table_name_existing_two_schemas.b_geom
+      layer_count: 1
     table_source:
       content_type: application/x-protobuf
+      layer_count: 1
     table_source_geog:
       content_type: application/x-protobuf
+      layer_count: 1
     table_source_multiple_geom:
       content_type: application/x-protobuf
       description: public.table_source_multiple_geom.geom1
+      layer_count: 1
     table_source_multiple_geom.1:
       content_type: application/x-protobuf
       description: public.table_source_multiple_geom.geom2
+      layer_count: 1
     view_name_existing_two_schemas:
       content_type: application/x-protobuf
       description: schema_a.view_name_existing_two_schemas.a_geom
+      layer_count: 1
     view_name_existing_two_schemas.1:
       content_type: application/x-protobuf
       description: schema_b.view_name_existing_two_schemas.b_geom
+      layer_count: 1
     "#);
     });
 
@@ -337,6 +368,7 @@ async fn table_source_schemas() {
     MixPoints:
       content_type: application/x-protobuf
       description: a description from comment on table
+      layer_count: 1
     ");
 }
 
