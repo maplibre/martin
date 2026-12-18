@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.1](https://github.com/maplibre/martin/compare/martin-v2.1.0...martin-v2.1.1) - 2026-12-18
+
+### Added
+
+- *(postgres)* reload rotating client certificates for passwordless mTLS ([#4204](https://github.com/maplibre/martin/pull/4204))
+
+### Fixed
+
+- *(ui)* preview EPSG:3575 tiles in their declared projection ([#4193](https://github.com/maplibre/martin/pull/4193))
+- *(rendering)* nightly full builds compile again, on mln-rs 0.0.26 ([#4200](https://github.com/maplibre/martin/pull/4200))
+
+### Other
+
+- *(srv)* compress and transcode large tiles off the worker thread ([#4215](https://github.com/maplibre/martin/pull/4215))
+- *(tile-utils)* compress brotli responses with the C library ([#4214](https://github.com/maplibre/martin/pull/4214))
+- *(ui)* fail the e2e run when a test only passes on its retry ([#4198](https://github.com/maplibre/martin/pull/4198))
+- *(martin-core)* remove actix-web from runtime dependencies ([#4217](https://github.com/maplibre/martin/pull/4217))
+- update Cargo.lock dependencies
+
 ## [2.1.0](https://github.com/maplibre/martin/compare/martin-v2.0.0...martin-v2.1.0) - 2026-12-07
 
 - to improve performance, the static renderer now can fetch the possibly underlying MVT tiles instead of going via MLT conversions ([#4177](https://github.com/maplibre/martin/pull/4177))

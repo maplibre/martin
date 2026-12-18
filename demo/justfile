@@ -6,7 +6,7 @@ set shell := ['bash', '-c']
     just --list
 
 # Martin release that serves the demo and builds its basemap
-martin_image := 'ghcr.io/maplibre/martin:2.1.0'
+martin_image := 'ghcr.io/maplibre/martin:2.1.1'
 
 # Download New York OSM data and fonts, then build the basemap for New York City and the Catskills with `martin cp` (tiles/data/nyc.mbtiles)
 basemap:

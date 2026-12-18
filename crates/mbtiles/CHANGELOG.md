@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.4](https://github.com/maplibre/martin/compare/mbtiles-v0.24.3...mbtiles-v0.24.4) - 2026-12-18
+
+### Other
+
+- update Cargo.lock dependencies
+- *(tile-utils)* compress brotli responses with the C library ([#4214](https://github.com/maplibre/martin/pull/4214))
+
 ## [0.24.3](https://github.com/maplibre/martin/compare/mbtiles-v0.24.2...mbtiles-v0.24.3) - 2026-12-07
 
 ### Added
