@@ -3151,19 +3151,6 @@ checksum = "4f551b382f601850b4f57052d064d1c60dca971aeee4ccb40ac103b87f766640"
 
 [[package]]
 name = "fastpfor"
-version = "0.9.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f2434ebf43a2a3513a89c26990d3d5f3e3799d6c83ebc7a76ee2a5d814828d8c"
-dependencies = [
- "bytemuck",
- "bytes",
- "num-traits",
- "thiserror 2.0.21",
- "wide 0.7.33",
-]
-
-[[package]]
-name = "fastpfor"
 version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "eb508e388f7f6b090ffd635b835c9f72247f1e698787166e80dec9836976feb3"
@@ -3171,7 +3158,7 @@ dependencies = [
  "bytemuck",
  "num-traits",
  "thiserror 2.0.21",
- "wide 1.7.1",
+ "wide",
 ]
 
 [[package]]
@@ -4120,7 +4107,15 @@ version = "0.33.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d5652e0290d1c98497b65ca4205d2b8ae06868145ee46e27359f5ace137a00bc"
 dependencies = [
- "arc-swap",
+ "hotpath-macros 0.33.3",
+]
+
+[[package]]
+name = "hotpath"
+version = "0.34.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "507173c0702681c9daff7043fc9f3f3530e22868e7718978b2f28af505e52f9c"
+dependencies = [
  "axum",
  "cfg-if",
  "clap",
@@ -4135,7 +4130,7 @@ dependencies = [
  "futures-util",
  "hdrhistogram",
  "hotpath-drain",
- "hotpath-macros",
+ "hotpath-macros 0.34.0",
  "libc",
  "pin-project-lite",
  "quanta",
@@ -4155,19 +4150,25 @@ dependencies = [
 
 [[package]]
 name = "hotpath-drain"
-version = "0.33.3"
+version = "0.34.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f94b164a67a6a2d28b03cb6c7d738f4bdb870987c27313aa3e48294b19f9db1c"
+checksum = "cbdb1460965e94183b345bda31f8c70ea1a468ccddb841c8b4a7ef503b822a8e"
 
 [[package]]
 name = "hotpath-macros"
 version = "0.33.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fee0be156154847eeb16120b5e7ec0018203cff36253ff6593de649a9cef4d5f"
+
+[[package]]
+name = "hotpath-macros"
+version = "0.34.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d13f20e1d1444098f8ebe8e21344c88cd782e00f0976581b6cc395b0634e859f"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -5874,7 +5875,7 @@ dependencies = [
  "geo",
  "geo-types",
  "geojson 1.0.0",
- "hotpath",
+ "hotpath 0.34.0",
  "insta",
  "serde_json",
  "stats_alloc",
@@ -5920,7 +5921,7 @@ dependencies = [
  "fnv",
  "futures",
  "geojson 1.0.0",
- "hotpath",
+ "hotpath 0.34.0",
  "humantime-serde",
  "image",
  "indexmap 2.14.2",
@@ -5939,7 +5940,7 @@ dependencies = [
  "martin-vendored-cql2",
  "mbtiles",
  "miette",
- "mlt-core 0.25.1",
+ "mlt-core 0.29.0",
  "notify",
  "num_cpus",
  "object_store",
@@ -6021,7 +6022,7 @@ dependencies = [
  "geo-traits",
  "geo-types",
  "geojson 1.0.0",
- "hotpath",
+ "hotpath 0.34.0",
  "humantime",
  "image",
  "insta",
@@ -6033,7 +6034,7 @@ dependencies = [
  "martin-tilegen",
  "mbtiles",
  "mln-rs",
- "mlt-core 0.25.1",
+ "mlt-core 0.29.0",
  "moka",
  "object_store",
  "pbf_font_tools",
@@ -6090,7 +6091,7 @@ dependencies = [
  "insta",
  "jxl-oxide",
  "martin-tile-utils",
- "mlt-core 0.25.1",
+ "mlt-core 0.29.0",
  "object_store",
  "pbf_font_tools",
  "pmtiles",
@@ -6125,7 +6126,7 @@ dependencies = [
  "brotlic",
  "bytes",
  "flate2",
- "hotpath",
+ "hotpath 0.34.0",
  "moka",
  "rstest",
  "serde",
@@ -6149,7 +6150,7 @@ dependencies = [
  "geo-index",
  "geo-traits",
  "geo-types",
- "hotpath",
+ "hotpath 0.34.0",
  "indoc",
  "insta",
  "lasso",
@@ -6158,7 +6159,7 @@ dependencies = [
  "martin-tilegen",
  "mbtiles",
  "memmap2",
- "mlt-core 0.25.1",
+ "mlt-core 0.29.0",
  "osmflow",
  "perf-event2",
  "pmtiles",
@@ -6252,7 +6253,7 @@ dependencies = [
  "flume",
  "fnv",
  "futures",
- "hotpath",
+ "hotpath 0.34.0",
  "indicatif",
  "insta",
  "itertools 0.15.0",
@@ -6721,9 +6722,37 @@ dependencies = [
 
 [[package]]
 name = "mlt-core"
-version = "0.25.1"
+version = "0.26.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3f4466fe508040d90df081c1fbfe1a216cd1d4cf258b49ca4fd97c54a38affa1"
+checksum = "7661cb09e0b13515017c4379abe73f37d18348aaf40389e4744aa9cb8b2f9ac7"
+dependencies = [
+ "bitvec",
+ "compact_str 0.10.0",
+ "derive-debug",
+ "enum_dispatch",
+ "fast-mvt",
+ "fastpfor",
+ "geo-types",
+ "hex",
+ "hotpath 0.33.3",
+ "integer-encoding",
+ "num-traits",
+ "num_enum",
+ "rustc-hash 2.1.4",
+ "serde",
+ "serde_json",
+ "strum 0.28.0",
+ "thiserror 2.0.21",
+ "usize_cast",
+ "wide",
+ "zigzag",
+]
+
+[[package]]
+name = "mlt-core"
+version = "0.29.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "84ba4f3eec984ea8a1116c9c6826452e7fba7b7b5451deb4538e6196318acd2b"
 dependencies = [
  "bitvec",
  "bytemuck",
@@ -6732,13 +6761,13 @@ dependencies = [
  "earcut",
  "enum_dispatch",
  "fast-mvt",
- "fastpfor 0.9.1",
+ "fastpfor",
  "fsst-rs",
  "geo",
  "geo-types",
  "hex",
  "hilbert_2d",
- "hotpath",
+ "hotpath 0.34.0",
  "integer-encoding",
  "num-traits",
  "num_enum",
@@ -6749,36 +6778,8 @@ dependencies = [
  "thiserror 2.0.21",
  "union-find",
  "usize_cast",
- "wide 1.7.1",
+ "wide",
  "xxhash-rust",
- "zigzag",
-]
-
-[[package]]
-name = "mlt-core"
-version = "0.26.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7661cb09e0b13515017c4379abe73f37d18348aaf40389e4744aa9cb8b2f9ac7"
-dependencies = [
- "bitvec",
- "compact_str 0.10.0",
- "derive-debug",
- "enum_dispatch",
- "fast-mvt",
- "fastpfor 0.10.1",
- "geo-types",
- "hex",
- "hotpath",
- "integer-encoding",
- "num-traits",
- "num_enum",
- "rustc-hash 2.1.4",
- "serde",
- "serde_json",
- "strum 0.28.0",
- "thiserror 2.0.21",
- "usize_cast",
- "wide 1.7.1",
  "zigzag",
 ]
 
@@ -9368,15 +9369,6 @@ name = "ryu"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
-
-[[package]]
-name = "safe_arch"
-version = "0.7.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "96b02de82ddbe1b636e6170c21be622223aea188ef2e139be0a5b219ec215323"
-dependencies = [
- "bytemuck",
-]
 
 [[package]]
 name = "safe_arch"
@@ -12033,22 +12025,12 @@ dependencies = [
 
 [[package]]
 name = "wide"
-version = "0.7.33"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0ce5da8ecb62bcd8ec8b7ea19f69a51275e91299be594ea5cc6ef7819e16cd03"
-dependencies = [
- "bytemuck",
- "safe_arch 0.7.4",
-]
-
-[[package]]
-name = "wide"
 version = "1.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d920ac99c3c8edce110cb8d07dbb324d6d026011dce85b1e9355b70f0adacc4f"
 dependencies = [
  "bytemuck",
- "safe_arch 1.2.0",
+ "safe_arch",
 ]
 
 [[package]]
