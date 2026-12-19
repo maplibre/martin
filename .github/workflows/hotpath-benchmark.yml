@@ -13,9 +13,15 @@ on:
       - '**.md'
       - 'demo/**'
       - 'docs/**'
+  # Each run is compared with the previous scheduled one, and regressions are reported in a GitHub issue:
+  # https://hotpath.rs/scheduled_benchmarks
+  schedule:
+    - cron: '43 4 * * *'
+  workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # The event keeps pushes to main from replacing a pending scheduled run.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 defaults:
@@ -27,7 +33,7 @@ permissions:
 
 jobs:
   benchmark:
-    if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'bench')
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'bench')
     # toolkit-slice runs in merged mode (natively, then under Callgrind), and instruction counts only
     # compare within one Valgrind build and Rust toolchain, so the image, the package and the toolchain are pinned.
     runs-on: ubuntu-26.04
@@ -41,6 +47,8 @@ jobs:
       PGUSER: postgres
       PGPASSWORD: postgres
       HOTPATH_ALLOC_SELF: true
+      # Manual runs join the scheduled ones
+      HOTPATH_SCHEDULED: true
     services:
       postgres:
         image: mirror.gcr.io/postgis/postgis:18-3.6
@@ -85,8 +93,8 @@ jobs:
       - name: Build
         run: just build-hotpath --features hotpath-cloud
 
-      - name: Benchmark and upload baseline
-        if: github.event_name == 'push'
+      - name: Benchmark and upload report
+        if: github.event_name != 'pull_request'
         env:
           HOTPATH_UPLOAD: fail-on-error
           HOTPATH_USER_METADATA: runner=${{ runner.os }}-${{ runner.arch }},toolchain=1.99.0,profile=release
