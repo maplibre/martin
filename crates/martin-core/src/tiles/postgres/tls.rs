@@ -284,15 +284,16 @@ impl ResolvesClientCert for ReloadingClientCertResolver {
     }
 }
 
-/// Ensure a rustls crypto provider is installed (no-op if one already is).
+/// The process-wide rustls crypto provider, installing aws-lc-rs as the default if none is set.
 ///
-/// Needed when `make_connector` runs outside normal martin startup (e.g. tests),
-/// which does not call `martin::init_aws_lc_tls`.
-fn ensure_rustls_provider() {
-    static INIT_TLS: LazyLock<()> = LazyLock::new(|| {
+/// Normal martin startup installs it with `martin::init_aws_lc_tls` (the FIPS module with the
+/// `fips` feature). `make_connector` can also run without that, e.g. in tests.
+fn rustls_provider() -> Arc<CryptoProvider> {
+    if CryptoProvider::get_default().is_none() {
+        // Losing a race to another thread that installs one is fine.
         let _ = aws_lc_rs::default_provider().install_default();
-    });
-    *INIT_TLS;
+    }
+    Arc::clone(CryptoProvider::get_default().expect("a rustls crypto provider is installed"))
 }
 
 pub fn make_connector(
@@ -316,7 +317,7 @@ fn client_config(
     ssl_root_cert: Option<&PathBuf>,
     ssl_mode: SslModeOverride,
 ) -> PostgresResult<rustls::ClientConfig> {
-    ensure_rustls_provider();
+    let provider = rustls_provider();
 
     let (verify_ca, verify_hostname) = match ssl_mode {
         SslModeOverride::Unmodified(mode) => match mode {
@@ -357,11 +358,12 @@ fn client_config(
     }
 
     let roots = Arc::new(roots);
-    let builder = rustls::ClientConfig::builder().with_root_certificates(Arc::clone(&roots));
+    let builder = rustls::ClientConfig::builder_with_provider(Arc::clone(&provider))
+        .with_safe_default_protocol_versions()?
+        .with_root_certificates(Arc::clone(&roots));
 
     let mut builder = if let (Some(cert), Some(key)) = (ssl_cert, ssl_key) {
-        let resolver =
-            ReloadingClientCertResolver::new(cert.clone(), key.clone(), Arc::clone(builder.crypto_provider()))?;
+        let resolver = ReloadingClientCertResolver::new(cert.clone(), key.clone(), Arc::clone(&provider))?;
         let mut config = builder.with_client_cert_resolver(Arc::new(resolver));
         // A resumed session could bypass client certificate selection after rotation.
         config.resumption = rustls::client::Resumption::disabled();
@@ -380,7 +382,7 @@ fn client_config(
             .dangerous()
             .set_certificate_verifier(Arc::new(NoCertificateVerification));
     } else if !verify_hostname {
-        let verifier = WebPkiServerVerifier::builder(roots).build()?;
+        let verifier = WebPkiServerVerifier::builder_with_provider(roots, provider).build()?;
         builder
             .dangerous()
             .set_certificate_verifier(Arc::new(NoHostnameVerification(verifier)));
@@ -492,11 +494,14 @@ mod tests {
         use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
 
         let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(server.server_key.serialize_der()));
-        let builder = rustls::ServerConfig::builder();
+        let provider = rustls_provider();
+        let builder = rustls::ServerConfig::builder_with_provider(Arc::clone(&provider))
+            .with_safe_default_protocol_versions()
+            .unwrap();
         let builder = if let Some(ca) = client_ca {
             let mut roots = rustls::RootCertStore::empty();
             roots.add(ca.der().clone()).unwrap();
-            let verifier = rustls::server::WebPkiClientVerifier::builder(Arc::new(roots))
+            let verifier = rustls::server::WebPkiClientVerifier::builder_with_provider(Arc::new(roots), provider)
                 .build()
                 .unwrap();
             builder.with_client_cert_verifier(verifier)
