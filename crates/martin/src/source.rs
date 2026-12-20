@@ -356,9 +356,9 @@ impl TileSources {
             None => true,
             _ => false,
         } {
-            if sources.len() == MAX_SOURCE_IDS_PER_REQUEST {
+            if sources.len() >= MAX_SOURCE_IDS_PER_REQUEST {
                 return Err(TileError::TooManySources {
-                    requested: MAX_SOURCE_IDS_PER_REQUEST + 1,
+                    requested: sources.len(),
                     max: MAX_SOURCE_IDS_PER_REQUEST,
                 });
             }
