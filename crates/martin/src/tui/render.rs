@@ -7,7 +7,7 @@ use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Color, Stylize as _};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::canvas::{Canvas, Context, Map, MapResolution, Points};
-use ratatui::widgets::{Block, Paragraph, Row, Sparkline, Table};
+use ratatui::widgets::{Block, Cell, Paragraph, Row, Sparkline, Table};
 use tracing::Level;
 
 use crate::logging::LogFormat;
@@ -74,16 +74,20 @@ fn uptime(uptime: Duration) -> String {
     format!("{:02}:{:02}:{:02}", seconds / 3600, seconds % 3600 / 60, seconds % 60)
 }
 
-fn sources_table(view: &Snapshot) -> Table<'static> {
+fn sources_table(view: &Snapshot) -> Table<'_> {
     let rows = view.sources.iter().map(|source| {
         Row::new([
-            source.id.clone(),
-            source.requests.to_string(),
-            source.errors.to_string(),
-            format!("{:.1}", source.average.as_secs_f64() * 1000.0),
-            source.last_zoom.to_string(),
+            Cell::from(source.id.as_str()),
+            Cell::from(source.requests.to_string()),
+            Cell::from(source.errors.to_string()),
+            Cell::from(format!("{:.1}", source.average.as_secs_f64() * 1000.0)),
+            Cell::from(source.last_zoom.to_string()),
         ])
     });
+    let mut block = Block::bordered().title(" Sources ");
+    if view.unknown > 0 {
+        block = block.title_bottom(format!(" {} requests for unknown sources ", view.unknown));
+    }
     Table::new(
         rows,
         [
@@ -95,7 +99,7 @@ fn sources_table(view: &Snapshot) -> Table<'static> {
         ],
     )
     .header(Row::new(["source", "requests", "errors", "avg ms", "last z"]).bold())
-    .block(Block::bordered().title(" Sources "))
+    .block(block)
 }
 
 fn world_map(view: &Snapshot) -> Canvas<'static, impl Fn(&mut Context<'_>)> {

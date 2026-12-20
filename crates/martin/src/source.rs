@@ -189,6 +189,12 @@ impl TileSources {
         self.sources.iter().map(|v| v.key().clone()).collect()
     }
 
+    /// Whether `id` names a tile source or an alias.
+    #[must_use]
+    pub fn contains(&self, id: &str) -> bool {
+        self.sources.contains_key(id) || self.aliases.contains_key(id)
+    }
+
     /// Registers a named combination of tile sources that serves like a single source.
     ///
     /// Every member must name a registered tile source, not another alias.
