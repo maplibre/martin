@@ -28,6 +28,8 @@ use crate::srv::admin::get_index_ui_disabled;
 use crate::srv::admin::{Catalog, get_catalog};
 #[cfg(feature = "resources")]
 use crate::srv::fonts;
+#[cfg(feature = "metrics")]
+use crate::srv::metrics;
 #[cfg(feature = "ogcapi")]
 use crate::srv::ogcapi;
 #[cfg(feature = "resources")]
@@ -172,6 +174,9 @@ fn register_services(
 ) {
     cfg.service(get_health).service(get_catalog);
 
+    #[cfg(feature = "metrics")]
+    cfg.service(metrics::get_metrics);
+
     // Register the OGC API BEFORE the tile routes, whose `/{source_ids}` would take `/ogc`
     #[cfg(feature = "ogcapi")]
     cfg.service(ogcapi::get_landing_page)
@@ -289,29 +294,19 @@ pub fn new_server(
 ) -> Result<(Server, String), ServerStartError> {
     let cache_control = config.cache_control_header();
     #[cfg(feature = "metrics")]
-    let prometheus = {
-        let metrics_endpoint = if let Some(prefix) = &config.route_prefix {
-            format!("{prefix}/_/metrics")
-        } else {
-            "/_/metrics".to_owned()
-        };
-        actix_web_prom::PrometheusMetricsBuilder::new("martin")
-            .registry(prometheus::default_registry().clone())
-            .endpoint(&metrics_endpoint)
-            // `endpoint="UNKNOWN"` instead of `endpoint="/foo/bar"`
-            .mask_unmatched_patterns("UNKNOWN")
-            .const_labels(
-                config
-                    .observability
-                    .clone()
-                    .unwrap_or_default()
-                    .metrics
-                    .unwrap_or_default()
-                    .add_labels,
-            )
-            .build()
-            .map_err(ServerStartError::MetricsInitialisation)?
-    };
+    let http_metrics = Data::new(
+        metrics::HttpMetrics::new(
+            prometheus::default_registry().clone(),
+            config
+                .observability
+                .clone()
+                .unwrap_or_default()
+                .metrics
+                .unwrap_or_default()
+                .add_labels,
+        )
+        .map_err(|e| ServerStartError::MetricsInitialisation(Box::new(e)))?,
+    );
     let catalog = Catalog::new(
         #[cfg(feature = "resources")]
         &state,
@@ -366,7 +361,9 @@ pub fn new_server(
         ));
 
         #[cfg(feature = "metrics")]
-        let app = app.wrap(prometheus.clone());
+        let app = app
+            .app_data(http_metrics.clone())
+            .wrap(middleware::from_fn(metrics::record));
 
         #[cfg(feature = "tui")]
         let app = app.wrap(middleware::Condition::new(

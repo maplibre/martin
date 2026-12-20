@@ -42,6 +42,9 @@ pub use crate::srv::tiles::content::{AcceptedFormats, DynTileSource, TileRequest
 #[cfg(feature = "_tiles")]
 pub use crate::srv::tiles::metadata::merge_tilejson;
 
+#[cfg(feature = "metrics")]
+mod metrics;
+
 #[cfg(feature = "ogcapi")]
 pub(crate) mod ogcapi;
 

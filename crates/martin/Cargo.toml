@@ -125,7 +125,7 @@ rendering = [
 fips = ["rustls/fips"]
 lambda = ["dep:lambda-web"]
 mbtiles = ["martin-core/mbtiles", "dep:mbtiles", "_tiles", "_file_kinds"]
-metrics = ["martin-core/metrics", "dep:actix-web-prom", "dep:prometheus"]
+metrics = ["martin-core/metrics", "dep:prometheus"]
 ogcapi = ["_tiles"]
 # OpenStreetMap PBF files as `martin cp --mode bulk` sources
 osm = ["postgres", "martin-tilegen/osm"]
@@ -218,7 +218,6 @@ actix-http.workspace = true
 actix-middleware-etag.workspace = true
 actix-rt.workspace = true
 actix-web.workspace = true
-actix-web-prom = { workspace = true, optional = true }
 actix-web-static-files = { workspace = true, optional = true }
 async-trait = { workspace = true, optional = true }
 aws-config = { workspace = true, optional = true }
