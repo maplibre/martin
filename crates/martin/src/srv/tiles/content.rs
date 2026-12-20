@@ -1132,16 +1132,24 @@ mod tests {
     #[actix_rt::test]
     async fn tile_content() {
         let non_empty_source = TestSource::new("non-empty", TileData::from_static(&[1, 2, 3]));
+        let other_source = TestSource::new("other", TileData::from_static(&[4, 5]));
         let empty_source = TestSource::empty("empty");
-        let mgr = test_manager(vec![vec![non_empty_source.boxed(), empty_source.boxed()]]);
+        let mgr = test_manager(vec![vec![
+            non_empty_source.boxed(),
+            other_source.boxed(),
+            empty_source.boxed(),
+        ]]);
 
         for (source_id, expected) in &[
             ("non-empty", vec![1_u8, 2, 3]),
             ("empty", Vec::<u8>::new()),
             ("empty,empty", Vec::<u8>::new()),
-            ("non-empty,non-empty", vec![1_u8, 2, 3, 1_u8, 2, 3]),
+            ("non-empty,non-empty", vec![1_u8, 2, 3]),
+            ("non-empty,other", vec![1_u8, 2, 3, 4, 5]),
+            ("other,non-empty", vec![4_u8, 5, 1, 2, 3]),
             ("non-empty,empty", vec![1_u8, 2, 3]),
-            ("non-empty,empty,non-empty", vec![1_u8, 2, 3, 1_u8, 2, 3]),
+            ("non-empty,empty,other", vec![1_u8, 2, 3, 4, 5]),
+            ("non-empty,empty,non-empty", vec![1_u8, 2, 3]),
             ("empty,non-empty", vec![1_u8, 2, 3]),
             ("empty,non-empty,empty", vec![1_u8, 2, 3]),
         ] {
@@ -1378,6 +1386,27 @@ mod tests {
         cache.run_pending_tasks().await;
 
         assert_eq!(cache.entry_count(), after_alias);
+    }
+
+    #[actix_rt::test]
+    async fn a_repeated_source_shares_the_single_source_cache_entry() {
+        let mgr = cached_test_manager(vec![mvt_source("repeated", b"aaa", Encoding::Uncompressed)]);
+        let cache = mgr.tile_cache().as_ref().unwrap();
+
+        DynTileSource::new(&mgr, "repeated", None, "", accept(Some("gzip")))
+            .unwrap()
+            .get_tile_content(ORIGIN)
+            .await
+            .unwrap();
+        cache.run_pending_tasks().await;
+        let after_single = cache.entry_count();
+        let src = DynTileSource::new(&mgr, "repeated,repeated", None, "", accept(Some("gzip"))).unwrap();
+        assert_eq!(src.sources.len(), 1);
+        let tile = src.get_tile_content(ORIGIN).await.unwrap();
+        cache.run_pending_tasks().await;
+
+        assert_eq!(decompress_tile(&tile.data, tile.info.encoding), b"aaa");
+        assert_eq!(cache.entry_count(), after_single);
     }
 
     #[actix_rt::test]
