@@ -35,6 +35,7 @@ impl HttpMetrics {
                 .const_labels(const_labels.clone()),
             &LABELS,
         )?;
+        registry.register(Box::new(requests_total.clone()))?;
         let requests_duration_seconds = HistogramVec::new(
             HistogramOpts::new(
                 "http_requests_duration_seconds",
@@ -44,7 +45,6 @@ impl HttpMetrics {
             .const_labels(const_labels),
             &LABELS,
         )?;
-        registry.register(Box::new(requests_total.clone()))?;
         registry.register(Box::new(requests_duration_seconds.clone()))?;
         Ok(Self {
             registry,
