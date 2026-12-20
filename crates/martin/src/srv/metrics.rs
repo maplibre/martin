@@ -92,7 +92,7 @@ fn method_label(method: &Method) -> &'static str {
         Method::PATCH => "PATCH",
         Method::CONNECT => "CONNECT",
         Method::TRACE => "TRACE",
-        Method::ExtensionInline(_) | Method::ExtensionAllocated(_) => "OTHER",
+        _ => "OTHER",
     }
 }
 
