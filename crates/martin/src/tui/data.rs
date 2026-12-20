@@ -22,7 +22,8 @@ const LOG_LINES: usize = 500;
 /// A request for one tile, as the observer saw it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TileRequest {
-    pub source: String,
+    /// The configured sources and aliases it named, each once, or none when it named one that is not configured.
+    pub sources: Vec<String>,
     pub z: u8,
     pub x: u32,
     pub y: u32,
@@ -42,6 +43,8 @@ struct Stats {
     requests: u64,
     errors: u64,
     sources: BTreeMap<String, SourceStats>,
+    /// Tile requests that named a source that is not configured.
+    unknown: u64,
     /// Tile requests, oldest first.
     tiles: VecDeque<Hit>,
     /// Requests in each second since start that saw any, as `(second, count)`, oldest first.
@@ -76,6 +79,8 @@ pub struct Snapshot {
     pub rate_history: Vec<u64>,
     /// Sources by request count, busiest first.
     pub sources: Vec<SourceRow>,
+    /// Tile requests that named a source that is not configured.
+    pub unknown: u64,
     /// Where the latest tiles were asked for.
     pub tiles: Vec<TileDot>,
     /// The latest log lines, oldest first.
@@ -163,13 +168,18 @@ impl Dashboard {
         let Some(tile) = tile else {
             return;
         };
-        let source = counters.sources.entry(tile.source).or_default();
-        source.requests += 1;
-        if !ok {
-            source.errors += 1;
+        if tile.sources.is_empty() {
+            counters.unknown += 1;
         }
-        source.total += elapsed;
-        source.last_zoom = tile.z;
+        for id in tile.sources {
+            let source = counters.sources.entry(id).or_default();
+            source.requests += 1;
+            if !ok {
+                source.errors += 1;
+            }
+            source.total += elapsed;
+            source.last_zoom = tile.z;
+        }
         if tile.z > MAX_ZOOM {
             return;
         }
@@ -230,7 +240,6 @@ impl Dashboard {
                 last_zoom: source.last_zoom,
             })
             .collect();
-        sources.sort_by(|a, b| b.requests.cmp(&a.requests).then_with(|| a.id.cmp(&b.id)));
 
         let tiles = stats
             .tiles
@@ -243,14 +252,21 @@ impl Dashboard {
             })
             .collect();
 
+        let address = stats.address.clone();
+        let (requests, errors, unknown) = (stats.requests, stats.errors, stats.unknown);
+        // Every request waits for this lock, so sorting and reading the log happen after it.
+        drop(stats);
+        sources.sort_by(|a, b| b.requests.cmp(&a.requests).then_with(|| a.id.cmp(&b.id)));
+
         Snapshot {
-            address: stats.address.clone(),
+            address,
             uptime,
-            requests: stats.requests,
-            errors: stats.errors,
+            requests,
+            errors,
             per_second,
             rate_history,
             sources,
+            unknown,
             tiles,
             log: self.log.tail(LOG_LINES),
             log_format: self.log_format,
