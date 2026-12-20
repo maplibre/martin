@@ -94,7 +94,10 @@ pub fn decode_zstd(data: &[u8]) -> Result<Vec<u8>, std::io::Error> {
 
 #[hotpath::measure]
 pub fn encode_zstd(data: &[u8]) -> Result<Vec<u8>, std::io::Error> {
-    zstd::bulk::compress(data, 0)
+    // `bulk::compress` allocates the worst-case compressed size and returns it unshrunk.
+    let mut out = zstd::bulk::compress(data, 0)?;
+    out.shrink_to_fit();
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -124,6 +127,17 @@ mod tests {
     #[case::tile(DATA)]
     fn encode_brotli_q6_round_trips(#[case] data: &[u8]) {
         assert_eq!(decode_brotli(&encode_brotli_q6(data).unwrap()).unwrap(), data);
+    }
+
+    #[rstest]
+    #[case::gzip(encode_gzip)]
+    #[case::zlib(encode_zlib)]
+    #[case::brotli(encode_brotli)]
+    #[case::brotli_q6(encode_brotli_q6)]
+    #[case::zstd(encode_zstd)]
+    fn encoded_output_has_no_spare_capacity(#[case] encode: fn(&[u8]) -> std::io::Result<Vec<u8>>) {
+        let encoded = encode(&vec![7; 64 * 1024]).unwrap();
+        assert_eq!(encoded.capacity(), encoded.len());
     }
 
     #[rstest]
