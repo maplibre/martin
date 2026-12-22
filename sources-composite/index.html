@@ -2133,6 +2133,8 @@ at <code>/{source1},...,{sourceN}</code>, and tiles are available at <code>/{sou
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># Whole world as a single tile</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>curl<span class="w"> </span>localhost:3000/points,lines/0/0/0
 </span></code></pre></div>
+<p>A source named more than once, directly or through an alias, is included once, at its first position.
+A request may list at most 128 ids, and combine at most 128 distinct sources once aliases are expanded.</p>
 <h2 id="source-aliases">Source Aliases</h2>
 <p>An alias is a named combination of tile sources that a client requests like a single source.
 Each alias serves the listed sources exactly like the composite request <code>/{source1},...,{sourceN}</code>.</p>
