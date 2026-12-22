@@ -13,6 +13,7 @@ use crate::srv::TileError;
 
 /// Maximum number of comma-separated source ids accepted in a single
 /// composite tile request (`/{source_ids}/{z}/{x}/{y}`), or OGC dataset map.
+/// It also caps the distinct sources a tile request combines once aliases are expanded.
 pub(crate) const MAX_SOURCE_IDS_PER_REQUEST: usize = 128;
 
 /// A registered source with its interned id and its process config.
@@ -274,6 +275,7 @@ impl TileSources {
     /// Gets multiple sources for composite tiles, ensuring format compatibility.
     ///
     /// Parses comma-separated source IDs, replaces aliases with their member sources,
+    /// keeps each source once at its first position,
     /// and validates all sources have matching format/encoding.
     /// Optionally filters by zoom level support.
     ///
@@ -310,6 +312,8 @@ impl TileSources {
     }
 
     /// Adds one source to a composite resolution, checking its format and tile grid against the others.
+    ///
+    /// A source already added is skipped.
     fn collect_source(
         &self,
         id: &str,
@@ -320,6 +324,9 @@ impl TileSources {
         use_url_query: &mut bool,
     ) -> Result<(), TileError> {
         let entry = self.get_source(id)?;
+        if sources.iter().any(|s| s.id == entry.id) {
+            return Ok(()); // already named earlier in the request
+        }
         let (src, pc) = (&entry.source, &entry.process);
         let src_inf = pc.advertised_tile_info(src.get_tile_info());
         *use_url_query |= src.support_url_query();
@@ -355,6 +362,12 @@ impl TileSources {
             None => true,
             _ => false,
         } {
+            if sources.len() >= MAX_SOURCE_IDS_PER_REQUEST {
+                return Err(TileError::TooManySources {
+                    requested: sources.len() + 1,
+                    max: MAX_SOURCE_IDS_PER_REQUEST,
+                });
+            }
             sources.push(entry);
         }
         Ok(())
@@ -393,12 +406,22 @@ mod tests {
 
     use super::*;
 
+    fn mvt_source(id: impl Into<String>) -> TestSource {
+        TestSource::new(id, martin_tile_utils::TileData::from_static(&[1, 2, 3]))
+            .with_format(martin_tile_utils::Format::Mvt)
+    }
+
+    fn mvt_sources(ids: impl IntoIterator<Item = String>) -> TileSources {
+        TileSources::new(vec![ids.into_iter().map(|id| mvt_source(id).boxed()).collect()])
+    }
+
     fn sources_with_one_valid() -> TileSources {
-        TileSources::new(vec![vec![
-            TestSource::new("valid", martin_tile_utils::TileData::from_static(&[1, 2, 3]))
-                .with_format(martin_tile_utils::Format::Mvt)
-                .boxed(),
-        ]])
+        mvt_sources(["valid".to_owned()])
+    }
+
+    fn resolved_ids(sources: &TileSources, source_ids: &str, zoom: Option<u8>) -> Vec<&'static str> {
+        let resolved = sources.get_sources(source_ids, zoom).unwrap();
+        resolved.sources.iter().map(|entry| entry.id.name().unwrap()).collect()
     }
 
     #[test]
@@ -425,8 +448,23 @@ mod tests {
     fn exactly_max_source_ids_is_not_rejected_by_the_count_check() {
         let sources = sources_with_one_valid();
         let ids = vec!["valid"; MAX_SOURCE_IDS_PER_REQUEST].join(",");
-        let resolved = sources.get_sources(&ids, None).unwrap();
-        assert_eq!(resolved.sources.len(), MAX_SOURCE_IDS_PER_REQUEST);
+        assert_eq!(resolved_ids(&sources, &ids, None), ["valid"]);
+    }
+
+    #[test]
+    fn repeated_sources_resolve_once_at_their_first_position() {
+        let sources = mvt_sources(["a".to_owned(), "b".to_owned()]);
+        assert_eq!(resolved_ids(&sources, "a,a", None), ["a"]);
+        assert_eq!(resolved_ids(&sources, "b,a,b,a", None), ["b", "a"]);
+    }
+
+    #[test]
+    fn repeats_of_a_source_outside_the_zoom_stay_filtered() {
+        let low = mvt_source("low").with_tilejson(tilejson::tilejson! { tiles: vec![], maxzoom: 5 });
+        let sources = TileSources::new(vec![vec![low.boxed(), mvt_source("any").boxed()]]);
+        assert_eq!(resolved_ids(&sources, "low,any,low", Some(6)), ["any"]);
+        assert_eq!(resolved_ids(&sources, "low,any,low", Some(5)), ["low", "any"]);
+        assert_eq!(resolved_ids(&sources, "low,low", Some(6)), Vec::<&str>::new());
     }
 
     #[test]
@@ -436,8 +474,51 @@ mod tests {
             .add_alias("both".to_owned(), vec!["valid".to_owned(), "valid".to_owned()])
             .unwrap();
         assert_eq!(sources.expand_ids("both,valid"), ["valid", "valid", "valid"]);
-        let resolved = sources.get_sources("both,valid", None).unwrap();
-        assert_eq!(resolved.sources.len(), 3);
+        assert_eq!(resolved_ids(&sources, "both,valid", None), ["valid"]);
+    }
+
+    #[test]
+    fn an_alias_next_to_its_members_resolves_each_source_once() {
+        let sources = mvt_sources(["a".to_owned(), "b".to_owned()]);
+        sources
+            .add_alias("ab".to_owned(), vec!["a".to_owned(), "b".to_owned(), "a".to_owned()])
+            .unwrap();
+        assert_eq!(resolved_ids(&sources, "ab", None), ["a", "b"]);
+        assert_eq!(resolved_ids(&sources, "b,ab,ab", None), ["b", "a"]);
+        assert_eq!(resolved_ids(&sources, "ab,a", None), ["a", "b"]);
+    }
+
+    #[test]
+    fn an_alias_shadowing_its_member_resolves_the_member_once() {
+        let sources = mvt_sources(["roads".to_owned(), "buildings".to_owned()]);
+        sources
+            .add_alias("roads".to_owned(), vec!["roads".to_owned(), "buildings".to_owned()])
+            .unwrap();
+        assert_eq!(resolved_ids(&sources, "roads,roads", None), ["roads", "buildings"]);
+        assert_eq!(resolved_ids(&sources, "buildings,roads", None), ["buildings", "roads"]);
+    }
+
+    #[test]
+    fn more_distinct_sources_than_allowed_after_expansion_are_rejected() {
+        let ids: Vec<String> = (0..=MAX_SOURCE_IDS_PER_REQUEST).map(|i| format!("s{i}")).collect();
+        let sources = mvt_sources(ids.clone());
+        sources
+            .add_alias("most".to_owned(), ids[..MAX_SOURCE_IDS_PER_REQUEST].to_vec())
+            .unwrap();
+        assert_eq!(
+            sources.get_sources("most", None).unwrap().sources.len(),
+            MAX_SOURCE_IDS_PER_REQUEST
+        );
+        assert_eq!(
+            sources.get_sources("most,most,s0", None).unwrap().sources.len(),
+            MAX_SOURCE_IDS_PER_REQUEST
+        );
+        let extra = &ids[MAX_SOURCE_IDS_PER_REQUEST];
+        assert!(matches!(
+            sources.get_sources(&format!("most,{extra}"), None),
+            Err(TileError::TooManySources { requested, max: MAX_SOURCE_IDS_PER_REQUEST })
+                if requested == MAX_SOURCE_IDS_PER_REQUEST + 1
+        ));
     }
 
     #[test]

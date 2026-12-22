@@ -29,6 +29,9 @@ curl localhost:3000/points,lines
 curl localhost:3000/points,lines/0/0/0
 ```
 
+A source named more than once, directly or through an alias, is included once, at its first position.
+A request may list at most 128 ids, and combine at most 128 distinct sources once aliases are expanded.
+
 ## Source Aliases
 
 An alias is a named combination of tile sources that a client requests like a single source.
