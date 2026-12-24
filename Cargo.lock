@@ -5928,6 +5928,7 @@ dependencies = [
  "notify",
  "num_cpus",
  "object_store",
+ "percent-encoding",
  "png",
  "postgis",
  "postgres-protocol",

@@ -11,7 +11,7 @@ use martin_tile_utils::{Encoding, encode_brotli_q6, encode_gzip, encode_zlib, en
 use serde::Deserialize;
 use tracing::{instrument, warn};
 
-use crate::srv::server::{DebouncedWarning, map_error};
+use crate::srv::server::{DebouncedWarning, map_error, path_segment};
 
 #[derive(Deserialize, Debug)]
 #[cfg_attr(feature = "unstable-schemas", derive(utoipa::IntoParams))]
@@ -166,7 +166,7 @@ pub async fn redirect_fonts(path: Path<FontRequest>) -> HttpResponse {
     HttpResponse::MovedPermanently()
         .insert_header((
             LOCATION,
-            format!("/font/{}/{}-{}", path.fontstack, path.start, path.end),
+            format!("/font/{}/{}-{}", path_segment(&path.fontstack), path.start, path.end),
         ))
         .finish()
 }
@@ -207,7 +207,7 @@ pub async fn redirect_font_ext(path: Path<FontExtRequest>) -> HttpResponse {
         .await;
 
     HttpResponse::MovedPermanently()
-        .insert_header((LOCATION, format!("/font/{fontstack}/{start}-{end}")))
+        .insert_header((LOCATION, format!("/font/{}/{start}-{end}", path_segment(fontstack))))
         .finish()
 }
 

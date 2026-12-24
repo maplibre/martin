@@ -174,7 +174,7 @@ _tiles = [
     "dep:mlt-core",
     "dep:notify",
 ]
-_catalog = ["dep:dashmap", "dep:itertools"]
+_catalog = ["dep:dashmap", "dep:itertools", "dep:percent-encoding"]
 _file_kinds = []
 # Remote object-store settings shared by pmtiles, cog and duckdb sources
 _object_store = [
@@ -255,6 +255,7 @@ mlt-core = { workspace = true, optional = true }
 notify = { workspace = true, optional = true }
 num_cpus.workspace = true
 object_store = { workspace = true, optional = true }
+percent-encoding = { workspace = true, optional = true }
 png = { workspace = true, optional = true }
 postgis = { workspace = true, optional = true }
 postgres-protocol = { workspace = true, optional = true }

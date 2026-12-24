@@ -606,3 +606,19 @@ async fn a_collection_publishes_each_subdirectory_as_a_project() {
 
     martin.stop().await;
 }
+
+#[tokio::test]
+async fn a_style_redirect_keeps_the_style_id_in_one_path_segment() {
+    let mut martin = Martin::builder()
+        .arg("--style")
+        .arg(fixture("styles/maplibre_demo.json"))
+        .start()
+        .await
+        .expect("failed to start martin");
+
+    let response = martin.get("/styles/a%3Fb%23c%5Cd%2Fe").await;
+    assert_eq!(response.status(), 301);
+    assert_eq!(response.header("location"), Some("/style/a%3Fb%23c%5Cd%2Fe"));
+
+    martin.stop().await;
+}

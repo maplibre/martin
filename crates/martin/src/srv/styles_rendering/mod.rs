@@ -17,7 +17,7 @@ use tracing::{error, trace, warn};
 
 use crate::config::file::srv::SrvConfig;
 use crate::srv::render_style::render_style;
-use crate::srv::server::DebouncedWarning;
+use crate::srv::server::{DebouncedWarning, path_segment};
 
 /// Image format requested in the URL.
 #[derive(Deserialize, Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
@@ -301,6 +301,7 @@ pub async fn redirect_tile_jpeg(path: Path<TileJpegRedirectPath>) -> HttpRespons
         y,
         pixel_ratio,
     } = path.as_ref();
+    let style_id = path_segment(style_id);
     let tile = match pixel_ratio {
         Some(n) => format!("/style/{style_id}/{z}/{x}/{y}@{n}x"),
         None => format!("/style/{style_id}/{z}/{x}/{y}"),

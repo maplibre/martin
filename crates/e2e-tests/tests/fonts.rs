@@ -358,7 +358,7 @@ async fn the_plural_fonts_path_redirects() {
         insta::allow_duplicates! {
             insta::assert_snapshot!(response.headers_snapshot(), @"
             content-length: 0
-            location: /font/Overpass Mono Regular/0-255
+            location: /font/Overpass%20Mono%20Regular/0-255
             vary: Origin, Access-Control-Request-Method, Access-Control-Request-Headers
             ");
         }
@@ -386,7 +386,7 @@ async fn a_glyph_url_with_a_file_extension_redirects(#[case] segment: &str) {
         insta::allow_duplicates! {
             insta::assert_snapshot!(response.headers_snapshot(), @"
             content-length: 0
-            location: /font/Overpass Mono Regular/0-255
+            location: /font/Overpass%20Mono%20Regular/0-255
             vary: Origin, Access-Control-Request-Method, Access-Control-Request-Headers
             ");
         }
@@ -510,4 +510,23 @@ async fn an_alias_naming_an_unknown_font_fails_startup() {
         log.contains(r#"Font alias "Overpass Mono" references unknown font "Nonexistent""#),
         "log must name the alias and the missing font; log:\n{log}"
     );
+}
+
+#[rstest]
+#[case::plural("/fonts/a%3Fb%23c%5Cd%2Fe/0-255", "/font/a%3Fb%23c%5Cd%2Fe/0-255")]
+#[case::extension("/font/a%3Fb%23c%5Cd%2Fe/0-255.pbf", "/font/a%3Fb%23c%5Cd%2Fe/0-255")]
+#[tokio::test]
+async fn a_font_redirect_keeps_the_fontstack_in_one_path_segment(#[case] path: &str, #[case] location: &str) {
+    let mut martin = Martin::builder()
+        .arg("--font")
+        .arg(fixture("fonts"))
+        .start()
+        .await
+        .expect("failed to start martin");
+
+    let response = martin.get(path).await;
+    assert_eq!(response.status(), 301);
+    assert_eq!(response.header("location"), Some(location));
+
+    martin.stop().await;
 }

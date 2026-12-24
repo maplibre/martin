@@ -210,6 +210,7 @@ numpy = "0.30"
 object_store = { version = "0.14.1", features = ["gcp", "aws", "azure", "fs", "http"] }
 osmflow = { version = "0.15.0", default-features = false, features = ["geometry"] }
 pbf_font_tools = { version = "3.1.1", features = ["freetype"] }
+percent-encoding = "2.3"
 perf-event2 = "0.7.4"
 pmtiles = { version = "0.28.0", default-features = false }
 png = "0.18.0"

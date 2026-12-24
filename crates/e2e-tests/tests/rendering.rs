@@ -448,6 +448,15 @@ async fn a_render_fetches_what_the_style_points_at() {
 #[case::jpeg("/style/maplibre_demo/0/0/0.jpeg", "/style/maplibre_demo/0/0/0.jpg")]
 #[case::a_mid_zoom_tile("/style/maplibre_demo/5/15/15.jpeg", "/style/maplibre_demo/5/15/15.jpg")]
 #[case::a_pixel_ratio("/style/maplibre_demo/0/0/0@2x.jpeg", "/style/maplibre_demo/0/0/0@2x.jpg")]
+#[case::a_static_image(
+    "/style/maplibre_demo/static/0,0,1@45,30/80x60@2x.jpeg",
+    "/style/maplibre_demo/static/0,0,1@45,30/80x60@2x.jpg"
+)]
+#[case::an_encoded_style_id("/style/a%3Fb%23c%5Cd%2Fe/0/0/0.jpeg", "/style/a%3Fb%23c%5Cd%2Fe/0/0/0.jpg")]
+#[case::an_encoded_static_style_id(
+    "/style/a%3Fb%23c%5Cd%2Fe/static/0,0,1/80x60.jpeg",
+    "/style/a%3Fb%23c%5Cd%2Fe/static/0,0,1/80x60.jpg"
+)]
 #[tokio::test]
 async fn the_jpeg_extension_redirects_to_jpg(#[case] path: &str, #[case] target: &str) {
     let cassette = Cassette::serving(UPSTREAMS).await;

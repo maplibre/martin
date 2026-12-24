@@ -422,3 +422,24 @@ async fn a_collection_publishes_each_subdirectory_as_a_sprite() {
 
     martin.stop().await;
 }
+
+#[rstest]
+#[case::index("/sprites/a%3Fb%23c%5Cd%2Fe.json", "/sprite/a%3Fb%23c%5Cd%2Fe.json")]
+#[case::sheet("/sprites/a%3Fb%23c%5Cd%2Fe.png", "/sprite/a%3Fb%23c%5Cd%2Fe.png")]
+#[case::sdf_index("/sdf_sprites/a%3Fb%23c%5Cd%2Fe.json", "/sdf_sprite/a%3Fb%23c%5Cd%2Fe.json")]
+#[case::sdf_sheet("/sdf_sprites/a%3Fb%23c%5Cd%2Fe.png", "/sdf_sprite/a%3Fb%23c%5Cd%2Fe.png")]
+#[tokio::test]
+async fn a_sprite_redirect_keeps_the_source_ids_in_one_path_segment(#[case] path: &str, #[case] location: &str) {
+    let mut martin = Martin::builder()
+        .arg("--sprite")
+        .arg(fixture("sprites/src1"))
+        .start()
+        .await
+        .expect("failed to start martin");
+
+    let response = martin.get(path).await;
+    assert_eq!(response.status(), 301);
+    assert_eq!(response.header("location"), Some(location));
+
+    martin.stop().await;
+}
