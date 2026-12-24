@@ -41,7 +41,7 @@ Because every served tile is exactly one internal tile of the file, nothing is r
 
 --8<-- "images/sources/cog-align.svg"
 
-GDAL produces such files with `-co TILING_SCHEME=GoogleMapsCompatible`, see [COG generation with GDAL](#cog-generation-with-gdal).
+GDAL produces such files with `-co TILING_SCHEME=GoogleMapsCompatible -co ALIGNED_LEVELS=5`, see [COG generation with GDAL](#cog-generation-with-gdal).
 
 ## Supported formats
 
@@ -400,9 +400,9 @@ You could generate cog with `gdal_translate` or `gdalwarp`. See more details in 
 # sudo apt update
 # sudo apt install gdal-bin
 
-# gdalwarp, warping to Web Mercator and aligning every level to the tile grid
-gdalwarp src1.tif src2.tif out.tif -of COG -co TILING_SCHEME=GoogleMapsCompatible
+# gdalwarp, warping to Web Mercator
+gdalwarp src1.tif src2.tif out.tif -of COG -co TILING_SCHEME=GoogleMapsCompatible -co ALIGNED_LEVELS=5
 
 # or gdal_translate
-gdal_translate input.tif output_cog.tif -of COG -co TILING_SCHEME=GoogleMapsCompatible
+gdal_translate input.tif output_cog.tif -of COG -co TILING_SCHEME=GoogleMapsCompatible -co ALIGNED_LEVELS=5
 ```
