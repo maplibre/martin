@@ -9,7 +9,7 @@ use martin_core::sprites::{OptSpriteCache, SpriteError, SpriteSources};
 use serde::Deserialize;
 use tracing::{instrument, warn};
 
-use crate::srv::server::{DebouncedWarning, map_error};
+use crate::srv::server::{DebouncedWarning, map_error, path_segment};
 
 #[derive(thiserror::Error, Debug)]
 enum SpriteComputeError {
@@ -91,7 +91,7 @@ pub async fn redirect_sprites_png(path: Path<SourceIDsRequest>) -> HttpResponse 
         .await;
 
     HttpResponse::MovedPermanently()
-        .insert_header((LOCATION, format!("/sprite/{source_ids}.png")))
+        .insert_header((LOCATION, format!("/sprite/{}.png", path_segment(source_ids))))
         .finish()
 }
 
@@ -158,7 +158,7 @@ pub async fn redirect_sdf_sprites_png(path: Path<SourceIDsRequest>) -> HttpRespo
         .await;
 
     HttpResponse::MovedPermanently()
-        .insert_header((LOCATION, format!("/sdf_sprite/{source_ids}.png")))
+        .insert_header((LOCATION, format!("/sdf_sprite/{}.png", path_segment(source_ids))))
         .finish()
 }
 
@@ -226,7 +226,7 @@ pub async fn redirect_sprites_json(path: Path<SourceIDsRequest>) -> HttpResponse
         .await;
 
     HttpResponse::MovedPermanently()
-        .insert_header((LOCATION, format!("/sprite/{source_ids}.json")))
+        .insert_header((LOCATION, format!("/sprite/{}.json", path_segment(source_ids))))
         .finish()
 }
 
@@ -294,7 +294,7 @@ pub async fn redirect_sdf_sprites_json(path: Path<SourceIDsRequest>) -> HttpResp
         .await;
 
     HttpResponse::MovedPermanently()
-        .insert_header((LOCATION, format!("/sdf_sprite/{source_ids}.json")))
+        .insert_header((LOCATION, format!("/sdf_sprite/{}.json", path_segment(source_ids))))
         .finish()
 }
 

@@ -9,7 +9,7 @@ use tracing::{error, instrument, warn};
 
 use crate::config::file::srv::SrvConfig;
 use crate::maplibre_style::Style;
-use crate::srv::server::{DebouncedWarning, path_prefix};
+use crate::srv::server::{DebouncedWarning, path_prefix, path_segment};
 
 #[derive(Deserialize, Debug)]
 #[cfg_attr(feature = "unstable-schemas", derive(utoipa::IntoParams))]
@@ -111,6 +111,6 @@ pub async fn redirect_styles(path: Path<StyleRequest>) -> HttpResponse {
         .await;
 
     HttpResponse::MovedPermanently()
-        .insert_header((LOCATION, format!("/style/{style_id}")))
+        .insert_header((LOCATION, format!("/style/{}", path_segment(style_id))))
         .finish()
 }

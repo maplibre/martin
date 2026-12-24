@@ -36,7 +36,7 @@ use crate::config::file::{MltConversion, MvtConversion, ResolvedProcess};
 use crate::reload::{NewSource, ReloadAdvisory};
 use crate::source::{SourceEntry, SourceList};
 use crate::srv::TileError;
-use crate::srv::server::DebouncedWarning;
+use crate::srv::server::{DebouncedWarning, path_segment};
 #[cfg(feature = "processing")]
 use crate::srv::tiles::process::terrain::{ContourTraceError, HillshadeBakeError, bake_hillshade, trace_contour};
 use crate::srv::tiles::process::transcode::{TranscodeError, apply_pre_cache_processors, transcodes};
@@ -287,6 +287,7 @@ fn redirect_tile_with_query(
     query_string: &str,
     route_prefix: Option<&str>,
 ) -> HttpResponse {
+    let source_ids = path_segment(source_ids);
     let location = if let Some(prefix) = route_prefix {
         format!("{prefix}/{source_ids}/{z}/{x}/{y}")
     } else {

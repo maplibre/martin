@@ -127,6 +127,32 @@ impl DebouncedWarning {
     }
 }
 
+/// Characters that cannot stand for themselves in one path segment of a URL.
+#[cfg(feature = "_catalog")]
+const PATH_SEGMENT: &percent_encoding::AsciiSet = &percent_encoding::CONTROLS
+    .add(b' ')
+    .add(b'"')
+    .add(b'#')
+    .add(b'%')
+    .add(b'/')
+    .add(b'<')
+    .add(b'>')
+    .add(b'?')
+    .add(b'\\')
+    .add(b'^')
+    .add(b'`')
+    .add(b'{')
+    .add(b'|')
+    .add(b'}');
+
+/// Percent-encode a decoded path parameter, so that a redirect keeps it within one path segment.
+///
+/// Browsers read a `Location` of `//host` or `/\host` as a link to another host.
+#[cfg(feature = "_catalog")]
+pub fn path_segment(value: &str) -> percent_encoding::PercentEncode<'_> {
+    percent_encoding::utf8_percent_encode(value, PATH_SEGMENT)
+}
+
 /// Return 200 OK if healthy. Used for readiness and liveness probes.
 #[cfg_attr(
     feature = "unstable-schemas",

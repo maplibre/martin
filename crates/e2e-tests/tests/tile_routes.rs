@@ -85,6 +85,35 @@ async fn a_redirect_points_below_the_route_prefix(#[case] path: &str) {
     martin.stop().await;
 }
 
+/// Browsers read `/\host` and `//host` as another host, and drop tabs and newlines before looking.
+#[rstest]
+#[case::backslash("%5Cevil.example", "%5Cevil.example")]
+#[case::slash("%2Fevil.example", "%2Fevil.example")]
+#[case::tab_before_a_slash("%09%2Fevil.example", "%09%2Fevil.example")]
+#[case::newline("%0A%5Cevil.example", "%0A%5Cevil.example")]
+#[case::percent("%255Cevil.example", "%255Cevil.example")]
+#[case::query_and_fragment("a%3Fb%23c", "a%3Fb%23c")]
+#[case::non_ascii("%C3%A9", "%C3%A9")]
+#[case::composite("webp2,webp2", "webp2,webp2")]
+#[case::encoded_comma("webp2%2Cwebp2", "webp2,webp2")]
+#[tokio::test]
+async fn a_redirect_keeps_the_source_ids_in_one_path_segment(#[case] requested: &str, #[case] redirected: &str) {
+    let mut martin = Martin::builder()
+        .arg("tests/fixtures/pmtiles2")
+        .start()
+        .await
+        .expect("failed to start martin");
+
+    let location = format!("/{redirected}/0/0/0");
+    for path in [format!("/{requested}/0/0/0.png"), format!("/tiles/{requested}/0/0/0")] {
+        let response = martin.get(&path).await;
+        assert_eq!(response.status(), 301, "{path}");
+        assert_eq!(response.header("location"), Some(location.as_str()), "{path}");
+    }
+
+    martin.stop().await;
+}
+
 #[rstest]
 #[case::suffix("/nosuch/0/0/0.pbf")]
 #[case::prefix("/tiles/nosuch/0/0/0")]

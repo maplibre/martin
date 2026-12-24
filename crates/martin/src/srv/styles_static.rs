@@ -20,7 +20,7 @@ use crate::config::file::srv::SrvConfig;
 use crate::srv::overlay_body::StaticStyleOverlay;
 use crate::srv::overlay_body::parse_overlay;
 use crate::srv::render_style::render_style;
-use crate::srv::server::DebouncedWarning;
+use crate::srv::server::{DebouncedWarning, path_segment};
 use crate::srv::styles_rendering::{ImageFormatRequest, encode_image_response};
 
 #[derive(Deserialize, Debug)]
@@ -268,6 +268,7 @@ pub async fn redirect_static_jpeg(path: Path<StaticJpgRedirectPath>) -> HttpResp
             );
         })
         .await;
+    let (style_id, camera, size) = (path_segment(style_id), path_segment(camera), path_segment(size));
     HttpResponse::MovedPermanently()
         .insert_header((LOCATION, format!("/style/{style_id}/static/{camera}/{size}.jpg")))
         .finish()
