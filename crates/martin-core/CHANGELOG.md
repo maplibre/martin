@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.2](https://github.com/maplibre/martin/compare/martin-core-v0.20.1...martin-core-v0.20.2) - 2026-12-25
+
+### Added
+
+- *(postgres)* reload rotating client certificates for passwordless mTLS ([#4204](https://github.com/maplibre/martin/pull/4204))
+
+### Fixed
+
+- *(martin-core)* build Postgres TLS configs with an explicit rustls provider ([#4222](https://github.com/maplibre/martin/pull/4222))
+- *(rendering)* nightly full builds compile again, on mln-rs 0.0.26 ([#4200](https://github.com/maplibre/martin/pull/4200))
+
+### Other
+
+- *(martin-core)* remove actix-web from runtime dependencies ([#4217](https://github.com/maplibre/martin/pull/4217))
+
 ## [0.20.1](https://github.com/maplibre/martin/compare/martin-core-v0.20.0...martin-core-v0.20.1) - 2026-12-07
 
 ### Other

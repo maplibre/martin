@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.1](https://github.com/maplibre/martin/compare/martin-v2.1.0...martin-v2.1.1) - 2026-12-25
+
+### Added
+
+- *(postgres)* reload rotating client certificates for passwordless mTLS ([#4204](https://github.com/maplibre/martin/pull/4204))
+
+### Fixed
+
+- *(srv)* keep redirects on the same host ([#4226](https://github.com/maplibre/martin/pull/4226))
+- *(metrics)* record unknown HTTP methods as OTHER ([#4220](https://github.com/maplibre/martin/pull/4220))
+- *(srv)* serve a repeated source once in composite tile requests ([#4221](https://github.com/maplibre/martin/pull/4221))
+- *(tui)* only list configured sources in the dashboard ([#4223](https://github.com/maplibre/martin/pull/4223))
+- *(ui)* preview EPSG:3575 tiles in their declared projection ([#4193](https://github.com/maplibre/martin/pull/4193))
+- *(martin-core)* build Postgres TLS configs with an explicit rustls provider ([#4222](https://github.com/maplibre/martin/pull/4222))
+- *(rendering)* nightly full builds compile again, on mln-rs 0.0.26 ([#4200](https://github.com/maplibre/martin/pull/4200))
+- *(tile-utils)* shrink zstd output to its length ([#4219](https://github.com/maplibre/martin/pull/4219))
+
+### Other
+
+- *(srv)* compress and transcode large tiles off the worker thread ([#4215](https://github.com/maplibre/martin/pull/4215))
+- *(tile-utils)* compress brotli responses with the C library ([#4214](https://github.com/maplibre/martin/pull/4214))
+- *(ui)* fail the e2e run when a test only passes on its retry ([#4198](https://github.com/maplibre/martin/pull/4198))
+- *(martin-core)* remove actix-web from runtime dependencies ([#4217](https://github.com/maplibre/martin/pull/4217))
+- update Cargo.toml dependencies
+
 ## [2.1.0](https://github.com/maplibre/martin/compare/martin-v2.0.0...martin-v2.1.0) - 2026-12-07
 
 - to improve performance, the static renderer now can fetch the possibly underlying MVT tiles instead of going via MLT conversions ([#4177](https://github.com/maplibre/martin/pull/4177))
