@@ -17,15 +17,16 @@
 
 use std::collections::{BTreeMap, HashSet};
 use std::ffi::OsStr;
-use std::fmt::Debug;
-use std::path::PathBuf;
+use std::fmt::{self, Debug};
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock};
 
 use bit_set::BitSet;
 use dashmap::{DashMap, Entry};
 use itertools::Itertools as _;
 use jiff::Timestamp;
-use pbf_font_tools::freetype::{Face, Library};
+use memmap2::Mmap;
+use pbf_font_tools::freetype::{Face, Library, ffi};
 use pbf_font_tools::prost::Message as _;
 use pbf_font_tools::{Fontstack, Glyphs, render_sdf_glyph};
 use regex::Regex;
@@ -356,7 +357,7 @@ impl FontSources {
                 name.push_str(id);
             }
 
-            let face = lib.new_face(&font.path, font.face_index)?;
+            let face = open_face(&lib, &font.path, font.face_index, font.data.as_ref())?;
 
             // FreeType conventions: char width or height of zero means "use the same value"
             // and setting both resolution values to zero results in the default value
@@ -404,6 +405,50 @@ fn check_range(start: u32, end: u32) -> Result<(), FontError> {
     Ok(())
 }
 
+/// A font file mapped into memory, for fonts that `FreeType` cannot open by path.
+///
+/// `FreeType`'s Windows build treats the file name it is given as an ANSI string in the active code
+/// page rather than UTF-8, so a non-ASCII path (e.g. `C:\字体\思源黑体.ttf`) fails with
+/// `CannotOpenResource`. `freetype-rs` additionally rejects non-UTF-8 `OsStr` paths on every platform.
+/// Opening the file ourselves and handing `FT_New_Memory_Face` a pointer to the mapping sidesteps
+/// path encoding entirely, and - unlike reading the file into a `Vec` - it does not copy the font:
+/// the pages stay file-backed, so all faces of a file share them and the OS can drop them under
+/// memory pressure. Only fonts whose path failed are mapped, so ASCII-only font directories pay
+/// nothing.
+#[derive(Clone)]
+struct FontData {
+    /// Read-only mapping of the font file, shared by every face of that file.
+    map: Arc<Mmap>,
+    /// Length of `map`, already narrowed to the width `FT_New_Memory_Face` takes.
+    len: ffi::FT_Long,
+}
+
+impl FontData {
+    #[expect(
+        unsafe_code,
+        reason = "`memmap2` has no safe constructor; the mapping is read-only and stays mapped for the server's lifetime"
+    )]
+    fn open(path: &Path) -> std::io::Result<Self> {
+        let file = std::fs::File::open(path)?;
+        // SAFETY: the mapping is read-only. `memmap2` requires that the file is not modified or
+        // truncated while it is mapped, which holds for a font file installed for a running server.
+        let map = unsafe { Mmap::map(&file)? };
+        let Ok(len) = ffi::FT_Long::try_from(map.len()) else {
+            return Err(std::io::Error::other("font file is too large for FreeType"));
+        };
+        Ok(Self {
+            map: Arc::new(map),
+            len,
+        })
+    }
+}
+
+impl Debug for FontData {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "FontData({} bytes)", self.map.len())
+    }
+}
+
 /// Internal font source data including path, face index, and available codepoints.
 #[derive(Clone, Debug)]
 pub struct FontSource {
@@ -411,12 +456,75 @@ pub struct FontSource {
     id: SourceId,
     /// Path to the font file.
     path: PathBuf,
+    /// Font file contents, present only when the file could not be opened by path.
+    ///
+    /// See [`FontData`] for why this is needed.
+    data: Option<FontData>,
     /// Face index within the font file (for .ttc collections).
     face_index: isize,
     /// Unicode codepoints this font supports.
     codepoints: Arc<BitSet>,
     /// Font metadata for the catalog.
     catalog_entry: CatalogFontEntry,
+}
+
+/// Opens face `face_index` of a font, from the mapping when the file could not be opened by path.
+fn open_face(lib: &Library, path: &Path, face_index: isize, data: Option<&FontData>) -> Result<Face, FontError> {
+    match data {
+        Some(data) => memory_face(lib, data, face_index),
+        None => Ok(lib.new_face(path, face_index)?),
+    }
+}
+
+/// Opens a face straight from `data`, never touching the file name.
+#[expect(
+    unsafe_code,
+    reason = "`freetype-rs` exposes no safe way to open a face from a borrowed buffer; the FFI calls \
+              here are the ones `Library::new_memory_face` performs, minus the copy"
+)]
+fn memory_face(lib: &Library, data: &FontData, face_index: isize) -> Result<Face, FontError> {
+    let Ok(face_index) = ffi::FT_Long::try_from(face_index) else {
+        return Err(pbf_font_tools::freetype::Error::InvalidArgument.into());
+    };
+    let mut face = std::ptr::null_mut();
+    // SAFETY: the mapping outlives the returned face - every caller keeps the [`FontSource`] that
+    // owns `data` alive while it uses the face, which is what `FT_New_Memory_Face` requires.
+    let err = unsafe { ffi::FT_New_Memory_Face(lib.raw(), data.map.as_ptr(), data.len, face_index, &raw mut face) };
+    if err != ffi::FT_Err_Ok {
+        return Err(pbf_font_tools::freetype::Error::from(err).into());
+    }
+    // SAFETY: `err` was `FT_Err_Ok`, so `face` is a live face; `Face::from_raw` takes the library
+    // reference the face needs, and the bytes stay alive through `data`.
+    Ok(unsafe { Face::from_raw(lib.raw(), face, None) })
+}
+
+/// Opens the first face of a font file, falling back to a memory mapping when `FreeType` cannot open it by path.
+///
+/// The fallback covers non-ASCII paths on Windows (see [`FontData`]) and non-UTF-8 paths anywhere.
+/// On success, the returned [`FontData`] is `Some` when the fallback was taken, so that later face
+/// lookups for the same file reuse the same mapping.
+fn open_first_face(lib: &Library, path: &Path) -> Result<(Face, Option<FontData>), FontError> {
+    match lib.new_face(path, 0) {
+        Ok(face) => Ok((face, None)),
+        Err(path_err) => {
+            // CannotOpenResource: FreeType could not find the file - typically the ANSI/UTF-8 mismatch
+            // on Windows. InvalidPath: the path is not valid UTF-8, which freetype-rs rejects up front.
+            // Anything else (corrupt font, missing table, out of memory) is a real problem, so report it.
+            if path_err != pbf_font_tools::freetype::Error::CannotOpenResource
+                && path_err != pbf_font_tools::freetype::Error::InvalidPath
+            {
+                return Err(path_err.into());
+            }
+            let data = FontData::open(path).map_err(|e| FontError::IoError(e, path.to_path_buf()))?;
+            let face = memory_face(lib, &data, 0)?;
+            info!(
+                font.path = %path.display(),
+                font.size = data.map.len(),
+                "Opened font from a memory mapping instead of by path ({path_err})",
+            );
+            Ok((face, Some(data)))
+        }
+    }
 }
 
 /// Discovers fonts at `path` and registers them in `fonts`.
@@ -461,11 +569,11 @@ fn parse_font(lib: &Library, fonts: &mut DashMap<String, FontSource>, path: Path
         .and_then(OsStr::to_str)
         .and_then(|e| e.parse::<FontFormat>().ok());
 
-    let mut face = lib.new_face(&path, 0)?;
+    let (mut face, data) = open_first_face(lib, &path)?;
     let num_faces = face.num_faces() as isize;
     for face_index in 0..num_faces {
         if face_index > 0 {
-            face = lib.new_face(&path, face_index)?;
+            face = open_face(lib, &path, face_index, data.as_ref())?;
         }
         let Some(family) = face.family_name() else {
             return Err(FontError::MissingFamilyName(path));
@@ -524,6 +632,7 @@ fn parse_font(lib: &Library, fonts: &mut DashMap<String, FontSource>, path: Path
                 v.insert(FontSource {
                     id,
                     path: path.clone(),
+                    data: data.clone(),
                     face_index,
                     codepoints: Arc::new(codepoints),
                     catalog_entry: CatalogFontEntry {
@@ -782,6 +891,49 @@ mod tests {
     }
 
     #[test]
+    fn faces_can_be_opened_from_a_memory_mapping() {
+        let lib = Library::init().unwrap();
+        let font_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join("tests")
+            .join("fixtures")
+            .join("fonts2")
+            .join("u+3320.ttf");
+        let data = FontData::open(&font_path).unwrap();
+
+        let face = open_face(&lib, &font_path, 0, Some(&data)).unwrap();
+        assert_eq!(face.family_name().as_deref(), Some("DummyTestFont"));
+    }
+
+    #[test]
+    fn fonts_with_non_ascii_paths_are_discovered_and_rendered() {
+        // On Windows, FreeType reads the path as ANSI instead of UTF-8, so such a font can only be
+        // served if Martin reads the file itself. Other platforms open the path directly and this
+        // test still guards the behaviour end to end.
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let dir = tmp.path().join("字体目录");
+        std::fs::create_dir_all(&dir).unwrap();
+        let font_src = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join("tests")
+            .join("fixtures")
+            .join("fonts2")
+            .join("u+3320.ttf");
+        std::fs::copy(&font_src, dir.join("测试字体.ttf")).unwrap();
+
+        let mut sources = FontSources::default();
+        sources.recursively_add_directory(dir).unwrap();
+        assert_eq!(
+            sources.get_catalog().len(),
+            1,
+            "font in a non-ASCII directory must be discovered"
+        );
+
+        let glyphs = sources.get_font_range("DummyTestFont Regular", 0x3300, 0x33ff).unwrap();
+        assert!(!glyphs.is_empty(), "expected the glyph range to be served");
+    }
+
+    #[test]
     fn catalog_reports_font_format_from_extension() {
         let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../..")
@@ -811,7 +963,9 @@ mod tests {
             let font_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
                 .join(format!("../../tests/fixtures/fonts2/u+{codepoint:x}.ttf"));
             assert!(font_path.is_file(), "{}", font_path.display());
-            let face = lib.new_face(&font_path, 0).unwrap();
+            // Go through the same helper as production code: on Windows the checkout path itself
+            // may be non-ASCII, in which case a plain `new_face` cannot open the fixture either.
+            let (face, _data) = open_first_face(&lib, &font_path).unwrap();
 
             let (_codepoints, count, _ranges, first, last) = get_available_codepoints(&face).unwrap();
             assert_eq!(count, 2);
