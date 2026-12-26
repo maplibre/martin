@@ -1,5 +1,12 @@
 #![cfg_attr(doc, doc = include_str!("../README.md"))]
 #![forbid(unsafe_code)]
+#![cfg_attr(
+    all(test, target_os = "macos"),
+    allow(
+        linker_messages,
+        reason = "remove once closed: https://github.com/rust-lang/rust/issues/159105"
+    )
+)]
 // Static dispatch over `AnySource` inlines every variant's tile future into the
 // request future, and the nesting outgrows rustc's default query depth.
 #![recursion_limit = "512"]
