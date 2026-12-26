@@ -584,9 +584,12 @@ impl<B: AsyncBackend> AsyncCogReader<B> {
             return Ok(None);
         };
         let location = self.bridge.0.location();
-        if let Some(TileByteRange::Chunky(range)) = mask.tile_byte_range(col, row)
-            && range.is_empty()
-        {
+        let is_sparse = match mask.tile_byte_range(col, row) {
+            Some(TileByteRange::Chunky(range)) => range.is_empty(),
+            Some(TileByteRange::Planar(ranges)) => ranges.iter().all(Range::is_empty),
+            None => false,
+        };
+        if is_sparse {
             // GDAL reads a mask tile that is not stored as all empty.
             let size = self.info.tile_size as usize;
             return Ok(Some(vec![false; size * size]));

@@ -19,7 +19,7 @@ image, are empty.
   starts part-way into a tile) are skipped with a warning instead of being snapped to the grid.
 * Tiles, not strips, all square and of the same size; bands interleaved (`PlanarConfiguration=1`).
 * 8-bit gray, gray + alpha, RGB, RGBA, or YCbCr (JPEG) samples, compressed with None, LZW, Deflate, ZSTD, JPEG, or WebP.
-* Transparency masks are ignored.
+* Transparency masks hide the pixels they cover, except those of images stored in strips and of STAC or tile index files, which are ignored.
 
 Using GDAL, you can create a compatible COG with:
 

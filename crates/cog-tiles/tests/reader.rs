@@ -151,6 +151,24 @@ async fn sparse_tiles_are_none() {
     assert!(reader.get_tile(z16(1, 1)).await.unwrap().is_none());
 }
 
+#[cfg(feature = "png")]
+#[rstest]
+#[case::chunky(1.0)]
+#[case::planar(2.0)]
+#[tokio::test]
+async fn sparse_mask_tiles_hide_everything(#[case] planar_configuration: f64) {
+    let backend = patched("rgb_mask.tif", |bytes| {
+        patch_page_tag(bytes, 1, 284, 0, |_| planar_configuration);
+        patch_page_tag(bytes, 1, 325, 0, |_| 0.0);
+    });
+    let reader = AsyncCogReader::try_from_backend(backend).await.unwrap();
+    let pixels = reader.get_tile_pixels(z16(0, 0)).await.unwrap().unwrap();
+    let png = cog_tiles::TileEncoding::Png.encode(&pixels, "sparse mask").unwrap();
+    let (_, _, bands, data) = decode_png(&png);
+    assert_eq!(bands, 4);
+    assert!(data.as_chunks::<4>().0.iter().all(|pixel| pixel[3] == 0));
+}
+
 #[rstest]
 #[case::float32(
     "float32.tif",
