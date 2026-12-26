@@ -41,10 +41,13 @@ impl TileEncoding {
     }
 
     /// Encodes one decoded tile on the calling task, naming `location` in errors.
+    /// Pixels that hold only the file's nodata value are transparent.
     ///
     /// # Errors
     /// Returns an error if `pixels` has more than four bands, or the encoder fails.
     pub fn encode(self, pixels: &TilePixels, location: &str) -> CogResult<Bytes> {
+        let masked = pixels.with_nodata_alpha();
+        let pixels = masked.as_ref().unwrap_or(pixels);
         let channels = Channels::of(pixels.bands()).ok_or_else(|| {
             CogError::unsupported(
                 location,
@@ -200,7 +203,7 @@ mod tests {
     use super::*;
 
     fn tile(pixel: &[u8]) -> TilePixels {
-        TilePixels::padded(pixel.repeat(16 * 16), [16, 16, pixel.len()], 16, "test").unwrap()
+        TilePixels::padded(pixel.repeat(16 * 16), [16, 16, pixel.len()], 16, None, "test").unwrap()
     }
 
     fn decode(bytes: &[u8]) -> image::DynamicImage {
@@ -220,7 +223,7 @@ mod tests {
 
     #[test]
     fn rejects_band_counts_no_format_can_hold() {
-        let pixels = TilePixels::padded(vec![0; 5], [1, 1, 5], 1, "test").unwrap();
+        let pixels = TilePixels::padded(vec![0; 5], [1, 1, 5], 1, None, "test").unwrap();
         insta::assert_snapshot!(
             TileEncoding::Png.encode(&pixels, "test.tif").unwrap_err(),
             @"test.tif cannot be read as tiles: 5 samples per pixel cannot be encoded as PNG"
@@ -245,6 +248,18 @@ mod tests {
     #[test]
     fn png_keeps_rgba_bands() {
         png_round_trip(&[10, 20, 30, 0]);
+    }
+
+    #[rstest::rstest]
+    #[case::gray(&[7, 8], &[7, 0, 8, 255])]
+    #[case::rgb(&[7, 7, 7, 7, 7, 8], &[7, 7, 7, 0, 7, 7, 8, 255])]
+    #[case::rgb_without_empty_pixels(&[7, 7, 8, 7, 8, 7], &[7, 7, 8, 7, 8, 7])]
+    #[case::alpha_wins(&[7, 255, 7, 0], &[7, 255, 7, 0])]
+    fn png_hides_nodata_pixels(#[case] row: &[u8], #[case] expected: &[u8]) {
+        let bands = row.len() / 2;
+        let pixels = TilePixels::padded(row.repeat(2), [2, 2, bands], 2, Some(7), "test").unwrap();
+        let decoded = decode(&TileEncoding::Png.encode(&pixels, "test").unwrap());
+        assert_eq!(decoded.as_bytes(), expected.repeat(2));
     }
 
     #[cfg(feature = "webp")]

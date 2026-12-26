@@ -14,7 +14,7 @@ use crate::backend::{AsyncBackend, TiffBridge};
 use crate::bands::{FileId, SharedError};
 use crate::crs::Crs;
 use crate::geo::{PixelTransform, projected_type};
-use crate::reader::{Chunks, check_same_layout, is_image, read_ifds, unwrap_tiff_error};
+use crate::reader::{Chunks, check_same_layout, is_image, parse_nodata, read_ifds, unwrap_tiff_error};
 use crate::tile::{EARTH_CIRCUMFERENCE, HALF_EARTH, MAX_ZOOM, TileCoord, mercator_to_lnglat, resolution};
 use crate::{CogError, CogResult, DEFAULT_PREFETCH, TilePixels, UnsupportedReason};
 
@@ -123,7 +123,7 @@ impl Canvas {
     /// The painted pixels with an alpha band: opaque where painted, transparent elsewhere.
     pub fn into_pixels(self, location: &str) -> CogResult<TilePixels> {
         let size = self.size as usize;
-        TilePixels::padded(self.data, [size, size, self.bands + 1], self.size, location)
+        TilePixels::padded(self.data, [size, size, self.bands + 1], self.size, None, location)
     }
 }
 
@@ -378,6 +378,7 @@ impl<B: AsyncBackend> WarpedCog<B> {
             data,
             shape,
             level.block_size,
+            None,
             location,
         )?)))
     }
@@ -417,17 +418,6 @@ fn alpha_sample(ifd: &ImageFileDirectory, samples: usize) -> Option<usize> {
             .is_some_and(|(_, rest)| !rest.starts_with("Alpha<"))
     });
     (!overridden).then_some(sample)
-}
-
-/// A `GDAL_NODATA` value that an 8-bit sample can hold.
-fn parse_nodata(value: &str) -> Option<u8> {
-    let value: f64 = value.trim().trim_end_matches('\0').parse().ok()?;
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "checked to be a whole number in 0..=255"
-    )]
-    ((0.0..=255.0).contains(&value) && value.fract() == 0.0).then_some(value as u8)
 }
 
 /// Full-resolution pixel coordinates of a tile's pixel grid, projected exactly every

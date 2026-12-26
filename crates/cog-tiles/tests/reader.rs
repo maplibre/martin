@@ -53,6 +53,20 @@ async fn jpeg_tiles_pass_through_as_standalone_images() {
 }
 
 #[tokio::test]
+async fn nodata_pixels_are_transparent() {
+    let reader = open("rgb_nodata.tif").await;
+    let tile = reader.get_tile(z16(0, 0)).await.unwrap().unwrap();
+    let (_, _, bands, pixels) = decode_png(&tile);
+    assert_eq!(bands, 4);
+    for (i, pixel) in pixels.as_chunks::<4>().0.iter().enumerate() {
+        assert_eq!(pixel[3], if i % 256 < 100 { 0 } else { 255 }, "pixel {i}");
+    }
+
+    let tile = reader.get_tile(z16(1, 0)).await.unwrap().unwrap();
+    assert_eq!(decode_png(&tile).2, 3, "a tile without nodata pixels stays RGB");
+}
+
+#[tokio::test]
 async fn missing_tiles_are_none() {
     let reader = open("rgb_jpeg.tif").await;
     // Zooms the file has no image for.

@@ -14,16 +14,21 @@ pub struct TilePixels {
     data: Vec<u8>,
     size: u32,
     bands: usize,
+    /// The sample value of pixels without data, if any. Always `None` with an alpha band.
+    nodata: Option<u8>,
 }
 
 impl TilePixels {
-    /// Wraps a decoded tile of `[height, width, bands]`, padding a partial edge tile with zeros to `size`.
+    /// Wraps a decoded tile of `[height, width, bands]`, padding a partial edge tile to `size` with `nodata` or zeros.
     pub(crate) fn padded(
         data: Vec<u8>,
         [height, width, bands]: [usize; 3],
         size: u32,
+        nodata: Option<u8>,
         location: &str,
     ) -> CogResult<Self> {
+        // A tile with an alpha band is padded with transparent zeros instead.
+        let nodata = nodata.filter(|_| matches!(bands, 1 | 3));
         let tile_px = size as usize;
         if bands == 0 || data.len() != height * width * bands || height > tile_px || width > tile_px {
             return Err(CogError::unsupported(
@@ -39,7 +44,7 @@ impl TilePixels {
         let data = if height == tile_px && width == tile_px {
             data
         } else {
-            let mut buf = vec![0; tile_px * tile_px * bands];
+            let mut buf = vec![nodata.unwrap_or(0); tile_px * tile_px * bands];
             for (dst, src) in buf
                 .chunks_exact_mut(tile_px * bands)
                 .zip(data.chunks_exact(width * bands))
@@ -50,7 +55,33 @@ impl TilePixels {
             }
             buf
         };
-        Ok(Self { data, size, bands })
+        Ok(Self {
+            data,
+            size,
+            bands,
+            nodata,
+        })
+    }
+
+    /// The tile with an alpha band that hides its nodata pixels, or `None` if it has none to hide.
+    #[cfg(feature = "png")]
+    pub(crate) fn with_nodata_alpha(&self) -> Option<Self> {
+        let nodata = self.nodata?;
+        let is_empty = |pixel: &[u8]| pixel.iter().all(|&sample| sample == nodata);
+        if !self.data.chunks_exact(self.bands).any(is_empty) {
+            return None;
+        }
+        let mut data = Vec::with_capacity(self.data.len() / self.bands * (self.bands + 1));
+        for pixel in self.data.chunks_exact(self.bands) {
+            data.extend_from_slice(pixel);
+            data.push(if is_empty(pixel) { 0 } else { u8::MAX });
+        }
+        Some(Self {
+            data,
+            size: self.size,
+            bands: self.bands + 1,
+            nodata: None,
+        })
     }
 
     /// The samples, `size * size * bands` bytes.
@@ -279,16 +310,31 @@ mod tests {
         let data = (0..tile_px * tile_px * bands)
             .map(|i| value(i / bands % tile_px, i / bands / tile_px))
             .collect();
-        TilePixels { data, size, bands }
+        TilePixels {
+            data,
+            size,
+            bands,
+            nodata: None,
+        }
+    }
+
+    #[rstest::rstest]
+    #[case::gray(&[1], &[255])]
+    #[case::gray_alpha(&[1, 2], &[0, 0])]
+    #[case::rgb(&[1, 2, 3], &[255, 255, 255])]
+    #[case::rgba(&[1, 2, 3, 4], &[0, 0, 0, 0])]
+    fn pads_with_nodata_unless_there_is_alpha(#[case] pixel: &[u8], #[case] padding: &[u8]) {
+        let pixels = TilePixels::padded(pixel.to_vec(), [1, 1, pixel.len()], 2, Some(255), "test").unwrap();
+        assert_eq!(pixels.data(), [pixel, padding, padding, padding].concat());
     }
 
     #[test]
     fn pads_partial_tiles() {
-        let pixels = TilePixels::padded(vec![255; 2 * 3], [1, 2, 3], 4, "test").unwrap();
+        let pixels = TilePixels::padded(vec![255; 2 * 3], [1, 2, 3], 4, None, "test").unwrap();
         assert_eq!(pixels.size(), 4);
         assert_eq!(&pixels.data()[..6], &[255; 6]);
         assert!(pixels.data()[6..].iter().all(|&v| v == 0));
-        TilePixels::padded(vec![0; 3], [1, 1, 1], 1, "test").unwrap_err();
+        TilePixels::padded(vec![0; 3], [1, 1, 1], 1, None, "test").unwrap_err();
     }
 
     #[test]
