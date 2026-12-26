@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.4](https://github.com/maplibre/martin/compare/mbtiles-v0.24.3...mbtiles-v0.24.4) - 2026-12-25
+
+### Fixed
+
+- *(tile-utils)* shrink zstd output to its length ([#4219](https://github.com/maplibre/martin/pull/4219))
+
+### Other
+
+- update Cargo.toml dependencies
+- *(tile-utils)* compress brotli responses with the C library ([#4214](https://github.com/maplibre/martin/pull/4214))
+
 ## [0.24.3](https://github.com/maplibre/martin/compare/mbtiles-v0.24.2...mbtiles-v0.24.3) - 2026-12-07
 
 ### Added

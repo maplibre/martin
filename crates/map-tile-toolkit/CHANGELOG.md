@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.4](https://github.com/maplibre/martin/compare/map-tile-toolkit-v0.4.3...map-tile-toolkit-v0.4.4) - 2026-12-25
+
+### Other
+
+- update Cargo.toml dependencies
+
 ## [0.4.3](https://github.com/maplibre/martin/compare/map-tile-toolkit-v0.4.2...map-tile-toolkit-v0.4.3) - 2026-12-02
 
 ### Other
