@@ -5,7 +5,7 @@ mod common;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use cog_tiles::{AsyncCogReader, CogError, MemoryBackend, SkippedImage, TileCoord, TileFormat};
+use cog_tiles::{AsyncCogReader, CogError, MemoryBackend, SkippedImage, TileCoord, TileEncoding, TileFormat};
 use common::*;
 use rstest::rstest;
 
@@ -52,18 +52,26 @@ async fn jpeg_tiles_pass_through_as_standalone_images() {
     assert_eq!(decode_jpeg(&overview.unwrap()).0, 256);
 }
 
+#[rstest]
+#[case::nodata("rgb_nodata.tif")]
+#[case::mask("rgb_mask.tif")]
+#[case::jpeg_mask("rgb_jpeg_mask.tif")]
 #[tokio::test]
-async fn nodata_pixels_are_transparent() {
-    let reader = open("rgb_nodata.tif").await;
-    let tile = reader.get_tile(z16(0, 0)).await.unwrap().unwrap();
+async fn empty_pixels_are_transparent(#[case] name: &str) {
+    let reader = open(name).await;
+    let png = async |coord| {
+        let pixels = reader.get_tile_pixels(coord).await.unwrap().unwrap();
+        TileEncoding::Png.encode(&pixels, name).unwrap()
+    };
+    let tile = png(z16(0, 0)).await;
     let (_, _, bands, pixels) = decode_png(&tile);
     assert_eq!(bands, 4);
     for (i, pixel) in pixels.as_chunks::<4>().0.iter().enumerate() {
         assert_eq!(pixel[3], if i % 256 < 100 { 0 } else { 255 }, "pixel {i}");
     }
 
-    let tile = reader.get_tile(z16(1, 0)).await.unwrap().unwrap();
-    assert_eq!(decode_png(&tile).2, 3, "a tile without nodata pixels stays RGB");
+    let tile = png(z16(1, 0)).await;
+    assert_eq!(decode_png(&tile).2, 3, "a tile without empty pixels stays RGB");
 }
 
 #[tokio::test]

@@ -54,12 +54,12 @@ GDAL produces such files with `-co TILING_SCHEME=GoogleMapsCompatible -co ALIGNE
 | None, in strips          | 8-bit gray, gray + alpha, RGB, or RGBA | PNG                  |
 
 Tiles the file does not store (sparse files) and tiles outside the image are served as empty responses.
-Pixels equal to the file's `nodata` value in every band are transparent, except in JPEG and WebP tiles that are passed through; set [`format`](#tile-format) to `png` or `webp` to hide them there too.
+Pixels equal to the file's `nodata` value in every band, or hidden by its transparency mask, are transparent, except in JPEG and WebP tiles that are passed through; set [`format`](#tile-format) to `png` or `webp` to hide them there too.
 
 Not supported yet:
 
 - elevation data and other images that are not 8-bit (16-bit or floating point)
-- transparency masks, which are ignored
+- transparency masks of images stored in strips, and of the files behind a STAC API or tile index, which are ignored
 
 ## Run Martin with CLI to serve cog files
 

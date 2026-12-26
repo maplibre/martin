@@ -16,6 +16,8 @@ pub struct TilePixels {
     bands: usize,
     /// The sample value of pixels without data, if any. Always `None` with an alpha band.
     nodata: Option<u8>,
+    /// Whether each pixel has data, from the file's transparency mask, if any.
+    mask: Option<Vec<bool>>,
 }
 
 impl TilePixels {
@@ -60,27 +62,47 @@ impl TilePixels {
             size,
             bands,
             nodata,
+            mask: None,
         })
     }
 
-    /// The tile with an alpha band that hides its nodata pixels, or `None` if it has none to hide.
+    /// Sets which pixels have data, row by row from the top.
+    pub(crate) fn with_mask(mut self, mask: Option<Vec<bool>>) -> Self {
+        self.mask = mask;
+        self
+    }
+
+    /// The tile with an alpha band that hides its nodata and masked pixels, or `None` if it has none to hide.
     #[cfg(feature = "png")]
-    pub(crate) fn with_nodata_alpha(&self) -> Option<Self> {
-        let nodata = self.nodata?;
-        let is_empty = |pixel: &[u8]| pixel.iter().all(|&sample| sample == nodata);
-        if !self.data.chunks_exact(self.bands).any(is_empty) {
+    pub(crate) fn with_alpha(&self) -> Option<Self> {
+        if !matches!(self.bands, 1 | 3) {
+            return None;
+        }
+        let empty: Vec<bool> = self
+            .data
+            .chunks_exact(self.bands)
+            .enumerate()
+            .map(|(i, pixel)| {
+                self.mask.as_ref().is_some_and(|mask| !mask[i])
+                    || self
+                        .nodata
+                        .is_some_and(|nodata| pixel.iter().all(|&sample| sample == nodata))
+            })
+            .collect();
+        if !empty.contains(&true) {
             return None;
         }
         let mut data = Vec::with_capacity(self.data.len() / self.bands * (self.bands + 1));
-        for pixel in self.data.chunks_exact(self.bands) {
+        for (pixel, empty) in self.data.chunks_exact(self.bands).zip(empty) {
             data.extend_from_slice(pixel);
-            data.push(if is_empty(pixel) { 0 } else { u8::MAX });
+            data.push(if empty { 0 } else { u8::MAX });
         }
         Some(Self {
             data,
             size: self.size,
             bands: self.bands + 1,
             nodata: None,
+            mask: None,
         })
     }
 
@@ -315,6 +337,7 @@ mod tests {
             size,
             bands,
             nodata: None,
+            mask: None,
         }
     }
 

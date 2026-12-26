@@ -36,7 +36,7 @@ def pattern(width, height, bands, shift=0):
     return np.stack([((xs + 2 * ys + 64 * b + shift) % 256).astype(np.uint8) for b in range(bands)])
 
 
-def write_cog(name, data, origin, res, epsg=3857, dtype=gdal.GDT_Byte, nodata=None, **options):
+def write_cog(name, data, origin, res, epsg=3857, dtype=gdal.GDT_Byte, nodata=None, mask=None, **options):
     bands, height, width = data.shape
     mem = gdal.GetDriverByName("MEM").Create("", width, height, bands, dtype)
     mem.SetGeoTransform([origin[0], res, 0, origin[1], 0, -res])
@@ -48,6 +48,9 @@ def write_cog(name, data, origin, res, epsg=3857, dtype=gdal.GDT_Byte, nodata=No
         if nodata is not None:
             band.SetNoDataValue(nodata)
         band.WriteArray(data[b])
+    if mask is not None:
+        mem.CreateMaskBand(gdal.GMF_PER_DATASET)
+        mem.GetRasterBand(1).GetMaskBand().WriteArray(mask)
     if bands == 4:
         mem.GetRasterBand(4).SetColorInterpretation(gdal.GCI_AlphaBand)
     creation = ["BLOCKSIZE=256", "OVERVIEW_RESAMPLING=NEAREST"] + [
@@ -82,6 +85,12 @@ def main():
     nodata = pattern(512, 512, 3)
     nodata[:, :, :100] = 255
     write_cog("rgb_nodata.tif", nodata, origin, res, nodata=255, COMPRESS="ZSTD")
+
+    # A transparency mask hides the leftmost 100 columns.
+    mask = np.full((512, 512), 255, np.uint8)
+    mask[:, :100] = 0
+    write_cog("rgb_mask.tif", pattern(512, 512, 3), origin, res, mask=mask, COMPRESS="ZSTD")
+    write_cog("rgb_jpeg_mask.tif", pattern(512, 512, 3), origin, res, mask=mask, COMPRESS="JPEG", QUALITY=90)
 
     # Files that must be rejected.
     write_cog(

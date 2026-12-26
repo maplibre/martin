@@ -150,8 +150,8 @@ a bounded, expiring cache; tiles without a file are `None`.
 
 * Float or 16-bit data (e.g. elevation). A natural next step is encoding elevation as
   Terrarium/Mapbox RGB.
-* LERC compression (needs `async-tiff`'s `lerc` feature), transparency masks, and tile grids other
-  than `WebMercatorQuad`.
+* LERC compression (needs `async-tiff`'s `lerc` feature), transparency masks of striped or reprojected
+  images, and tile grids other than `WebMercatorQuad`.
 * Reprojecting a single COG outside a mosaic, CRSs other than Web Mercator and UTM, and resampling
   other than nearest-neighbor. Convert such files first with `gdalwarp -t_srs EPSG:3857` and
   `gdal_translate -of COG -co TILING_SCHEME=GoogleMapsCompatible`.
