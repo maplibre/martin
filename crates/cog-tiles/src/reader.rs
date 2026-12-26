@@ -271,6 +271,8 @@ pub struct AsyncCogReader<B> {
     skipped: Vec<SkippedImage>,
     /// How stored tiles are converted to output tiles.
     encoding: Encoding,
+    /// The sample value of pixels without data, if any.
+    nodata: Option<u8>,
     /// Decoders for compressed tiles.
     decoders: Arc<DecoderRegistry>,
     /// Identifies this opened file in `bands`.
@@ -317,6 +319,7 @@ impl<B: AsyncBackend> AsyncCogReader<B> {
             _ => Georef::from_ifd(base, location)?,
         };
         let (format, encoding) = choose_encoding(base, location)?;
+        let nodata = base.gdal_nodata().and_then(parse_nodata);
         let base_chunks = Chunks::of(base, 0, location)?;
         let tile_size = base_chunks.tile_size();
         let width = f64::from(base.image_width()) * georef.resolution;
@@ -397,6 +400,7 @@ impl<B: AsyncBackend> AsyncCogReader<B> {
             levels: by_zoom,
             skipped,
             encoding,
+            nodata,
             decoders: Arc::new(DecoderRegistry::default()),
             file_id: FileId::next(),
             bands,
@@ -517,7 +521,7 @@ impl<B: AsyncBackend> AsyncCogReader<B> {
             data.extend_from_slice(&band[start..start + to_usize(cols)]);
         }
         let shape = [to_usize(rows), to_usize(cols / samples), to_usize(samples)];
-        TilePixels::padded(data, shape, STRIPED_TILE_SIZE, location)
+        TilePixels::padded(data, shape, STRIPED_TILE_SIZE, self.nodata, location)
     }
 
     /// The image, internal tile and byte range holding `coord`, or `None` if nothing is stored there.
@@ -560,7 +564,7 @@ impl<B: AsyncBackend> AsyncCogReader<B> {
         let async_tiff::TypedArray::UInt8(data) = data else {
             return Err(CogError::unsupported(location, UnsupportedReason::DecodedNotEightBit));
         };
-        TilePixels::padded(data, shape, self.info.tile_size, location)
+        TilePixels::padded(data, shape, self.info.tile_size, self.nodata, location)
     }
 
     /// Image for `zoom`, if any.
@@ -613,6 +617,17 @@ pub(crate) fn unwrap_tiff_error(location: &str, error: async_tiff::error::AsyncT
         },
         other => CogError::tiff(location, other),
     }
+}
+
+/// A `GDAL_NODATA` value that an 8-bit sample can hold.
+pub(crate) fn parse_nodata(value: &str) -> Option<u8> {
+    let value: f64 = value.trim().trim_end_matches('\0').parse().ok()?;
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "checked to be a whole number in 0..=255"
+    )]
+    ((0.0..=255.0).contains(&value) && value.fract() == 0.0).then_some(value as u8)
 }
 
 /// Picks the output format for the full-resolution image's pixel layout.

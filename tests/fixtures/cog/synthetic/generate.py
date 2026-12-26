@@ -78,6 +78,11 @@ def main():
     sparse[:, 256:, 256:] = 0
     write_cog("sparse.tif", sparse, origin, res, nodata=0, COMPRESS="DEFLATE", SPARSE_OK="TRUE")
 
+    # The leftmost 100 columns are NoData.
+    nodata = pattern(512, 512, 3)
+    nodata[:, :, :100] = 255
+    write_cog("rgb_nodata.tif", nodata, origin, res, nodata=255, COMPRESS="ZSTD")
+
     # Files that must be rejected.
     write_cog(
         "float32.tif",
