@@ -14,7 +14,7 @@ pub struct TilePixels {
     data: Vec<u8>,
     size: u32,
     bands: usize,
-    /// The sample value of pixels without data, if any.
+    /// The sample value of pixels without data, if any. Always `None` with an alpha band.
     nodata: Option<u8>,
 }
 
@@ -27,6 +27,8 @@ impl TilePixels {
         nodata: Option<u8>,
         location: &str,
     ) -> CogResult<Self> {
+        // A tile with an alpha band is padded with transparent zeros instead.
+        let nodata = nodata.filter(|_| matches!(bands, 1 | 3));
         let tile_px = size as usize;
         if bands == 0 || data.len() != height * width * bands || height > tile_px || width > tile_px {
             return Err(CogError::unsupported(
@@ -64,7 +66,7 @@ impl TilePixels {
     /// The tile with an alpha band that hides its nodata pixels, or `None` if it has none to hide.
     #[cfg(feature = "png")]
     pub(crate) fn with_nodata_alpha(&self) -> Option<Self> {
-        let nodata = self.nodata.filter(|_| matches!(self.bands, 1 | 3))?;
+        let nodata = self.nodata?;
         let is_empty = |pixel: &[u8]| pixel.iter().all(|&sample| sample == nodata);
         if !self.data.chunks_exact(self.bands).any(is_empty) {
             return None;
@@ -314,6 +316,16 @@ mod tests {
             bands,
             nodata: None,
         }
+    }
+
+    #[rstest::rstest]
+    #[case::gray(&[1], &[255])]
+    #[case::gray_alpha(&[1, 2], &[0, 0])]
+    #[case::rgb(&[1, 2, 3], &[255, 255, 255])]
+    #[case::rgba(&[1, 2, 3, 4], &[0, 0, 0, 0])]
+    fn pads_with_nodata_unless_there_is_alpha(#[case] pixel: &[u8], #[case] padding: &[u8]) {
+        let pixels = TilePixels::padded(pixel.to_vec(), [1, 1, pixel.len()], 2, Some(255), "test").unwrap();
+        assert_eq!(pixels.data(), [pixel, padding, padding, padding].concat());
     }
 
     #[test]
