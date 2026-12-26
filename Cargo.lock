@@ -6018,6 +6018,7 @@ dependencies = [
  "martin-tile-utils",
  "martin-tilegen",
  "mbtiles",
+ "memmap2",
  "mln-rs",
  "mlt-core 0.29.0",
  "moka",

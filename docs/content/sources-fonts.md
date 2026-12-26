@@ -98,6 +98,15 @@ fonts:
     - /projects/fonts
 ```
 
+### Font Paths with Non-ASCII Characters
+
+On Windows, Martin automatically falls back to opening a font file through a read-only memory mapping
+when it cannot be opened by path, e.g. when the path contains non-ASCII characters such as Chinese or
+Japanese file names or accented characters.
+Each font opened this way is reported with a
+`Opened font from a memory mapping instead of by path` log line.
+No ASCII-only directory junction is needed for such font directories.
+
 ### Font Aliases
 
 !!! tip "Supporting multiple writing systems via `aliases`"
