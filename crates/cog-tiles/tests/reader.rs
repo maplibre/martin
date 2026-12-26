@@ -5,7 +5,7 @@ mod common;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use cog_tiles::{AsyncCogReader, CogError, MemoryBackend, SkippedImage, TileCoord, TileEncoding, TileFormat};
+use cog_tiles::{AsyncCogReader, CogError, MemoryBackend, SkippedImage, TileCoord, TileFormat};
 use common::*;
 use rstest::rstest;
 
@@ -52,6 +52,7 @@ async fn jpeg_tiles_pass_through_as_standalone_images() {
     assert_eq!(decode_jpeg(&overview.unwrap()).0, 256);
 }
 
+#[cfg(feature = "png")]
 #[rstest]
 #[case::nodata("rgb_nodata.tif")]
 #[case::mask("rgb_mask.tif")]
@@ -61,7 +62,7 @@ async fn empty_pixels_are_transparent(#[case] name: &str) {
     let reader = open(name).await;
     let png = async |coord| {
         let pixels = reader.get_tile_pixels(coord).await.unwrap().unwrap();
-        TileEncoding::Png.encode(&pixels, name).unwrap()
+        cog_tiles::TileEncoding::Png.encode(&pixels, name).unwrap()
     };
     let tile = png(z16(0, 0)).await;
     let (_, _, bands, pixels) = decode_png(&tile);

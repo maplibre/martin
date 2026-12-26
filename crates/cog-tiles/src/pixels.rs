@@ -75,15 +75,17 @@ impl TilePixels {
     /// The tile with an alpha band that hides its nodata and masked pixels, or `None` if it has none to hide.
     #[cfg(feature = "png")]
     pub(crate) fn with_alpha(&self) -> Option<Self> {
-        if !matches!(self.bands, 1 | 3) {
+        if self.nodata.is_none() && self.mask.is_none() {
             return None;
         }
+        let has_alpha = matches!(self.bands, 2 | 4);
+        let colors = self.bands - usize::from(has_alpha);
         let empty: Vec<bool> = self
             .data
             .chunks_exact(self.bands)
             .enumerate()
             .map(|(i, pixel)| {
-                self.mask.as_ref().is_some_and(|mask| !mask[i])
+                self.mask.as_ref().is_some_and(|mask| mask.get(i) == Some(&false))
                     || self
                         .nodata
                         .is_some_and(|nodata| pixel.iter().all(|&sample| sample == nodata))
@@ -92,15 +94,19 @@ impl TilePixels {
         if !empty.contains(&true) {
             return None;
         }
-        let mut data = Vec::with_capacity(self.data.len() / self.bands * (self.bands + 1));
+        let mut data = Vec::with_capacity(empty.len() * (colors + 1));
         for (pixel, empty) in self.data.chunks_exact(self.bands).zip(empty) {
-            data.extend_from_slice(pixel);
-            data.push(if empty { 0 } else { u8::MAX });
+            data.extend_from_slice(&pixel[..colors]);
+            data.push(match pixel.get(colors) {
+                _ if empty => 0,
+                Some(&alpha) => alpha,
+                None => u8::MAX,
+            });
         }
         Some(Self {
             data,
             size: self.size,
-            bands: self.bands + 1,
+            bands: colors + 1,
             nodata: None,
             mask: None,
         })
@@ -349,6 +355,19 @@ mod tests {
     fn pads_with_nodata_unless_there_is_alpha(#[case] pixel: &[u8], #[case] padding: &[u8]) {
         let pixels = TilePixels::padded(pixel.to_vec(), [1, 1, pixel.len()], 2, Some(255), "test").unwrap();
         assert_eq!(pixels.data(), [pixel, padding, padding, padding].concat());
+    }
+
+    #[cfg(feature = "png")]
+    #[rstest::rstest]
+    #[case::gray(&[1, 2], &[1, 255, 2, 0])]
+    #[case::gray_alpha(&[1, 90, 2, 90], &[1, 90, 2, 0])]
+    #[case::rgb(&[1, 2, 3, 4, 5, 6], &[1, 2, 3, 255, 4, 5, 6, 0])]
+    #[case::rgba(&[1, 2, 3, 90, 4, 5, 6, 90], &[1, 2, 3, 90, 4, 5, 6, 0])]
+    fn masks_pixels_and_keeps_existing_alpha(#[case] row: &[u8], #[case] masked: &[u8]) {
+        let pixels = TilePixels::padded(row.repeat(2), [2, 2, row.len() / 2], 2, None, "test").unwrap();
+        assert!(pixels.with_alpha().is_none(), "nothing to hide");
+        let pixels = pixels.with_mask(Some(vec![true, false, true, false]));
+        assert_eq!(pixels.with_alpha().unwrap().data(), masked.repeat(2));
     }
 
     #[test]
