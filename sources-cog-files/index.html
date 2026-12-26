@@ -2892,7 +2892,8 @@ Each tile is then one range read.</p>
 </tr>
 </tbody>
 </table>
-<p>Tiles the file does not store (sparse files) and tiles outside the image are served as empty responses.</p>
+<p>Tiles the file does not store (sparse files) and tiles outside the image are served as empty responses.
+Pixels equal to the file's <code>nodata</code> value in every band are transparent, except in JPEG and WebP tiles that are passed through; set <a href="#tile-format"><code>format</code></a> to <code>png</code> or <code>webp</code> to hide them there too.</p>
 <p>Not supported yet:</p>
 <ul>
 <li>elevation data and other images that are not 8-bit (16-bit or floating point)</li>
