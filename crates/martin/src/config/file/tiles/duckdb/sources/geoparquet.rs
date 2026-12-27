@@ -86,6 +86,7 @@ impl GeoParquetLocation {
     }
 }
 
+/// One `GeoParquet` file or remote URL source served as an MVT layer via `DuckDB`.
 #[serde_with::skip_serializing_none]
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, CollectUnrecognizedKeys)]
 #[cfg_attr(feature = "unstable-schemas", derive(schemars::JsonSchema))]

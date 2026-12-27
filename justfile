@@ -96,8 +96,9 @@ gen-schemas: fetch
     #!/usr/bin/env bash
     set -euo pipefail
     mkdir -p schemas
-    # With `rendering`, the spec covers the static-render routes a `-full` release build serves.
-    cargo build --quiet --features unstable-schemas,rendering --bin gen-schemas
+    # With `rendering` and `unstable-duckdb`, the spec covers the static-render
+    # routes a `-full` release build serves and the unstable DuckDB config schema.
+    cargo build --quiet --features unstable-schemas,rendering,unstable-duckdb --bin gen-schemas
     gen="${CARGO_TARGET_DIR:-target}/debug/gen-schemas"
     "$gen" --target config      > schemas/config.json
     # The annotated config doc (markdown wrapping a fenced YAML block) is

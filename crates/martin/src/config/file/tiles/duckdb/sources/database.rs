@@ -11,6 +11,7 @@ use crate::config::file::tiles::duckdb::sources::{DuckDbCfgPublish, DuckDbSource
 use crate::config::file::{CollectUnrecognizedKeys, ConfigFileError, ConfigFileResult, UnrecognizedValues};
 use crate::config::primitives::OptBoolObj;
 
+/// One `DuckDB` database file source whose tables and `(z, x, y)` macros may be published as tiles.
 #[serde_with::skip_serializing_none]
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, CollectUnrecognizedKeys)]
 #[cfg_attr(feature = "unstable-schemas", derive(schemars::JsonSchema))]

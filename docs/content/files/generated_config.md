@@ -3,8 +3,7 @@
 [Schema: `schemas/config.json`](https://github.com/maplibre/martin/blob/main/schemas/config.json).
 
 !!! note
-    The generated reference and its JSON Schema cover the features included during schema generation.
-    Unstable sources such as duckdb are not included.
+    The generated reference and its JSON Schema cover the features included during schema generation, including unstable sources such as `duckdb` (which still require building with `--features=unstable-duckdb`).
 
 ```yaml title="config.yaml"
 # yaml-language-server: $schema=https://raw.githubusercontent.com/maplibre/martin/main/schemas/config.json
@@ -171,6 +170,57 @@ cors:
   # '*' will use the requests `ORIGIN` header
   origin:
     - https://example.org
+# Publish `DuckDB` / `GeoParquet` sources (unstable)
+duckdb:
+  # Bounds behavior for auto-generated `TileJSON` bounds.
+  auto_bounds: quick
+  # Zoom-level bounds for caching the tiles of every `DuckDB` source without its own `cache`.
+  # Overrides the top-level `cache` bounds.
+  cache:
+    # Default maximum zoom level (inclusive) for tile caching.
+    # Tiles further zoomed in than this will bypass the cache entirely.
+    # Can be overridden per-source.
+    # default: null (no upper bound, all zoom levels cached)
+    maxzoom: 14
+    # Default minimum zoom level (inclusive) for tile caching.
+    # Tiles further zoomed out than this will bypass the cache entirely.
+    # Can be overridden with `cache.minzoom` on an individual source.
+    # default: null (no lower bound, all zoom levels cached)
+    minzoom: 0
+  convert_to_mlt:
+    # Allow `FastPFOR` integer compression.
+    allow_fastpfor: null
+    # Allow FSST string compression.
+    allow_fsst: null
+    # Allow string grouping into shared dictionaries.
+    allow_shared_dict: null
+    # How tiles reach the client, which the `web` and `native` profiles and `tessellate: auto` weigh bytes by.
+    #
+    # When unset, `offline`, except that `martin cp --mode bulk` uses `4g` for compressed tiles.
+    network: offline
+    # The tile consumer whose encoder defaults the other fields override.
+    #
+    # When unset, `web`.
+    profile: web
+    # Store the triangles of polygons: `true`, `false`, or `auto` for when they spare `MapLibre Native` more
+    # drawing time than the `network` spends on their bytes.
+    #
+    # When unset, the `profile` decides.
+    tessellate: false
+    # Try sorting features by their feature ID in ascending order.
+    try_id_sort: null
+    # Try sorting features by Hilbert curve index of their first vertex.
+    try_spatial_hilbert_sort: null
+    # Try sorting features by Z-order (Morton) curve index of their first vertex.
+    try_spatial_morton_sort: null
+  # Optional `DuckDB` memory limit in megabytes for each connection.
+  memory_limit_mb: null
+  # Connection pool size used by `DuckDB` sources unless overridden per-source. [default: 4]
+  pool_size: 4
+  # Ordered source definitions.
+  sources: []
+  # Optional `DuckDB` execution thread count for each connection.
+  threads: null
 # Optional endpoints, each off unless enabled here.
 endpoints:
   # Serve `DELETE /cache/{source_id}`, which drops that source's cached tiles. [default: false]

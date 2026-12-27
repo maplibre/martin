@@ -41,8 +41,9 @@ fn is_default_auto_bounds(v: &BoundsCalcType) -> bool {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, CollectUnrecognizedKeys)]
 #[cfg_attr(feature = "unstable-schemas", derive(schemars::JsonSchema))]
 pub struct DuckDbConfig {
-    /// Connection pool size used by `DuckDB` sources unless overridden per-source.
+    /// Connection pool size used by `DuckDB` sources unless overridden per-source. \[default: 4\]
     #[serde(default = "default_pool_size", skip_serializing_if = "is_default_pool_size")]
+    #[cfg_attr(feature = "unstable-schemas", schemars(example = &DEFAULT_POOL_SIZE))]
     pub pool_size: NonZeroUsize,
     /// Optional `DuckDB` execution thread count for each connection.
     pub threads: Option<NonZeroUsize>,
