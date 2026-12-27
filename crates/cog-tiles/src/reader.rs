@@ -9,6 +9,7 @@ use async_tiff::tags::{Compression, PhotometricInterpretation, PlanarConfigurati
 use async_tiff::{ImageFileDirectory, TileByteRange};
 use bytes::Bytes;
 use futures::FutureExt as _;
+use futures::future::try_join;
 
 use crate::backend::{AsyncBackend, TiffBridge};
 use crate::bands::{BandCache, BandKey, FileId};
@@ -215,6 +216,8 @@ struct Level {
     chunks: Chunks,
     /// Image metadata.
     ifd: ImageFileDirectory,
+    /// Transparency mask of the image, tiled like it.
+    mask: Option<ImageFileDirectory>,
 }
 
 impl Level {
@@ -341,6 +344,7 @@ impl<B: AsyncBackend> AsyncCogReader<B> {
         // whose overviews are misaligned still provides the levels that are aligned.
         let mut levels: Vec<Level> = Vec::new();
         let mut skipped = Vec::new();
+        let mut masks = Vec::new();
         for (index, (ifd, chunks)) in ifds.into_iter().zip(chunks).enumerate() {
             let chunks = match chunks {
                 Some(Ok(chunks)) => chunks,
@@ -348,7 +352,10 @@ impl<B: AsyncBackend> AsyncCogReader<B> {
                     skipped.push(reason);
                     continue;
                 }
-                None => continue,
+                None => {
+                    masks.extend(is_mask(&ifd).then_some(ifd));
+                    continue;
+                }
             };
             match make_level(ifd, chunks, index, &georef, width) {
                 Ok(level) if levels.iter().any(|l| l.zoom == level.zoom) => {
@@ -361,6 +368,7 @@ impl<B: AsyncBackend> AsyncCogReader<B> {
                 Err(reason) => skipped.push(reason),
             }
         }
+        attach_masks(&mut levels, masks);
         let Some(max_zoom) = levels.iter().map(|l| l.zoom).max() else {
             return Err(CogError::unsupported(
                 location,
@@ -411,6 +419,12 @@ impl<B: AsyncBackend> AsyncCogReader<B> {
     #[must_use]
     pub fn info(&self) -> &CogInfo {
         &self.info
+    }
+
+    /// Whether any image has a transparency mask, which JPEG tiles passed through as stored cannot show.
+    #[must_use]
+    pub fn has_mask(&self) -> bool {
+        self.levels.iter().flatten().any(|level| level.mask.is_some())
     }
 
     /// Why images that cannot be read as tiles were left out, e.g. an overview that is not aligned to
@@ -484,7 +498,10 @@ impl<B: AsyncBackend> AsyncCogReader<B> {
             return self.read_rows(level, col, row, strips).await.map(Some);
         }
         match self.locate(coord)? {
-            Some(StoredTile { level, col, row, .. }) => self.decode(level, col, row).await.map(Some),
+            Some(StoredTile { level, col, row, .. }) => {
+                let (pixels, mask) = try_join(self.decode(level, col, row), self.read_mask(level, col, row)).await?;
+                Ok(Some(pixels.with_mask(mask)))
+            }
             None => Ok(None),
         }
     }
@@ -565,6 +582,37 @@ impl<B: AsyncBackend> AsyncCogReader<B> {
             return Err(CogError::unsupported(location, UnsupportedReason::DecodedNotEightBit));
         };
         TilePixels::padded(data, shape, self.info.tile_size, self.nodata, location)
+    }
+
+    /// Reads which pixels of internal tile `col`, `row` of `level` have data, if it has a mask.
+    async fn read_mask(&self, level: &Level, col: usize, row: usize) -> CogResult<Option<Vec<bool>>> {
+        let Some(mask) = &level.mask else {
+            return Ok(None);
+        };
+        let location = self.bridge.0.location();
+        let is_sparse = match mask.tile_byte_range(col, row) {
+            Some(TileByteRange::Chunky(range)) => range.is_empty(),
+            Some(TileByteRange::Planar(ranges)) => ranges.iter().all(Range::is_empty),
+            None => false,
+        };
+        if is_sparse {
+            // GDAL reads a mask tile that is not stored as all empty.
+            let size = self.info.tile_size as usize;
+            return Ok(Some(vec![false; size * size]));
+        }
+        let tile = mask
+            .fetch_tile(col, row, &self.bridge)
+            .await
+            .map_err(|e| unwrap_tiff_error(location, e))?;
+        let (data, ..) = tile
+            .decode(&self.decoders)
+            .map_err(|e| CogError::tiff(location, e))?
+            .into_inner();
+        let async_tiff::TypedArray::Bool(data) = data else {
+            // Only 1-bit masks are kept when opening.
+            return Ok(None);
+        };
+        Ok(Some(data))
     }
 
     /// Image for `zoom`, if any.
@@ -686,6 +734,34 @@ fn choose_encoding(ifd: &ImageFileDirectory, location: &str) -> CogResult<(TileF
     }
 }
 
+/// Returns whether an IFD is a transparency mask of another image.
+fn is_mask(ifd: &ImageFileDirectory) -> bool {
+    const MASK: u32 = 0b100;
+    ifd.new_subfile_type().unwrap_or(0) & MASK != 0
+}
+
+/// Gives each level the mask of its image, if `masks` has one.
+fn attach_masks(levels: &mut [Level], mut masks: Vec<ImageFileDirectory>) {
+    for level in levels {
+        level.mask = masks
+            .iter()
+            .position(|mask| masks_image(mask, &level.ifd))
+            .map(|index| masks.swap_remove(index));
+    }
+}
+
+/// Returns whether `mask` is a 1-bit mask that can be decoded and is tiled exactly like `image`.
+fn masks_image(mask: &ImageFileDirectory, image: &ImageFileDirectory) -> bool {
+    matches!(chunking(mask), Chunking::Tiles { .. })
+        && chunking(mask) == chunking(image)
+        && (mask.image_width(), mask.image_height()) == (image.image_width(), image.image_height())
+        && mask.bits_per_sample() == [1]
+        && matches!(
+            mask.compression(),
+            Compression::None | Compression::Deflate | Compression::OldDeflate | Compression::LZW | Compression::ZSTD
+        )
+}
+
 /// Returns whether an IFD is the full-resolution image or an overview, or why a page was skipped.
 pub(crate) fn is_image(
     index: usize,
@@ -694,11 +770,10 @@ pub(crate) fn is_image(
 ) -> Result<bool, SkippedImage> {
     const REDUCED_RESOLUTION: u32 = 0b001;
     const PAGE: u32 = 0b010;
-    const MASK: u32 = 0b100;
-    let subfile = ifd.new_subfile_type().unwrap_or(0);
-    if subfile & MASK != 0 {
+    if is_mask(ifd) {
         return Ok(false);
     }
+    let subfile = ifd.new_subfile_type().unwrap_or(0);
     if index == 0 || subfile & REDUCED_RESOLUTION != 0 {
         return Ok(true);
     }
@@ -840,5 +915,6 @@ fn make_level(
         rows: first_row..first_row + row_count,
         chunks,
         ifd,
+        mask: None,
     })
 }

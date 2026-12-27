@@ -41,12 +41,12 @@ impl TileEncoding {
     }
 
     /// Encodes one decoded tile on the calling task, naming `location` in errors.
-    /// Pixels that hold only the file's nodata value are transparent.
+    /// Pixels that hold only the file's nodata value, or that its mask hides, are transparent.
     ///
     /// # Errors
     /// Returns an error if `pixels` has more than four bands, or the encoder fails.
     pub fn encode(self, pixels: &TilePixels, location: &str) -> CogResult<Bytes> {
-        let masked = pixels.with_nodata_alpha();
+        let masked = pixels.with_alpha();
         let pixels = masked.as_ref().unwrap_or(pixels);
         let channels = Channels::of(pixels.bands()).ok_or_else(|| {
             CogError::unsupported(

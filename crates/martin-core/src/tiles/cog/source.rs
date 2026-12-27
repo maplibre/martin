@@ -102,8 +102,9 @@ where
 /// Tile source that reads from one `Cloud Optimized GeoTIFF` file, or from a mosaic of them.
 ///
 /// Every COG must be tiled on the `WebMercatorQuad` grid, so each served tile is one internal
-/// tile of a file: JPEG and WebP tiles are returned as stored, others are re-encoded as PNG,
-/// unless [`with_encoding`](Self::with_encoding) re-encodes every tile.
+/// tile of a file: JPEG and WebP tiles are returned as stored, others are re-encoded as PNG, and
+/// those of a single JPEG file with a transparency mask as WebP, unless
+/// [`with_encoding`](Self::with_encoding) re-encodes every tile.
 #[derive(Clone, Debug)]
 pub struct CogSource {
     id: String,
@@ -123,7 +124,9 @@ impl CogSource {
         let location = reader.backend().location().to_owned();
         warn_skipped_images(&location, reader.skipped_images());
         let info = *reader.info();
-        Self::from_info(id, CogTiles::File(Arc::new(reader)), &info, location, cache_zoom)
+        let encoding = default_encoding(&info, reader.has_mask());
+        let source = Self::from_info(id, CogTiles::File(Arc::new(reader)), &info, location, cache_zoom)?;
+        Ok(source.with_encoding(encoding))
     }
 
     /// Creates a COG source backed by an arbitrary `object_store` implementation.
@@ -140,7 +143,9 @@ impl CogSource {
         let reader = AsyncCogReader::try_from_backend(backend).await?;
         warn_skipped_images(&location, reader.skipped_images());
         let info = *reader.info();
-        Self::from_info(id, CogTiles::ObjectStore(Arc::new(reader)), &info, location, cache_zoom)
+        let encoding = default_encoding(&info, reader.has_mask());
+        let source = Self::from_info(id, CogTiles::ObjectStore(Arc::new(reader)), &info, location, cache_zoom)?;
+        Ok(source.with_encoding(encoding))
     }
 
     fn from_info(
@@ -244,6 +249,11 @@ impl CogSource {
     }
 }
 
+/// How a file's tiles are encoded unless configured: JPEG cannot show a transparency mask, so WebP is used.
+fn default_encoding(info: &CogInfo, has_mask: bool) -> Option<TileEncoding> {
+    (has_mask && info.format == TileFormat::Jpeg).then_some(TileEncoding::Webp { quality: Some(80) })
+}
+
 /// The Martin form of a tile format, if Martin serves it.
 fn martin_format(format: TileFormat) -> Option<Format> {
     match format {
@@ -330,7 +340,8 @@ mod tests {
     use std::sync::Arc;
 
     use approx::{abs_diff_eq, assert_abs_diff_eq};
-    use martin_tile_utils::TileCoord;
+    use cog_tiles::TileEncoding;
+    use martin_tile_utils::{Format, TileCoord, TileInfo};
     use object_store::memory::InMemory;
     use object_store::{ObjectStoreExt as _, PutPayload};
     use rstest::rstest;
@@ -393,6 +404,36 @@ mod tests {
             .unwrap();
 
         assert!(!tile.is_empty());
+    }
+
+    #[rstest]
+    #[case::mask("rgb_jpeg_mask.tif", None, Format::Webp)]
+    #[case::mask_with_format("rgb_jpeg_mask.tif", Some(TileEncoding::Png), Format::Png)]
+    #[case::no_mask("rgb_jpeg.tif", None, Format::Jpeg)]
+    #[tokio::test]
+    async fn masked_jpeg_is_webp_unless_configured(
+        #[case] name: &str,
+        #[case] encoding: Option<TileEncoding>,
+        #[case] expected: Format,
+    ) {
+        let path = Path::new("../../tests/fixtures/cog/synthetic").join(name);
+        let source = CogSource::new(name.to_owned(), path, CacheZoomRange::default())
+            .await
+            .unwrap()
+            .with_encoding(encoding);
+        assert_eq!(source.get_tile_info().format, expected);
+        assert_eq!(source.get_tilejson().other["format"], expected.to_string());
+
+        // The mask hides the leftmost 100 columns of the image, which is two tiles wide.
+        let center = source.get_tilejson().center.unwrap();
+        let left = source.get_tilejson().bounds.unwrap().left;
+        let (x, y) = martin_tile_utils::tile_index(f64::midpoint(left, center.longitude), center.latitude, 16);
+        let tile = source.get_tile(TileCoord::new_unchecked(16, x, y), None).await.unwrap();
+        assert_eq!(TileInfo::detect(&tile).format, expected);
+        let pixels = image::load_from_memory(&tile).unwrap().to_rgba8();
+        let hidden_alpha = if expected == Format::Jpeg { 255 } else { 0 };
+        assert_eq!(pixels.get_pixel(50, 128).0[3], hidden_alpha);
+        assert_eq!(pixels.get_pixel(150, 128).0[3], 255);
     }
 
     #[tokio::test]
@@ -476,7 +517,7 @@ mod tests {
         top: 42.000_325_148_316_2,
         right: -121.333_007_812_499_96,
         bottom: 41.934_976_500_546_576,
-    }, 13, 17, 512, "jpeg")]
+    }, 13, 17, 512, "webp")]
     #[case("usda_naip_512_webp_z5".to_owned(), Center {
         longitude: -121.354_980_468_749_96,
         latitude: 41.967_659_203_678_146,

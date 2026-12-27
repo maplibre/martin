@@ -52,18 +52,27 @@ async fn jpeg_tiles_pass_through_as_standalone_images() {
     assert_eq!(decode_jpeg(&overview.unwrap()).0, 256);
 }
 
+#[cfg(feature = "png")]
+#[rstest]
+#[case::nodata("rgb_nodata.tif")]
+#[case::mask("rgb_mask.tif")]
+#[case::jpeg_mask("rgb_jpeg_mask.tif")]
 #[tokio::test]
-async fn nodata_pixels_are_transparent() {
-    let reader = open("rgb_nodata.tif").await;
-    let tile = reader.get_tile(z16(0, 0)).await.unwrap().unwrap();
+async fn empty_pixels_are_transparent(#[case] name: &str) {
+    let reader = open(name).await;
+    let png = async |coord| {
+        let pixels = reader.get_tile_pixels(coord).await.unwrap().unwrap();
+        cog_tiles::TileEncoding::Png.encode(&pixels, name).unwrap()
+    };
+    let tile = png(z16(0, 0)).await;
     let (_, _, bands, pixels) = decode_png(&tile);
     assert_eq!(bands, 4);
     for (i, pixel) in pixels.as_chunks::<4>().0.iter().enumerate() {
         assert_eq!(pixel[3], if i % 256 < 100 { 0 } else { 255 }, "pixel {i}");
     }
 
-    let tile = reader.get_tile(z16(1, 0)).await.unwrap().unwrap();
-    assert_eq!(decode_png(&tile).2, 3, "a tile without nodata pixels stays RGB");
+    let tile = png(z16(1, 0)).await;
+    assert_eq!(decode_png(&tile).2, 3, "a tile without empty pixels stays RGB");
 }
 
 #[tokio::test]
@@ -140,6 +149,24 @@ async fn sparse_tiles_are_none() {
     let reader = open("sparse.tif").await;
     assert!(reader.get_tile(z16(0, 0)).await.unwrap().is_some());
     assert!(reader.get_tile(z16(1, 1)).await.unwrap().is_none());
+}
+
+#[cfg(feature = "png")]
+#[rstest]
+#[case::chunky(1.0)]
+#[case::planar(2.0)]
+#[tokio::test]
+async fn sparse_mask_tiles_hide_everything(#[case] planar_configuration: f64) {
+    let backend = patched("rgb_mask.tif", |bytes| {
+        patch_page_tag(bytes, 1, 284, 0, |_| planar_configuration);
+        patch_page_tag(bytes, 1, 325, 0, |_| 0.0);
+    });
+    let reader = AsyncCogReader::try_from_backend(backend).await.unwrap();
+    let pixels = reader.get_tile_pixels(z16(0, 0)).await.unwrap().unwrap();
+    let png = cog_tiles::TileEncoding::Png.encode(&pixels, "sparse mask").unwrap();
+    let (_, _, bands, data) = decode_png(&png);
+    assert_eq!(bands, 4);
+    assert!(data.as_chunks::<4>().0.iter().all(|pixel| pixel[3] == 0));
 }
 
 #[rstest]
