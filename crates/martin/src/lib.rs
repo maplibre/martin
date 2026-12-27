@@ -2,7 +2,7 @@
 #![forbid(unsafe_code)]
 #![cfg_attr(
     all(test, target_os = "macos"),
-    expect(
+    allow(
         linker_messages,
         reason = "remove once closed: https://github.com/rust-lang/rust/issues/159105"
     )
