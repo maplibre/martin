@@ -421,6 +421,12 @@ impl<B: AsyncBackend> AsyncCogReader<B> {
         &self.info
     }
 
+    /// Whether any image has a transparency mask, which JPEG tiles passed through as stored cannot show.
+    #[must_use]
+    pub fn has_mask(&self) -> bool {
+        self.levels.iter().flatten().any(|level| level.mask.is_some())
+    }
+
     /// Why images that cannot be read as tiles were left out, e.g. an overview that is not aligned to
     /// the tile grid. Empty when every image is used.
     #[must_use]

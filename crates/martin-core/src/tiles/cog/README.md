@@ -8,6 +8,7 @@ or from a mosaic of many files, each covering one tile at the mosaic's file zoom
 Each image in a COG (the full-resolution image and each overview) serves one zoom level, and each
 served tile is exactly one internal tile of that image, so nothing is resampled:
 JPEG and WebP tiles are returned as stored (with `JPEGTables` merged for JPEG),
+except that a JPEG file with a transparency mask is re-encoded as WebP, and
 other 8-bit layouts are re-encoded as PNG. Tiles the file does not store, or that lie outside the
 image, are empty.
 

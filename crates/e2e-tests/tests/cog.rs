@@ -94,7 +94,7 @@ async fn a_directory_publishes_a_source_per_file() {
             "content_type": "image/png"
           },
           "usda_naip_512_jpeg_z5": {
-            "content_type": "image/jpeg"
+            "content_type": "image/webp"
           },
           "usda_naip_512_webp_z5": {
             "content_type": "image/webp"
@@ -568,7 +568,7 @@ async fn a_cog_url_is_read_over_http_using_ranges() {
 #[case::none_128("usda_naip_128_none_z2", 18, 19, 128, "png")]
 #[case::lzw_256("usda_naip_256_lzw_z3", 16, 18, 256, "png")]
 #[case::deflate_512("usda_naip_512_deflate_z2", 16, 17, 512, "png")]
-#[case::jpeg_512("usda_naip_512_jpeg_z5", 13, 17, 512, "jpeg")]
+#[case::jpeg_with_mask_512("usda_naip_512_jpeg_z5", 13, 17, 512, "webp")]
 #[case::webp_512("usda_naip_512_webp_z5", 13, 17, 512, "webp")]
 #[tokio::test]
 async fn the_tilejson_reports_the_zoom_range_each_overview_resolves_to(
@@ -636,10 +636,10 @@ async fn the_tilejson_bounds_are_the_area_the_image_covers() {
 #[case::none_128("usda_naip_128_none_z2/18/42712/97343", "image/png", ImageFormat::Png, 128)]
 #[case::lzw_256("usda_naip_256_lzw_z3/16/10677/24336", "image/png", ImageFormat::Png, 256)]
 #[case::deflate_512("usda_naip_512_deflate_z2/16/10677/24336", "image/png", ImageFormat::Png, 512)]
-#[case::jpeg_512("usda_naip_512_jpeg_z5/13/1334/3042", "image/jpeg", ImageFormat::Jpeg, 512)]
+#[case::jpeg_with_mask_512("usda_naip_512_jpeg_z5/13/1334/3042", "image/webp", ImageFormat::WebP, 512)]
 #[case::webp_512("usda_naip_512_webp_z5/13/1334/3042", "image/webp", ImageFormat::WebP, 512)]
 #[tokio::test]
-async fn every_compression_serves_a_tile_of_the_images_own_format(
+async fn every_compression_serves_a_tile_of_its_format(
     #[case] path: &str,
     #[case] content_type: &str,
     #[case] format: ImageFormat,

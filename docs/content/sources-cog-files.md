@@ -48,11 +48,13 @@ GDAL produces such files with `-co TILING_SCHEME=GoogleMapsCompatible -co ALIGNE
 | compression              | bands                                  | served as            |
 |--------------------------|----------------------------------------|----------------------|
 | JPEG                     | 8-bit gray, YCbCr, or RGB              | JPEG, passed through |
+| JPEG, with a mask        | 8-bit gray, YCbCr, or RGB              | WebP                 |
 | JPEG                     | 8-bit RGBA                             | PNG                  |
 | WebP                     | 8-bit RGB or RGBA                      | WebP, passed through |
 | None, LZW, Deflate, ZSTD | 8-bit gray, gray + alpha, RGB, or RGBA | PNG                  |
 | None, in strips          | 8-bit gray, gray + alpha, RGB, or RGBA | PNG                  |
 
+The files of a mosaic are passed through even with a mask.
 Tiles the file does not store (sparse files) and tiles outside the image are served as empty responses.
 Pixels equal to the file's `nodata` value in every band, or hidden by its transparency mask, are transparent, except in JPEG and WebP tiles that are passed through; set [`format`](#tile-format) to `png` or `webp` to hide them there too.
 
