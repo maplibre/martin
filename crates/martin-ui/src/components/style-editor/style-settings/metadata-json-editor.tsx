@@ -15,8 +15,7 @@ export interface MetadataJsonEditorProps {
 }
 
 type Parsed =
-  | { ok: true; value: Record<string, unknown> | undefined }
-  | { ok: false; error: string };
+  { ok: true; value: Record<string, unknown> | undefined } | { ok: false; error: string };
 
 function parse(text: string): Parsed {
   if (text.trim() === '') return { ok: true, value: undefined };
