@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 
 use image::RgbaImage;
 pub use mln_rs::mln_engine::camera::CameraOptions;
+use mln_rs::mln_engine::camera::{BearingLimit, CameraSettingsOptions, PitchLimit};
 use mln_rs::mln_engine::map::MapEvent;
 pub use mln_rs::mln_engine::map::MapMode;
 pub use mln_rs::mln_style::geo::LatLng;
@@ -139,6 +140,11 @@ impl Renderer {
             scale_factor: pixel_ratio,
             system_fonts: false,
             ..MapOptions::default()
+        })?;
+        map.set_camera_settings(&CameraSettingsOptions {
+            max_pitch: Some(PitchLimit::Fixed(60.0)),
+            bearing: Some(BearingLimit::Free),
+            ..CameraSettingsOptions::default()
         })?;
         map.set_target(MapTarget::Offscreen {
             size,
