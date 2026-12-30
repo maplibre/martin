@@ -198,7 +198,8 @@ impl TileSources {
 
     /// Registers a named combination of tile sources that serves like a single source.
     ///
-    /// Every member must name a registered tile source, not another alias.
+    /// No member may name another alias.
+    /// Members may still be loading, so call [`Self::check_alias`] once the sources have loaded.
     /// An alias may share the name of a source it references.
     /// Requests for such a name serve the alias.
     pub fn add_alias(&self, name: String, sources: Vec<String>) -> Result<(), TileAliasError> {
@@ -215,17 +216,23 @@ impl TileSources {
                 max: MAX_SOURCE_IDS_PER_REQUEST,
             });
         }
+        if let Some(nested) = sources.iter().find(|source| self.aliases.contains_key(*source)) {
+            return Err(TileAliasError::AliasWithinAlias {
+                source_id: nested.clone(),
+                alias: name,
+            });
+        }
+        self.aliases.insert(name, sources);
+        Ok(())
+    }
+
+    /// Checks that every member of an alias names a registered tile source.
+    pub fn check_alias(&self, name: &str, sources: &[String]) -> Result<(), TileAliasError> {
         let mut members = Vec::with_capacity(sources.len());
-        for source in &sources {
-            if self.aliases.contains_key(source) {
-                return Err(TileAliasError::AliasWithinAlias {
-                    alias: name,
-                    source_id: source.clone(),
-                });
-            }
+        for source in sources {
             let Some(entry) = self.sources.get(source) else {
                 return Err(TileAliasError::AliasSourceNotFound {
-                    alias: name,
+                    alias: name.to_owned(),
                     source_id: source.clone(),
                 });
             };
@@ -233,18 +240,17 @@ impl TileSources {
         }
         // Interned so a request for the alias, or for the same list spelled out, shares one cache entry.
         let _set = SourceId::intern_set(&members);
-        if self.sources.contains_key(&name) {
+        if self.sources.contains_key(name) {
             info!(
-                source.alias = %name,
+                source.alias = name,
                 "Tile source alias shadows a tile source of the same name; requests for it will serve the alias"
             );
         }
         info!(
-            source.alias = %name,
+            source.alias = name,
             source.ids = %sources.join(", "),
             "Configured tile source alias"
         );
-        self.aliases.insert(name, sources);
         Ok(())
     }
 
@@ -525,7 +531,7 @@ mod tests {
     fn an_alias_must_name_registered_sources_and_never_another_alias() {
         let sources = sources_with_one_valid();
         assert!(matches!(
-            sources.add_alias("cities".to_owned(), vec!["missing".to_owned()]),
+            sources.check_alias("cities", &["missing".to_owned()]),
             Err(TileAliasError::AliasSourceNotFound { .. })
         ));
         sources

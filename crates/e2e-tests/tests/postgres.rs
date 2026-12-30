@@ -2267,3 +2267,42 @@ async fn a_table_in_wgs84_keeps_its_features_next_to_the_antimeridian() {
     martin.stop().await;
     assert_tile_grid_warnings(&mut martin);
 }
+
+/// Regression test for <https://github.com/maplibre/martin/issues/4236>: the tables load after the config is resolved.
+#[tokio::test]
+async fn an_alias_combines_postgres_tables() {
+    let mut martin = Martin::builder()
+        .with_postgres()
+        .config(indoc! {"
+            postgres:
+              connection_string: ${DATABASE_URL}
+              auto_publish: false
+              tables:
+                points1:
+                  schema: public
+                  table: points1
+                  srid: 4326
+                  geometry_column: geom
+                points2:
+                  schema: public
+                  table: points2
+                  srid: 4326
+                  geometry_column: geom
+            aliases:
+              both: [points1, points2]
+        "})
+        .start()
+        .await
+        .expect("failed to start martin");
+
+    let catalog = martin.get("/catalog").await.json();
+    assert!(catalog["tiles"]["both"].is_object(), "{catalog}");
+
+    let aliased = martin.get("/both/0/0/0").await;
+    assert_eq!(aliased.status(), 200);
+    let explicit = martin.get("/points1,points2/0/0/0").await;
+    assert_eq!(aliased.body(), explicit.body());
+
+    martin.stop().await;
+    martin.assert_log_contains("Configured tile source alias");
+}
