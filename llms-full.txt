@@ -2218,6 +2218,19 @@ pmtiles:
     tiles: s3://my-bucket/tiles.pmtiles
 ```
 
+If a web server needs a login, set the HTTP `headers` to send on the source:
+
+```yaml
+pmtiles:
+  sources:
+    private:
+      path: https://example.com/tiles.pmtiles
+      headers:
+        Authorization: Bearer ${API_TOKEN}
+```
+
+The headers are only sent for that source, and `--save-config` leaves them out.
+
 Remote files are read with byte-range requests, so Martin fetches only the metadata and tile or image chunks it needs instead of downloading the complete object first. The same option names and credential-resolution rules apply to PMTiles and COG sources. Place these options directly under the source kind's `pmtiles` or `cog` configuration section.
 
 ### HTTP(S)
