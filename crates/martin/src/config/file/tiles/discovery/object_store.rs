@@ -44,9 +44,15 @@ impl ObjectStoreSourceBuilder {
     async fn build(&self, id: String, url: Url, cache: CachePolicy) -> SourceBuildResult<BuiltSource> {
         match self {
             #[cfg(feature = "pmtiles")]
-            Self::Pmtiles(config) => config.new_sources_url(id, url, cache).await.map(|s| s.boxed().into()),
+            Self::Pmtiles(config) => config
+                .new_sources_url(id, url, BTreeMap::new(), cache)
+                .await
+                .map(|s| s.boxed().into()),
             #[cfg(feature = "cog")]
-            Self::Cog(config) => config.new_sources_url(id, url, cache).await.map(|s| s.boxed().into()),
+            Self::Cog(config) => config
+                .new_sources_url(id, url, BTreeMap::new(), cache)
+                .await
+                .map(|s| s.boxed().into()),
         }
     }
 }

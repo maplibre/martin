@@ -113,4 +113,17 @@ pmtiles:
     tiles: s3://my-bucket/tiles.pmtiles
 ```
 
+If a web server needs a login, set the HTTP `headers` to send on the source:
+
+```yaml
+pmtiles:
+  sources:
+    private:
+      path: https://example.com/tiles.pmtiles
+      headers:
+        Authorization: Bearer ${API_TOKEN}
+```
+
+The headers are only sent for that source, and `--save-config` leaves them out.
+
 --8<-- "object-store/configuration.md"

@@ -361,6 +361,65 @@ impl ObjectStoreConfig {
         }
     }
 
+    /// Builds the store for `url` like [`Self::parse_url_opts`], sending `headers` with every request.
+    #[cfg(any(feature = "pmtiles", feature = "cog"))]
+    pub(crate) fn parse_url_with_headers(
+        &self,
+        url: &Url,
+        headers: BTreeMap<String, String>,
+    ) -> object_store::Result<(Box<dyn ObjectStore>, object_store::path::Path)> {
+        if headers.is_empty() {
+            return self.parse_url_opts(url);
+        }
+        let refuse = |reason: &'static str| object_store::Error::Generic {
+            store: "HttpStore",
+            source: reason.into(),
+        };
+        if !matches!(url.scheme(), "http" | "https") {
+            return Err(refuse("`headers` are only supported for http and https URLs"));
+        }
+        // Always plain HTTP, also for a host `object_store` knows as a bucket, which signs its own requests.
+        let path = object_store::path::Path::from_url_path(url.path())?;
+        let headers = (&headers.into_iter().collect::<HashMap<_, _>>())
+            .try_into()
+            .ok()
+            .ok_or_else(|| refuse("`headers` contain an invalid HTTP header name or value"))?;
+        let store = self.http_store(url, ClientOptions::new().with_default_headers(headers))?;
+        Ok((store, path))
+    }
+
+    fn http_store(&self, url: &Url, client: ClientOptions) -> object_store::Result<Box<dyn ObjectStore>> {
+        let allow_http = self.options.get("allow_http").is_some_and(|value| is_truthy(value));
+        if url.scheme() == "http" && !allow_http {
+            return Err(object_store::Error::Generic {
+                store: "HttpStore",
+                source: "plain http is refused unless `allow_http` is set to `true`".into(),
+            });
+        }
+        // Carry the URL query onto every request: the backend stores only the origin and
+        // builds per-object URLs by extending the path, so a query (e.g. a presigned or
+        // token-authenticated URL) must be pinned onto the base. The fragment is auth
+        // local and must never be sent.
+        let mut base = url[..url::Position::BeforePath].to_string();
+        if let Some(query) = url.query() {
+            base.push('?');
+            base.push_str(query);
+        }
+        let client = self
+            .options
+            .iter()
+            .fold(client, |client, (key, value)| match key.parse() {
+                Ok(key) => client.with_config(key, value),
+                Err(_) => client,
+            });
+        let store = HttpBuilder::new()
+            .with_url(base)
+            .with_client_options(client)
+            .with_http_connector(self.http_clients.clone())
+            .build()?;
+        Ok(Box::new(store))
+    }
+
     /// Builds the store for `url`, sharing HTTP connection pools across sources.
     #[expect(clippy::wildcard_enum_match_arm, reason = "ObjectStoreScheme is non-exhaustive")]
     #[cfg_attr(
@@ -391,25 +450,7 @@ impl ObjectStoreConfig {
             ObjectStoreScheme::AmazonS3 => Box::new(self.s3_builder(url).build()?),
             ObjectStoreScheme::GoogleCloudStorage => Box::new(with_options!(GoogleCloudStorageBuilder, url).build()?),
             ObjectStoreScheme::MicrosoftAzure => Box::new(with_options!(MicrosoftAzureBuilder, url).build()?),
-            ObjectStoreScheme::Http => {
-                let allow_http = self.options.get("allow_http").is_some_and(|value| is_truthy(value));
-                if url.scheme() == "http" && !allow_http {
-                    return Err(object_store::Error::Generic {
-                        store: "HttpStore",
-                        source: "plain http is refused unless `allow_http` is set to `true`".into(),
-                    });
-                }
-                // Carry the URL query onto every request: the backend stores only the origin and
-                // builds per-object URLs by extending the path, so a query (e.g. a presigned or
-                // token-authenticated URL) must be pinned onto the base. The fragment is auth
-                // local and must never be sent.
-                let mut base = url[..url::Position::BeforePath].to_string();
-                if let Some(query) = url.query() {
-                    base.push('?');
-                    base.push_str(query);
-                }
-                Box::new(with_options!(HttpBuilder, base).build()?)
-            }
+            ObjectStoreScheme::Http => self.http_store(url, ClientOptions::new())?,
             _ => return object_store::parse_url_opts(url, &self.options),
         };
         Ok((store, path))
@@ -764,7 +805,8 @@ impl CredentialProvider for AwsSdkCredentialProvider {
 #[cfg(all(test, feature = "cog"))]
 mod cog_tests {
     use object_store::ObjectStoreExt as _;
-    use wiremock::matchers::{method, path};
+    use rstest::rstest;
+    use wiremock::matchers::{header, method, path};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
     use crate::config::file::cog::CogConfig;
@@ -837,5 +879,55 @@ mod cog_tests {
 
         assert_eq!(metadata.size, 42);
         assert_eq!(metadata.e_tag.as_deref(), Some("\"fixture\""));
+    }
+
+    #[tokio::test]
+    async fn headers_are_sent_only_for_the_source_that_sets_them() {
+        let server = MockServer::start().await;
+        for name in ["one", "two"] {
+            Mock::given(method("HEAD"))
+                .and(path(format!("/{name}.tif")))
+                .and(header("Authorization", format!("Bearer {name}")))
+                .respond_with(ResponseTemplate::new(200).insert_header("content-length", "42"))
+                .mount(&server)
+                .await;
+        }
+
+        let mut cog = CogConfig::default();
+        cog.unrecognized
+            .insert("allow_http".to_owned(), serde_json::json!(true));
+        cog.finalize().await.unwrap();
+        for (name, token, accepted) in [
+            ("one", Some("Bearer one"), true),
+            ("two", Some("Bearer two"), true),
+            ("one", Some("Bearer two"), false),
+            ("one", None, false),
+        ] {
+            let url = url::Url::parse(&format!("{}/{name}.tif", server.uri())).unwrap();
+            let headers = token.map(|token| ("Authorization".to_owned(), token.to_owned()));
+            let (store, object_path) = cog
+                .object_store
+                .parse_url_with_headers(&url, headers.into_iter().collect())
+                .unwrap();
+            assert_eq!(store.head(&object_path).await.is_ok(), accepted, "{name} {token:?}");
+        }
+    }
+
+    #[rstest]
+    #[case::not_http("s3://bucket/image.tif", "Authorization", "Bearer secret")]
+    #[case::bad_name("https://example.com/image.tif", "bad name", "secret")]
+    #[case::bad_value("https://example.com/image.tif", "Authorization", "secret\n")]
+    fn unusable_headers_are_refused_without_naming_their_value(
+        #[case] url: &str,
+        #[case] name: &str,
+        #[case] value: &str,
+    ) {
+        let headers = [(name.to_owned(), value.to_owned())].into();
+        let error = CogConfig::default()
+            .object_store
+            .parse_url_with_headers(&url::Url::parse(url).unwrap(), headers)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("`headers`") && !error.contains("secret"), "{error}");
     }
 }

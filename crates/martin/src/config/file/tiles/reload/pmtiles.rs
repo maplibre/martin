@@ -226,6 +226,7 @@ mod tests {
         sources.insert(
             "remote_a".to_owned(),
             FileConfigSrc::Obj(Box::new(FileConfigSource {
+                headers: BTreeMap::new(),
                 tile_grid: None,
                 path: PathBuf::from("s3://bucket/file.pmtiles"),
                 cache: CachePolicy::default(),

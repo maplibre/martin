@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::fmt::Debug;
 use std::path::PathBuf;
 
@@ -65,7 +66,13 @@ impl TileSourceConfiguration for MbtConfig {
         clippy::unused_async_trait_impl,
         reason = "the trait method is async, this one returns an error right away"
     )]
-    async fn new_sources_url(&self, _id: String, url: Url, _cache: CachePolicy) -> SourceBuildResult<BackendSource> {
+    async fn new_sources_url(
+        &self,
+        _id: String,
+        url: Url,
+        _headers: BTreeMap<String, String>,
+        _cache: CachePolicy,
+    ) -> SourceBuildResult<BackendSource> {
         Err(SourceBuildError::UnsupportedUrl { url: url.to_string() })
     }
 }
@@ -143,6 +150,7 @@ mod tests {
                 (
                     "pm-src2".to_owned(),
                     FileConfigSrc::Obj(Box::new(FileConfigSource {
+                        headers: BTreeMap::new(),
                         tile_grid: None,
                         path: PathBuf::from("/tmp/file.ext"),
                         #[cfg(feature = "_tiles")]
@@ -165,6 +173,7 @@ mod tests {
                 (
                     "pm-src4".to_owned(),
                     FileConfigSrc::Obj(Box::new(FileConfigSource {
+                        headers: BTreeMap::new(),
                         tile_grid: None,
                         path: PathBuf::from("https://example.org/file4.ext"),
                         #[cfg(feature = "_tiles")]
@@ -183,6 +192,7 @@ mod tests {
                 (
                     "pm-src5".to_owned(),
                     FileConfigSrc::Obj(Box::new(FileConfigSource {
+                        headers: BTreeMap::new(),
                         tile_grid: None,
                         path: PathBuf::from("/tmp/cached.ext"),
                         #[cfg(feature = "_tiles")]

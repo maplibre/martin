@@ -608,6 +608,7 @@ mod tests {
             sources: BTreeMap::from([(
                 "configured".to_owned(),
                 FileConfigSrc::Obj(Box::new(FileConfigSource {
+                    headers: BTreeMap::new(),
                     path: configured.clone(),
                     #[cfg(feature = "_tiles")]
                     convert_to_mlt: None,
@@ -665,6 +666,7 @@ mod tests {
                 (
                     "overridden".to_owned(),
                     FileConfigSrc::Obj(Box::new(FileConfigSource {
+                        headers: BTreeMap::new(),
                         tile_grid: None,
                         path: overridden.clone(),
                         convert_to_mlt: Some(AutoOption::Disabled),
@@ -727,6 +729,7 @@ mod tests {
             sources: BTreeMap::from([(
                 "pinned".to_owned(),
                 FileConfigSrc::Obj(Box::new(FileConfigSource {
+                    headers: BTreeMap::new(),
                     tile_grid: None,
                     path: pinned.clone(),
                     #[cfg(feature = "_tiles")]
