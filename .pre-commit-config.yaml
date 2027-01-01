@@ -138,9 +138,9 @@ repos:
     hooks:
       - id: biome-check
         args: [ --error-on-warnings ]
-        additional_dependencies: [ "@biomejs/biome@2.6.9" ]
+        additional_dependencies: [ "@biomejs/biome@2.6.11" ]
       - id: biome-format
-        additional_dependencies: [ "@biomejs/biome@2.6.9" ]
+        additional_dependencies: [ "@biomejs/biome@2.6.11" ]
 
   - repo: local
     hooks:

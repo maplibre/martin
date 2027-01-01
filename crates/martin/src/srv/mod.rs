@@ -9,7 +9,7 @@
 #[cfg(feature = "resources")]
 mod fonts;
 #[cfg(all(feature = "resources", feature = "unstable-schemas"))]
-pub use fonts::{__path_get_font, get_font};
+pub use fonts::{__path_get_font, __path_get_fontstacks, get_font, get_fontstacks};
 
 mod server;
 #[cfg(feature = "unstable-schemas")]
