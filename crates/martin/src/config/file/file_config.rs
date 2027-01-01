@@ -427,7 +427,7 @@ impl FileConfigSrc {
     }
 
     #[cfg(feature = "_tiles")]
-    fn headers(&self) -> &BTreeMap<String, String> {
+    pub(crate) fn headers(&self) -> &BTreeMap<String, String> {
         static NONE: BTreeMap<String, String> = BTreeMap::new();
         match self {
             Self::Path(_) => &NONE,

@@ -366,7 +366,7 @@ impl ObjectStoreConfig {
     pub(crate) fn parse_url_with_headers(
         &self,
         url: &Url,
-        headers: BTreeMap<String, String>,
+        headers: &BTreeMap<String, String>,
     ) -> object_store::Result<(Box<dyn ObjectStore>, object_store::path::Path)> {
         if headers.is_empty() {
             return self.parse_url_opts(url);
@@ -380,7 +380,7 @@ impl ObjectStoreConfig {
         }
         // Always plain HTTP, also for a host `object_store` knows as a bucket, which signs its own requests.
         let path = object_store::path::Path::from_url_path(url.path())?;
-        let headers = (&headers.into_iter().collect::<HashMap<_, _>>())
+        let headers = (&headers.clone().into_iter().collect::<HashMap<_, _>>())
             .try_into()
             .ok()
             .ok_or_else(|| refuse("`headers` contain an invalid HTTP header name or value"))?;
@@ -907,7 +907,7 @@ mod cog_tests {
             let headers = token.map(|token| ("Authorization".to_owned(), token.to_owned()));
             let (store, object_path) = cog
                 .object_store
-                .parse_url_with_headers(&url, headers.into_iter().collect())
+                .parse_url_with_headers(&url, &headers.into_iter().collect())
                 .unwrap();
             assert_eq!(store.head(&object_path).await.is_ok(), accepted, "{name} {token:?}");
         }
@@ -925,7 +925,7 @@ mod cog_tests {
         let headers = [(name.to_owned(), value.to_owned())].into();
         let error = CogConfig::default()
             .object_store
-            .parse_url_with_headers(&url::Url::parse(url).unwrap(), headers)
+            .parse_url_with_headers(&url::Url::parse(url).unwrap(), &headers)
             .unwrap_err()
             .to_string();
         assert!(error.contains("`headers`") && !error.contains("secret"), "{error}");

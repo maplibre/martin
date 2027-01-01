@@ -302,7 +302,6 @@ async fn headers_are_sent_with_every_request_of_their_source_only() {
     let private = StaticFiles::serving(&[("webp2.pmtiles", file.clone())]).await;
     let public = StaticFiles::serving(&[("webp2.pmtiles", file)]).await;
     let mut martin = Martin::builder()
-        .env("API_TOKEN", "secret")
         .config(&formatdoc! {"
             pmtiles:
               allow_http: true
@@ -310,7 +309,7 @@ async fn headers_are_sent_with_every_request_of_their_source_only() {
                 private:
                   path: {private}
                   headers:
-                    Authorization: Bearer ${{API_TOKEN}}
+                    Authorization: Bearer secret
                 public: {public}
         ", private = private.url("webp2.pmtiles"), public = public.url("webp2.pmtiles")})
         .start()

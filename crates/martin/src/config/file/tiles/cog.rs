@@ -731,7 +731,7 @@ impl TileSourceConfiguration for CogConfig {
     ) -> SourceBuildResult<BackendSource> {
         let (store, path) = self
             .object_store
-            .parse_url_with_headers(&url, headers)
+            .parse_url_with_headers(&url, &headers)
             .map_err(|e| ConfigFileError::ObjectStoreUrlParsing(e, id.clone()))?;
         let encoding = self.encoding.resolve().map_err(invalid_encoding(&id))?;
         let source = CogSource::new_object_store(id, Arc::from(store), path, sanitized_url(&url), cache.zoom()).await?;

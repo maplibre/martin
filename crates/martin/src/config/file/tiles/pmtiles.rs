@@ -219,7 +219,7 @@ impl TileSourceConfiguration for PmtConfig {
             return self.new_local_source(id, path, cache).await;
         }
         let (store, path) = self
-            .parse_url_with_headers(&url, headers)
+            .parse_url_with_headers(&url, &headers)
             .map_err(|e| ConfigFileError::ObjectStoreUrlParsing(e, id.clone()))?;
         let dir_cache = PmtCacheInstance::new_auto_id(self.pmtiles_directory_cache.clone());
         let source = PmtilesSource::new(dir_cache, id, store, path, cache.zoom()).await?;

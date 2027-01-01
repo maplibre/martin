@@ -24,7 +24,12 @@ use crate::config::primitives::IdResolver;
 use crate::reload::FileKind;
 
 pub type ObjectStoreParser = Box<
-    dyn Fn(&Url) -> object_store::Result<(Box<dyn object_store::ObjectStore>, object_store::path::Path)> + Send + Sync,
+    dyn Fn(
+            &Url,
+            &BTreeMap<String, String>,
+        ) -> object_store::Result<(Box<dyn object_store::ObjectStore>, object_store::path::Path)>
+        + Send
+        + Sync,
 >;
 
 type PrefixEntry = (String, Url, Version);
@@ -41,16 +46,22 @@ pub enum ObjectStoreSourceBuilder {
 }
 
 impl ObjectStoreSourceBuilder {
-    async fn build(&self, id: String, url: Url, cache: CachePolicy) -> SourceBuildResult<BuiltSource> {
+    async fn build(
+        &self,
+        id: String,
+        url: Url,
+        headers: BTreeMap<String, String>,
+        cache: CachePolicy,
+    ) -> SourceBuildResult<BuiltSource> {
         match self {
             #[cfg(feature = "pmtiles")]
             Self::Pmtiles(config) => config
-                .new_sources_url(id, url, BTreeMap::new(), cache)
+                .new_sources_url(id, url, headers, cache)
                 .await
                 .map(|s| s.boxed().into()),
             #[cfg(feature = "cog")]
             Self::Cog(config) => config
-                .new_sources_url(id, url, BTreeMap::new(), cache)
+                .new_sources_url(id, url, headers, cache)
                 .await
                 .map(|s| s.boxed().into()),
         }
@@ -188,7 +199,7 @@ impl Discovery for ConfiguredObjectDiscovery {
                 .expect("version map mutex")
                 .get(&object.id)
                 .copied();
-            let (store, path) = match (self.parser)(&object.url) {
+            let (store, path) = match (self.parser)(&object.url, object.src.headers()) {
                 Ok(parsed) => parsed,
                 Err(error) => {
                     retain_or_skip(&mut out, self.label, last, object, &error);
@@ -213,7 +224,12 @@ impl Discovery for ConfiguredObjectDiscovery {
     async fn build(&self, id: &str, args: &Self::Args) -> SourceBuildResult<BuiltSource> {
         let source = self
             .build
-            .build(id.to_owned(), args.url.clone(), args.policy.clone())
+            .build(
+                id.to_owned(),
+                args.url.clone(),
+                args.src.headers().clone(),
+                args.policy.clone(),
+            )
             .await?
             .source;
         BuiltSource::with_file_config(source, id, args.process.as_ref(), self.kind, args.src.clone())
@@ -371,7 +387,7 @@ impl Discovery for ObjectStoreDiscovery {
 
     async fn build(&self, id: &str, args: &Self::Args) -> SourceBuildResult<BuiltSource> {
         self.build
-            .build(id.to_owned(), args.clone(), self.default_cache.clone())
+            .build(id.to_owned(), args.clone(), BTreeMap::new(), self.default_cache.clone())
             .await
     }
 
@@ -395,8 +411,8 @@ async fn list_remote_prefix(
     id_resolver: &IdResolver,
     parser: &ObjectStoreParser,
 ) -> SourceBuildResult<Vec<PrefixEntry>> {
-    let (store, base) =
-        parser(prefix).map_err(|error| ConfigFileError::ObjectStoreUrlParsing(error, sanitized_url(prefix)))?;
+    let (store, base) = parser(prefix, &BTreeMap::new())
+        .map_err(|error| ConfigFileError::ObjectStoreUrlParsing(error, sanitized_url(prefix)))?;
     let mut out = Vec::new();
     let mut stream = store.list(Some(&base));
     while let Some(meta) = stream
@@ -477,7 +493,7 @@ mod tests {
                 .unwrap();
         }
         let parser_store = store.clone();
-        let parser: ObjectStoreParser = Box::new(move |_url: &Url| {
+        let parser: ObjectStoreParser = Box::new(move |_url: &Url, _headers: &BTreeMap<String, String>| {
             Ok((
                 Box::new(parser_store.clone()) as Box<dyn object_store::ObjectStore>,
                 object_store::path::Path::from("imagery"),
@@ -525,7 +541,7 @@ mod tests {
         let failing = Arc::new(AtomicBool::new(false));
         let failing_flag = Arc::clone(&failing);
         let parser_store = store.clone();
-        let parser: ObjectStoreParser = Box::new(move |_url: &Url| {
+        let parser: ObjectStoreParser = Box::new(move |_url: &Url, _headers: &BTreeMap<String, String>| {
             if failing_flag.load(Ordering::Relaxed) {
                 return Err(object_store::Error::Generic {
                     store: "test",
@@ -572,7 +588,7 @@ mod tests {
                 .unwrap();
         }
         let parser_store = store.clone();
-        let parser: ObjectStoreParser = Box::new(move |_url: &Url| {
+        let parser: ObjectStoreParser = Box::new(move |_url: &Url, _headers: &BTreeMap<String, String>| {
             Ok((
                 Box::new(parser_store.clone()) as Box<dyn object_store::ObjectStore>,
                 object_store::path::Path::from("imagery"),
@@ -618,7 +634,7 @@ mod configured_object_tests {
 
     fn cog_discovery(store: &InMemory, config: &FileConfig<CogConfig>, failing: bool) -> ConfiguredObjectDiscovery {
         let parser_store = store.clone();
-        let parser: ObjectStoreParser = Box::new(move |url: &Url| {
+        let parser: ObjectStoreParser = Box::new(move |url: &Url, _headers: &BTreeMap<String, String>| {
             if failing {
                 return Err(object_store::Error::Generic {
                     store: "test",
@@ -692,7 +708,7 @@ mod configured_object_tests {
         let failing = Arc::new(AtomicBool::new(false));
         let failing_flag = Arc::clone(&failing);
         let parser_store = store.clone();
-        let parser: ObjectStoreParser = Box::new(move |url: &Url| {
+        let parser: ObjectStoreParser = Box::new(move |url: &Url, _headers: &BTreeMap<String, String>| {
             if failing_flag.load(Ordering::Relaxed) {
                 return Err(object_store::Error::Generic {
                     store: "test",
