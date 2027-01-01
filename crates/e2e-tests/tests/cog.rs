@@ -480,13 +480,22 @@ async fn a_replaced_remote_cog_is_reloaded_with_its_headers() {
     .expect("the replacement must be served within the poll window");
     martin.stop().await;
 
+    // The number of polls varies, so each distinct request is listed once.
     let log = statics.request_log().await;
-    assert!(log.contains("HEAD "), "the poller must check the object:\n{log}");
     let sent = statics.header_values("authorization").await;
-    assert!(
-        sent.iter().all(|value| value.as_deref() == Some("Bearer secret")),
-        "{log}"
-    );
+    let mut requests = log
+        .lines()
+        .zip(sent)
+        .map(|(request, value)| format!("{request}, {}", value.as_deref().unwrap_or("no authorization")))
+        .collect::<Vec<_>>();
+    requests.sort();
+    requests.dedup();
+    insta::assert_snapshot!(requests.join("\n"), @"
+    GET /usda.tif bytes=0-32767, Bearer secret
+    GET /usda.tif bytes=181528-198695, Bearer secret
+    GET /usda.tif bytes=66828-132363, Bearer secret
+    HEAD /usda.tif no range, Bearer secret
+    ");
 }
 
 #[tokio::test]

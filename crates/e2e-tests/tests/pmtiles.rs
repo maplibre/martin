@@ -316,9 +316,8 @@ async fn headers_are_sent_with_every_request_of_their_source_only() {
         .await
         .expect("failed to start martin");
 
-    for source in ["private", "public"] {
-        assert_eq!(martin.get(&format!("/{source}/0/0/0")).await.status(), 200);
-    }
+    assert_eq!(martin.get("/private/0/0/0").await.status(), 200);
+    assert_eq!(martin.get("/public/0/0/0").await.status(), 200);
     martin.stop().await;
 
     let sent = private.header_values("authorization").await;
