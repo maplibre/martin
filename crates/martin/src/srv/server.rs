@@ -48,8 +48,21 @@ use crate::srv::tiles;
 /// Reserved keywords must never end in a "dot number" (e.g. ".1").
 /// This list is documented in the `docs/content/using.md` file, which should be kept in sync.
 pub const RESERVED_KEYWORDS: &[&str] = &[
-    "_", "catalog", "config", "font", "health", "help", "index", "manifest", "metrics", "ogc", "refresh", "reload",
-    "sprite", "status",
+    "_",
+    "catalog",
+    "config",
+    "font",
+    "font.json",
+    "health",
+    "help",
+    "index",
+    "manifest",
+    "metrics",
+    "ogc",
+    "refresh",
+    "reload",
+    "sprite",
+    "status",
 ];
 
 /// Maps any classified error onto an HTTP response.

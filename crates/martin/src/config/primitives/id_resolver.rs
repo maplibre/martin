@@ -159,4 +159,14 @@ mod tests {
         assert_eq!(r.resolve("a b", "a b".to_owned()), "a-b");
         assert_eq!(r.resolve("a b", "ab2".to_owned()), "a-b.1");
     }
+
+    #[test]
+    fn font_json_is_reserved_for_the_font_list_route() {
+        // A source named font.json would lose its TileJSON URL to GET /font.json.
+        let r = IdResolver::new(crate::srv::RESERVED_KEYWORDS);
+
+        assert_eq!(r.resolve("font.json", "font.json".to_owned()), "font.json.1");
+        assert_eq!(r.resolve("font.json", "font.json".to_owned()), "font.json.1");
+        assert_eq!(r.resolve("font", "font".to_owned()), "font.1");
+    }
 }
