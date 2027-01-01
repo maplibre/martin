@@ -65,7 +65,7 @@ impl PmtilesReloader {
             Some(tile_grids),
         );
         let parser_config = pmt_config.clone();
-        let parser: ObjectStoreParser = Box::new(move |url| parser_config.parse_url_opts(url));
+        let parser: ObjectStoreParser = Box::new(move |url, _| parser_config.parse_url_opts(url));
         let remote_build = ObjectStoreSourceBuilder::Pmtiles(Box::new(pmt_config.clone()));
         let remote = ObjectStoreDiscovery::from_config(
             config,
@@ -226,6 +226,7 @@ mod tests {
         sources.insert(
             "remote_a".to_owned(),
             FileConfigSrc::Obj(Box::new(FileConfigSource {
+                headers: BTreeMap::new(),
                 tile_grid: None,
                 path: PathBuf::from("s3://bucket/file.pmtiles"),
                 cache: CachePolicy::default(),

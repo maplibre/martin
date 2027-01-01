@@ -296,6 +296,35 @@ async fn a_configured_source_url_is_read_over_http() {
     ");
 }
 
+#[tokio::test]
+async fn headers_are_sent_with_every_request_of_their_source_only() {
+    let file = fixture("pmtiles2/webp2.pmtiles");
+    let private = StaticFiles::serving(&[("webp2.pmtiles", file.clone())]).await;
+    let public = StaticFiles::serving(&[("webp2.pmtiles", file)]).await;
+    let mut martin = Martin::builder()
+        .config(&formatdoc! {"
+            pmtiles:
+              allow_http: true
+              sources:
+                private:
+                  path: {private}
+                  headers:
+                    Authorization: Bearer secret
+                public: {public}
+        ", private = private.url("webp2.pmtiles"), public = public.url("webp2.pmtiles")})
+        .start()
+        .await
+        .expect("failed to start martin");
+
+    assert_eq!(martin.get("/private/0/0/0").await.status(), 200);
+    assert_eq!(martin.get("/public/0/0/0").await.status(), 200);
+    martin.stop().await;
+
+    let sent = private.header_values("authorization").await;
+    assert_eq!(sent, vec![Some("Bearer secret".to_owned()); 3]);
+    assert_eq!(public.header_values("authorization").await, vec![None; 3]);
+}
+
 /// The `AWS_REGION` [`Martin::builder`] sets, which a configured `pmtiles.aws_region` overrides.
 fn assert_the_aws_environment_was_overridden(martin: &mut Martin) {
     martin.assert_log_contains(
