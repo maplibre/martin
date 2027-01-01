@@ -5,7 +5,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.11",
     "@rolldown/plugin-babel": "^0.3.0",
     "@types/node": "^26.0.1",
     "@types/react": "^19.2.17",

@@ -6,9 +6,7 @@ export type ValueMode = 'constant' | 'zoom' | 'match' | 'ramp' | 'expression';
 
 /** How outputs between two stops are blended. */
 export type Interpolation =
-  | { kind: 'linear' }
-  | { kind: 'exponential'; base: number }
-  | { kind: 'step' };
+  { kind: 'linear' } | { kind: 'exponential'; base: number } | { kind: 'step' };
 
 /** One input to output pair of a curve; for `step` the first stop's input is `-Infinity` and holds the output below the next stop. */
 export interface Stop {
