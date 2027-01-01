@@ -53,6 +53,17 @@ curl http://127.0.0.1:3000/catalog
 }
 ```
 
+For editors that only need the font names, such as Maputnik, `/font.json` returns the same names as a sorted JSON array, including any configured [font aliases](<#font-aliases>). Editors derive this URL from the glyphs template (`/font/{fontstack}/{range}` becomes `/font.json`).
+
+```bash
+curl http://127.0.0.1:3000/font.json
+[
+  "Overpass Mono Bold",
+  "Overpass Mono Light",
+  "Overpass Mono SemiBold"
+]
+```
+
 ## Using from CLI
 
 A font file or directory can be configured from the [CLI](<https://maplibre.org/martin/run-with-cli/index.md>) with one or more `--font` parameters.
