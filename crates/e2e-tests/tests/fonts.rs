@@ -52,6 +52,33 @@ async fn a_font_directory_is_discovered_recursively() {
 }
 
 #[tokio::test]
+async fn the_font_list_endpoint_serves_sorted_fontstacks() {
+    let mut martin = Martin::builder()
+        .config(indoc! {"
+            fonts:
+              paths: tests/fixtures/fonts
+              aliases:
+                Overpass Mono: [Overpass Mono Regular, Overpass Mono Light]
+        "})
+        .start()
+        .await
+        .expect("failed to start martin");
+
+    let response = martin.get("/font.json").await;
+    assert_eq!(response.status(), 200);
+    assert_eq!(
+        response.json(),
+        serde_json::json!(["Overpass Mono", "Overpass Mono Light", "Overpass Mono Regular"])
+    );
+
+    let head = martin.head("/font.json").await;
+    assert_eq!(head.status(), 200);
+    assert_eq!(head.body(), b"");
+
+    martin.stop().await;
+}
+
+#[tokio::test]
 async fn a_single_font_file_publishes_only_that_font() {
     let mut martin = Martin::builder()
         .arg("--font")
