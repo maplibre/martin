@@ -1,0 +1,28 @@
+name: WinGet
+
+on:
+  # leaves out prereleases
+  release:
+    types: [ released ]
+
+permissions: {}
+
+jobs:
+  publish:
+    if: startsWith(github.event.release.tag_name, 'martin-v')
+    runs-on: ubuntu-26.04
+    environment: release
+    timeout-minutes: 30
+    steps:
+      - name: Get the version from the tag
+        id: version
+        env:
+          RELEASE_TAG_NAME: ${{ github.event.release.tag_name }}
+        run: echo "version=${RELEASE_TAG_NAME#martin-v}" >> "$GITHUB_OUTPUT"
+      - name: Open a PR in microsoft/winget-pkgs
+        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
+        with:
+          identifier: MapLibre.Martin
+          version: ${{ steps.version.outputs.version }}
+          installers-regex: '^martin-x86_64-pc-windows-msvc\.zip$'
+          token: ${{ secrets.WINGET_TOKEN }}
