@@ -6018,6 +6018,7 @@ dependencies = [
  "martin-tile-utils",
  "martin-tilegen",
  "mbtiles",
+ "memmap2",
  "mln-rs",
  "mlt-core 0.29.0",
  "moka",
@@ -7649,8 +7650,7 @@ checksum = "1e91099d4268b0e11973f036e885d652fb0b21fedcf69738c627f94db6a44f42"
 [[package]]
 name = "pbf_font_tools"
 version = "3.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "568e834fc9c115ccc1bcd7d79248a1c795d334e166ad4b657c86932df0246c43"
+source = "git+https://github.com/himaps/sdf_font_tools.git?branch=martin-generic-face#13441376c066f55ca087dffc6d40898699b1f5b3"
 dependencies = [
  "futures",
  "prost",
@@ -9430,8 +9430,7 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 [[package]]
 name = "sdf_glyph_renderer"
 version = "1.0.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b6a391d25396126750d0e42993e33727291db4d489d8b0d0138659acb71510d0"
+source = "git+https://github.com/himaps/sdf_font_tools.git?branch=martin-generic-face#13441376c066f55ca087dffc6d40898699b1f5b3"
 dependencies = [
  "freetype-rs",
  "thiserror 2.0.21",

@@ -92,6 +92,7 @@ resources = [
     "dep:dashmap",
     "dep:futures",
     "dep:itertools",
+    "dep:memmap2",
     "dep:pbf_font_tools",
     "dep:regex",
     "dep:spreet",
@@ -117,6 +118,10 @@ _raster = ["dep:image", "dep:jxl-oxide", "dep:zune-core", "dep:zune-jpegxl"]
 _neighbourhood = ["_raster", "_tiles"]
 test-pg = ["postgres"]
 unstable-schemas = ["dep:schemars", "dep:utoipa"]
+
+[target.'cfg(windows)'.dependencies]
+# Maps font files that FreeType cannot open by path; other platforms read them into memory instead.
+memmap2 = { workspace = true, optional = true }
 
 [dependencies]
 arc-swap.workspace = true

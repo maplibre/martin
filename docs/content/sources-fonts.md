@@ -110,6 +110,17 @@ fonts:
     - /projects/fonts
 ```
 
+### Font Paths with Non-ASCII Characters
+
+On Windows, FreeType cannot open a font file whose path contains non-ASCII characters, such as Chinese
+or Japanese file names or accented characters. Whenever FreeType cannot open a font by path, Martin loads
+the file itself and serves the font from memory instead, reporting each such font with a
+`Serving font from memory because FreeType cannot open it by path` log line.
+No ASCII-only directory junction is needed for such font directories.
+
+While such a font is loaded, its file is locked on Windows: other programs can still read it, but cannot
+modify, replace or delete it. Stop Martin before updating font files.
+
 ### Font Aliases
 
 !!! tip "Supporting multiple writing systems via `aliases`"

@@ -316,3 +316,10 @@ codegen-units = 1
 inherits = "release"
 lto = false
 codegen-units = 16
+
+# TODO(fonts): drop this and bump `pbf_font_tools` to a release with the change once
+# https://github.com/stadiamaps/sdf_font_tools/pull/35 is published. Until then, patch it in on top of
+# the versions this lock file already uses.
+[patch.crates-io]
+pbf_font_tools = { git = "https://github.com/himaps/sdf_font_tools.git", branch = "martin-generic-face" }
+sdf_glyph_renderer = { git = "https://github.com/himaps/sdf_font_tools.git", branch = "martin-generic-face" }
