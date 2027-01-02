@@ -34,7 +34,7 @@
       
       
       <link rel="icon" href="../images/favicon.ico">
-      <meta name="generator" content="zensical-0.1.8">
+      <meta name="generator" content="zensical-0.1.9">
     
     
       
@@ -957,6 +957,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Windows
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#debian-packages-x86_64-manually" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1452,43 +1463,47 @@ to <a href="https://github.com/maplibre/martin/issues/578">improve packaging for
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>brew<span class="w"> </span>install<span class="w"> </span>martin
 </span></code></pre></div>
 </div>
+<h4 id="windows">Windows</h4>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">winget</span> <span class="n">install</span> <span class="n">MapLibre</span><span class="p">.</span><span class="n">Martin</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">martin</span> <span class="p">-</span><span class="n">-help</span>
+</span></code></pre></div>
 <h4 id="debian-packages-x86_64-manually">Debian packages (x86_64) manually</h4>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>curl<span class="w"> </span>-O<span class="w"> </span>https://github.com/maplibre/martin/releases/latest/download/debian-x86_64.deb
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>sudo<span class="w"> </span>dpkg<span class="w"> </span>-i<span class="w"> </span>./debian-x86_64.deb
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>martin<span class="w"> </span>--help
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>rm<span class="w"> </span>./debian-x86_64.deb
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>curl<span class="w"> </span>-O<span class="w"> </span>https://github.com/maplibre/martin/releases/latest/download/debian-x86_64.deb
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>sudo<span class="w"> </span>dpkg<span class="w"> </span>-i<span class="w"> </span>./debian-x86_64.deb
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>martin<span class="w"> </span>--help
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>rm<span class="w"> </span>./debian-x86_64.deb
 </span></code></pre></div>
 <h4 id="arch-linux">Arch Linux</h4>
 <p>The <a href="https://aur.archlinux.org/packages/martin">AUR</a> carries <code>martin</code>, maintained by the community.
 With an AUR helper such as <code>yay</code>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>yay<span class="w"> </span>-S<span class="w"> </span>martin
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>martin<span class="w"> </span>--help
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>yay<span class="w"> </span>-S<span class="w"> </span>martin
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>martin<span class="w"> </span>--help
 </span></code></pre></div>
 <h4 id="nix">Nix</h4>
 <p><a href="https://search.nixos.org/packages?query=martin">nixpkgs</a> carries <code>martin</code>, usually a release or two behind.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>nix-shell<span class="w"> </span>-p<span class="w"> </span>martin<span class="w"> </span>--run<span class="w"> </span><span class="s1">'martin --help'</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>nix-shell<span class="w"> </span>-p<span class="w"> </span>martin<span class="w"> </span>--run<span class="w"> </span><span class="s1">'martin --help'</span>
 </span></code></pre></div>
 <h3 id="building-from-source">Building from source</h3>
 <p>If you <a href="https://www.rust-lang.org/tools/install">install Rust</a>, you can build martin from source with Cargo:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>cargo<span class="w"> </span>install<span class="w"> </span>martin<span class="w"> </span>--locked
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>martin<span class="w"> </span>--help
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>cargo<span class="w"> </span>install<span class="w"> </span>martin<span class="w"> </span>--locked
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>martin<span class="w"> </span>--help
 </span></code></pre></div>
 <h4 id="optional-features">Optional features</h4>
 <p>Features prefixed with <code>unstable-</code> are <strong>not included</strong> in default builds, Homebrew, Debian packages, or the Docker image.
 To experiment with them, build Martin from source with the feature enabled:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>cargo<span class="w"> </span>install<span class="w"> </span>martin<span class="w"> </span>--locked<span class="w"> </span>--features<span class="o">=</span>unstable-duckdb
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>cargo<span class="w"> </span>install<span class="w"> </span>martin<span class="w"> </span>--locked<span class="w"> </span>--features<span class="o">=</span>unstable-duckdb
 </span></code></pre></div>
 <p>The currently available unstable feature is <code>unstable-duckdb</code> for <a href="../sources-duckdb/">DuckDB / GeoParquet sources</a>.</p>
 <p>Server-side style <a href="../sources-styles/rendering/">rendering</a> is also left out of the default feature set.
 To include it, add the <code>rendering</code> feature.
 Building it needs nothing extra.
 On Linux, running it needs EGL and OpenGL ES (<code>just install-dependencies</code> installs them on Debian and Ubuntu).</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>cargo<span class="w"> </span>install<span class="w"> </span>martin<span class="w"> </span>--locked<span class="w"> </span>--features<span class="w"> </span>rendering
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>cargo<span class="w"> </span>install<span class="w"> </span>martin<span class="w"> </span>--locked<span class="w"> </span>--features<span class="w"> </span>rendering
 </span></code></pre></div>
 <p>For FIPS 140-3 compliant TLS, add the <code>fips</code> feature.
 It makes rustls use the FIPS-validated AWS-LC module (<code>aws-lc-fips-sys</code>), which needs CMake and Go to build,
 and Martin refuses to start if that provider is not in FIPS mode.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>cargo<span class="w"> </span>install<span class="w"> </span>martin<span class="w"> </span>--locked<span class="w"> </span>--features<span class="w"> </span>fips
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>cargo<span class="w"> </span>install<span class="w"> </span>martin<span class="w"> </span>--locked<span class="w"> </span>--features<span class="w"> </span>fips
 </span></code></pre></div>
 
 
@@ -1640,7 +1655,7 @@ and Martin refuses to start if that provider is not in FIPS mode.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["announce.dismiss","content.action.edit","content.code.annotate","content.code.copy","content.code.select","content.footnote.tooltips","content.tabs.link","content.tooltips","header.autohide","navigation.expand","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.instant.progress","navigation.path","navigation.prune","navigation.sections","navigation.tabs","navigation.tabs.sticky","navigation.top","navigation.tracking","search.highlight","toc.follow","toc.integrate"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="../assets/javascripts/bundle.3509a7a6.min.js"></script>
+      <script src="../assets/javascripts/bundle.7ed7bb52.min.js"></script>
       
       
         <script src="../javascripts/keys.js"></script>
