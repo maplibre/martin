@@ -4,7 +4,7 @@ use actix_web::http::header::{
     AcceptEncoding, CONTENT_ENCODING, ContentEncoding, Encoding as HeaderEnc, LOCATION, VARY,
 };
 use actix_web::web::{Bytes, Data, Path};
-use actix_web::{HttpMessage as _, HttpRequest, HttpResponse, Result as ActixResult, route, routes};
+use actix_web::{HttpMessage as _, HttpRequest, HttpResponse, Result as ActixResult, middleware, route, routes};
 use martin_core::cache::CacheKey as _;
 use martin_core::fonts::{FontError, FontSources, OptFontCache};
 use martin_tile_utils::{Encoding, encode_brotli_q6, encode_gzip, encode_zlib, encode_zstd};
@@ -102,6 +102,31 @@ pub async fn get_font(
         response.insert_header((CONTENT_ENCODING, coding));
     }
     Ok(response.body(data))
+}
+
+/// Lists the available fontstacks as a JSON array of names.
+///
+/// Editors such as Maputnik derive this URL from the glyphs template
+/// (`/font/{fontstack}/{range}` becomes `/font.json`) to offer a font choice;
+/// the same names are published in detail by the `/catalog` endpoint.
+#[cfg_attr(
+    feature = "unstable-schemas",
+    utoipa::path(
+        get,
+        path = "/font.json",
+        responses((status = 200, description = "List of available fontstacks", body = [String])),
+    )
+)]
+#[route(
+    "/font.json",
+    method = "GET",
+    method = "HEAD",
+    wrap = "Etag::default()",
+    wrap = "middleware::Compress::default()"
+)]
+#[hotpath::measure]
+pub async fn get_fontstacks(fonts: Data<FontSources>) -> HttpResponse {
+    HttpResponse::Ok().json(fonts.get_fontstacks())
 }
 
 /// The content codings a glyph range can be served in.

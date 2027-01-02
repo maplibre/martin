@@ -315,6 +315,24 @@ impl FontSources {
         catalog
     }
 
+    /// Returns the sorted names of all loaded fonts and aliases.
+    ///
+    /// Aliases are listed under their own name, matching [`Self::get_catalog`];
+    /// an alias shadowing a font of the same name appears once.
+    /// Editors such as Maputnik use this list to offer a font choice.
+    #[must_use]
+    pub fn get_fontstacks(&self) -> Vec<String> {
+        let mut names: Vec<String> = self
+            .fonts
+            .iter()
+            .map(|font| font.key().clone())
+            .chain(self.aliases.iter().map(|alias| alias.key().clone()))
+            .collect();
+        names.sort();
+        names.dedup();
+        names
+    }
+
     /// Generates Protocol Buffer encoded font data for a 256-character Unicode range.
     ///
     /// Combines multiple fonts (comma-separated) with later fonts filling gaps.
@@ -701,6 +719,40 @@ mod tests {
           "end": 128276
         }
         "#);
+    }
+
+    #[test]
+    fn fontstacks_are_sorted_and_include_aliases() {
+        assert_eq!(FontSources::default().get_fontstacks(), Vec::<String>::new());
+
+        let sources = overpass_sources();
+        sources
+            .add_alias(
+                "Overpass Mono".to_owned(),
+                vec!["Overpass Mono Regular".to_owned(), "Overpass Mono Light".to_owned()],
+            )
+            .unwrap();
+
+        assert_eq!(
+            sources.get_fontstacks(),
+            ["Overpass Mono", "Overpass Mono Light", "Overpass Mono Regular"]
+        );
+    }
+
+    #[test]
+    fn a_shadowing_alias_appears_once_in_fontstacks() {
+        let sources = overpass_sources();
+        sources
+            .add_alias(
+                "Overpass Mono Regular".to_owned(),
+                vec!["Overpass Mono Regular".to_owned(), "Overpass Mono Light".to_owned()],
+            )
+            .unwrap();
+
+        assert_eq!(
+            sources.get_fontstacks(),
+            ["Overpass Mono Light", "Overpass Mono Regular"]
+        );
     }
 
     #[test]

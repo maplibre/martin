@@ -1263,6 +1263,18 @@
           ],
           "description": "MLT->MVT conversion settings for this source.\nOverrides source-type and global `convert_to_mvt`."
         },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "HTTP headers sent with every request for this source (e.g. `Authorization`).\nValues support `${ENV_VAR}` substitution via the config loader.\n\nOnly `http://` and `https://` `PMTiles` and COG sources can have headers.",
+          "examples": [
+            {
+              "Authorization": "Bearer ${API_TOKEN}"
+            }
+          ],
+          "type": "object"
+        },
         "path": {
           "type": "string"
         },

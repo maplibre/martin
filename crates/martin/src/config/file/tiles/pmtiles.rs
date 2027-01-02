@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -205,14 +206,20 @@ impl TileSourceConfiguration for PmtConfig {
         self.new_local_source(id, path, cache).await
     }
 
-    async fn new_sources_url(&self, id: String, url: Url, cache: CachePolicy) -> SourceBuildResult<BackendSource> {
+    async fn new_sources_url(
+        &self,
+        id: String,
+        url: Url,
+        headers: BTreeMap<String, String>,
+        cache: CachePolicy,
+    ) -> SourceBuildResult<BackendSource> {
         if url.scheme() == "file"
             && let Ok(path) = url.to_file_path()
         {
             return self.new_local_source(id, path, cache).await;
         }
         let (store, path) = self
-            .parse_url_opts(&url)
+            .parse_url_with_headers(&url, &headers)
             .map_err(|e| ConfigFileError::ObjectStoreUrlParsing(e, id.clone()))?;
         let dir_cache = PmtCacheInstance::new_auto_id(self.pmtiles_directory_cache.clone());
         let source = PmtilesSource::new(dir_cache, id, store, path, cache.zoom()).await?;

@@ -46,6 +46,7 @@ pub struct MartinOpenApi;
     crate::srv::get_sprite_json,
     crate::srv::get_sprite_sdf_json,
     crate::srv::get_font,
+    crate::srv::get_fontstacks,
     crate::srv::get_style_json,
 ))]
 struct MartinResourcesOpenApi;

@@ -88,11 +88,13 @@ pub trait TileSourceConfiguration: ConfigurationLivecycleHooks {
     /// Asynchronously creates a new `BackendSource` from a **remote** `url` using the given `id`.
     ///
     /// This function is called for each discovered source path that is a valid URL.
+    /// `headers` are the HTTP headers configured for this source.
     /// `cache` contains per-source zoom bounds, already merged with defaults.
     fn new_sources_url(
         &self,
         id: String,
         url: Url,
+        headers: BTreeMap<String, String>,
         cache: CachePolicy,
     ) -> impl Future<Output = SourceBuildResult<BackendSource>> + Send;
 }
@@ -367,6 +369,8 @@ impl Serialize for FileConfigSrc {
             Self::Obj(source) => {
                 let mut source = (**source).clone();
                 source.path = sanitized_source_path(&source.path);
+                // Like the credentials in a URL, they are left out of a saved config.
+                source.headers.clear();
                 source.serialize(serializer)
             }
         }
@@ -422,6 +426,15 @@ impl FileConfigSrc {
         }
     }
 
+    #[cfg(feature = "_tiles")]
+    pub(crate) fn headers(&self) -> &BTreeMap<String, String> {
+        static NONE: BTreeMap<String, String> = BTreeMap::new();
+        match self {
+            Self::Path(_) => &NONE,
+            Self::Obj(o) => &o.headers,
+        }
+    }
+
     #[must_use]
     pub fn cache_zoom(&self) -> CachePolicy {
         match self {
@@ -458,6 +471,13 @@ fn is_sqlite_memory_uri(path: &Path) -> bool {
 #[cfg_attr(feature = "unstable-schemas", derive(schemars::JsonSchema))]
 pub struct FileConfigSource {
     pub path: PathBuf,
+    /// HTTP headers sent with every request for this source (e.g. `Authorization`).
+    /// Values support `${ENV_VAR}` substitution via the config loader.
+    ///
+    /// Only `http://` and `https://` `PMTiles` and COG sources can have headers.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[cfg_attr(feature = "unstable-schemas", schemars(example = &serde_json::json!({"Authorization": "Bearer ${API_TOKEN}"})))]
+    pub headers: BTreeMap<String, String>,
     /// Tile grid this source's tiles are on \[default: `WebMercatorQuad`\]
     ///
     /// One of the grids under the top-level `tile_grids`, or a built-in one.
@@ -615,6 +635,7 @@ async fn resolve_int<T: TileSourceConfiguration>(
 enum Target {
     Url {
         url: Url,
+        headers: BTreeMap<String, String>,
         /// The configured path, for the warning if the open fails.
         configured: PathBuf,
     },
@@ -643,9 +664,9 @@ struct Planned {
 impl Planned {
     async fn open<T: TileSourceConfiguration>(&self, custom: &T) -> SourceBuildResult<BackendSource> {
         match &self.target {
-            Target::Url { url, .. } => {
+            Target::Url { url, headers, .. } => {
                 custom
-                    .new_sources_url(self.id.clone(), url.clone(), self.cache.clone())
+                    .new_sources_url(self.id.clone(), url.clone(), headers.clone(), self.cache.clone())
                     .await
             }
             Target::File { path, .. } => {
@@ -723,15 +744,23 @@ fn plan_one_source(
         let key = source.get_path().clone();
         let duplicate = files.insert(key.clone(), key.clone()).is_some();
         let id = idr.resolve(id, sanitize_url(&url));
+        let headers = source.headers().clone();
         configs.insert(id.clone(), source);
         return Ok(Planned {
             id,
-            target: Target::Url { url, configured: key },
+            target: Target::Url {
+                url,
+                headers,
+                configured: key,
+            },
             cache,
             grid,
             from_sources: true,
             duplicate,
         });
+    }
+    if !source.headers().is_empty() {
+        warn!(source.id = %id, "Ignoring `headers`: they are only sent to http and https sources");
     }
     let can = source.abs_path()?;
     let duplicate = files.insert(can.clone(), can.clone()).is_some();
@@ -823,7 +852,11 @@ fn plan_one_path(
         configs.insert(id.clone(), FileConfigSrc::Path(path.clone()));
         return Ok(vec![Planned {
             id,
-            target: Target::Url { url, configured: path },
+            target: Target::Url {
+                url,
+                headers: BTreeMap::new(),
+                configured: path,
+            },
             cache: default_cache,
             grid: None,
             from_sources: false,
@@ -1556,9 +1589,12 @@ mod deserialize_tests {
 
         let source = FileConfigSrc::Obj(Box::new(FileConfigSource {
             path: PathBuf::from("s3://user:password@bucket/image.tif?token=secret#fragment"),
+            headers: BTreeMap::from([("Authorization".to_owned(), "Bearer secret".to_owned())]),
             ..FileConfigSource::default()
         }));
-        assert_eq!(serde_json::to_value(source).unwrap()["path"], "s3://bucket/image.tif");
+        let saved = serde_json::to_value(source).unwrap();
+        assert_eq!(saved["path"], "s3://bucket/image.tif");
+        assert_eq!(saved.get("headers"), None);
     }
 
     #[test]

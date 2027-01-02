@@ -986,6 +986,30 @@
         "tags": ["crate::srv"]
       }
     },
+    "/font.json": {
+      "get": {
+        "description": "Editors such as Maputnik derive this URL from the glyphs template\n(`/font/{fontstack}/{range}` becomes `/font.json`) to offer a font choice;\nthe same names are published in detail by the `/catalog` endpoint.",
+        "operationId": "get_fontstacks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List of available fontstacks"
+          }
+        },
+        "summary": "Lists the available fontstacks as a JSON array of names.",
+        "tags": ["crate::srv"]
+      },
+      "x-martin-feature": "resources"
+    },
     "/font/{fontstack}/{start}-{end}": {
       "get": {
         "operationId": "get_font",

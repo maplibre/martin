@@ -143,6 +143,13 @@ The formula is maintained by Homebrew and follows stable releases only.
     brew install martin
     ```
 
+#### Windows
+
+```powershell
+winget install MapLibre.Martin
+martin --help
+```
+
 #### Debian packages (x86_64) manually
 
 ```bash

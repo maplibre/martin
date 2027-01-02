@@ -449,6 +449,56 @@ async fn a_replaced_remote_cog_is_detected_and_reloaded() {
 }
 
 #[tokio::test]
+async fn a_replaced_remote_cog_is_reloaded_with_its_headers() {
+    let key = "usda.tif";
+    let statics = StaticFiles::serving(&[(key, fixture("cog/usda_naip_128_none_z2.tif"))]).await;
+    let mut martin = Martin::builder()
+        .config(&formatdoc! {"
+            cog:
+              reload_interval: 1s
+              allow_http: true
+              sources:
+                remote:
+                  path: {url}
+                  headers:
+                    Authorization: Bearer secret
+        ", url = statics.url(key)})
+        .start()
+        .await
+        .expect("failed to start martin with a polled remote COG");
+    martin.wait_for_source("remote").await;
+    let tile_url = "/remote/19/85424/194686";
+    assert_eq!(martin.get(tile_url).await.status(), 200);
+
+    statics.replace(key, &fixture("cog/regressions/usda_naip_128_none_sparse.tif"));
+    tokio::time::timeout(std::time::Duration::from_secs(15), async {
+        while martin.get(tile_url).await.status() != 204 {
+            tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+        }
+    })
+    .await
+    .expect("the replacement must be served within the poll window");
+    martin.stop().await;
+
+    // The number of polls varies, so each distinct request is listed once.
+    let log = statics.request_log().await;
+    let sent = statics.header_values("authorization").await;
+    let mut requests = log
+        .lines()
+        .zip(sent)
+        .map(|(request, value)| format!("{request}, {}", value.as_deref().unwrap_or("no authorization")))
+        .collect::<Vec<_>>();
+    requests.sort();
+    requests.dedup();
+    insta::assert_snapshot!(requests.join("\n"), @"
+    GET /usda.tif bytes=0-32767, Bearer secret
+    GET /usda.tif bytes=181528-198695, Bearer secret
+    GET /usda.tif bytes=66828-132363, Bearer secret
+    HEAD /usda.tif no range, Bearer secret
+    ");
+}
+
+#[tokio::test]
 async fn a_remote_cog_prefix_is_discovered_and_polled() {
     let first_key = "cogtest/imagery/first.tif";
     let removed_key = "cogtest/imagery/removed.tif";
