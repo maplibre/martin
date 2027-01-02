@@ -262,6 +262,19 @@ impl Config {
                 .add_alias(alias.clone(), sources.clone())
                 .map_err(ConfigFileError::TileAliasResolutionFailed)?;
         }
+        // The reloaders load more sources, and check the aliases once those are published.
+        #[cfg(all(
+            feature = "_tiles",
+            not(any(
+                feature = "mbtiles",
+                feature = "cog",
+                feature = "unstable-duckdb",
+                feature = "processing",
+                feature = "pmtiles",
+                feature = "postgres"
+            ))
+        ))]
+        self.check_aliases(&tile_manager)?;
 
         Ok(ServerState {
             #[cfg(feature = "_tiles")]
@@ -280,6 +293,18 @@ impl Config {
             #[cfg(feature = "resources")]
             styles: self.styles.resolve()?,
         })
+    }
+
+    /// Checks that every alias names only published tile sources, so call it once they have loaded.
+    #[cfg(feature = "_tiles")]
+    pub(crate) fn check_aliases(&self, catalog: &TileSourceManager) -> StartupResult<()> {
+        let sources = catalog.tile_sources();
+        for (alias, members) in &self.aliases {
+            sources
+                .check_alias(alias, members)
+                .map_err(ConfigFileError::TileAliasResolutionFailed)?;
+        }
+        Ok(())
     }
 
     // cache.size_mb is still respected, but can be overridden by individual cache sizes

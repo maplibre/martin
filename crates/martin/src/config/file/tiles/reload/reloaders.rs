@@ -151,6 +151,7 @@ impl TileReloaders {
                 .handle_tile_warnings(&warnings.into_iter().flatten().collect::<Vec<_>>())?;
             reloaders
         };
+        config.check_aliases(catalog)?;
 
         Ok(Self {
             #[cfg(feature = "mbtiles")]
