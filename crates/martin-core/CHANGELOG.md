@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.2](https://github.com/maplibre/martin/compare/martin-core-v0.20.1...martin-core-v0.20.2) - 2027-01-02
+
+### Added
+
+- *(fonts)* serve font list at /font.json ([#4241](https://github.com/maplibre/martin/pull/4241))
+- *(cog)* serve JPEG files with a mask as WebP ([#4230](https://github.com/maplibre/martin/pull/4230))
+- *(postgres)* reload rotating client certificates for passwordless mTLS ([#4204](https://github.com/maplibre/martin/pull/4204))
+
+### Fixed
+
+- *(martin-core)* build Postgres TLS configs with an explicit rustls provider ([#4222](https://github.com/maplibre/martin/pull/4222))
+- *(rendering)* nightly full builds compile again, on mln-rs 0.0.26 ([#4200](https://github.com/maplibre/martin/pull/4200))
+
+### Other
+
+- *(martin-core)* remove actix-web from runtime dependencies ([#4217](https://github.com/maplibre/martin/pull/4217))
+
 ## [0.20.1](https://github.com/maplibre/martin/compare/martin-core-v0.20.0...martin-core-v0.20.1) - 2026-12-07
 
 ### Other

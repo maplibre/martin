@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.4](https://github.com/maplibre/martin/compare/cog-tiles-v0.3.3...cog-tiles-v0.3.4) - 2027-01-02
+
+### Added
+
+- *(cog)* serve JPEG files with a mask as WebP ([#4230](https://github.com/maplibre/martin/pull/4230))
+- *(cog)* serve nodata pixels as transparent ([#4228](https://github.com/maplibre/martin/pull/4228))
+
 ## [0.3.3](https://github.com/maplibre/martin/compare/cog-tiles-v0.3.2...cog-tiles-v0.3.3) - 2026-12-02
 
 ### Other
