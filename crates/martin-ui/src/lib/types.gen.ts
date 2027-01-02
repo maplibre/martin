@@ -36,6 +36,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/font.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists the available fontstacks as a JSON array of names.
+         * @description Editors such as Maputnik derive this URL from the glyphs template
+         *     (`/font/{fontstack}/{range}` becomes `/font.json`) to offer a font choice;
+         *     the same names are published in detail by the `/catalog` endpoint.
+         */
+        get: operations["get_fontstacks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/font/{fontstack}/{start}-{end}": {
         parameters: {
             query?: never;
@@ -1040,6 +1062,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Catalog"];
+                };
+            };
+        };
+    };
+    get_fontstacks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List of available fontstacks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
                 };
             };
         };

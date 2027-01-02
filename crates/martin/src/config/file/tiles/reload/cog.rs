@@ -51,8 +51,11 @@ impl CogReloader {
             None,
         );
         let configured_parser_config = cog_config.clone();
-        let configured_parser: ObjectStoreParser =
-            Box::new(move |url| configured_parser_config.object_store.parse_url_opts(url));
+        let configured_parser: ObjectStoreParser = Box::new(move |url, headers| {
+            configured_parser_config
+                .object_store
+                .parse_url_with_headers(url, headers)
+        });
         let configured = ConfiguredObjectDiscovery::from_config(
             FileKind::Cog,
             config,
@@ -65,7 +68,7 @@ impl CogReloader {
         );
         let prefix_parser_config = cog_config.clone();
         let prefix_parser: ObjectStoreParser =
-            Box::new(move |url| prefix_parser_config.object_store.parse_url_opts(url));
+            Box::new(move |url, _| prefix_parser_config.object_store.parse_url_opts(url));
         let prefixes = ObjectStoreDiscovery::from_config(
             config,
             &["tif", "tiff"],
