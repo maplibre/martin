@@ -300,6 +300,7 @@ jobs:
   # authors a squash merge makes co-authors, and its author, whom the squash
   # commit may credit; on main, the pushed commits, whose messages the merge
   # dialog may have changed. `done` checks auto-merge's saved message.
+  # Renovate pull requests are dependency automation and are exempt.
   commits:
     name: Check commit authorship
     if: github.event_name == 'pull_request' || github.event_name == 'push'
@@ -315,10 +316,15 @@ jobs:
           filter: blob:none
           persist-credentials: false
       - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        if: github.event_name == 'push' || github.event.pull_request.user.login != 'renovate[bot]'
         with: { tool: just }
 
+      - name: Renovate pull requests are exempt
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'renovate[bot]'
+        run: echo "::notice::Skipping AI authorship enforcement for a Renovate pull request."
+
       - name: Check the pull request's author
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'renovate[bot]'
         env:
           LOGIN: ${{ github.event.pull_request.user.login }}
           ID: ${{ github.event.pull_request.user.id }}
@@ -330,6 +336,7 @@ jobs:
           }
 
       - name: Check the commits
+        if: github.event_name == 'push' || github.event.pull_request.user.login != 'renovate[bot]'
         env:
           BEFORE: ${{ github.event.before }}
         run: |
@@ -370,7 +377,7 @@ jobs:
       # once this check passes. Read it live in the last job, so that one
       # saved before commits it lists were rewritten is checked too.
       - name: Check out the author check
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'renovate[bot]'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -380,11 +387,11 @@ jobs:
             crates/map-tile-toolkit/justfile
             crates/martin-ui/justfile
           sparse-checkout-cone-mode: false
-      - if: github.event_name == 'pull_request'
+      - if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'renovate[bot]'
         uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with: { tool: just }
       - name: Check auto-merge's squash message
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'renovate[bot]'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
