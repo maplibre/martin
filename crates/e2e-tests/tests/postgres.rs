@@ -2268,7 +2268,6 @@ async fn a_table_in_wgs84_keeps_its_features_next_to_the_antimeridian() {
     assert_tile_grid_warnings(&mut martin);
 }
 
-/// Regression test for <https://github.com/maplibre/martin/issues/4236>: the tables load after the config is resolved.
 #[tokio::test]
 async fn an_alias_combines_postgres_tables() {
     let mut martin = Martin::builder()
